@@ -15,30 +15,37 @@ function AutoMaterialToggle() {
 }
 
 export function Materials() {
-  const { rows, grams, funds } = useS(s => ({
+  const { rows, grams, funds, priceChange } = useS(s => ({
     grams: s.spoolG,
     funds: s.zl,
+    priceChange: Math.round(s.spoolD * 100),
     rows: MATERIALS.filter(m => s.total >= m.unlockAt).map(m => ({
       material: m, selected: s.materialId === m.id,
       cost: spoolPrice(s, m), bonus: materialDemand(m, s.mdl),
+      cost10: spoolPrice(s, m, 10_000), cost100: spoolPrice(s, m, 100_000),
     })),
   }));
-  if (rows.length < 2) return null;
+  const canSwitch = rows.length > 1;
 
   return (
     <section class="card wide v-p materials">
       <CardHead title={t('materialsTitle')} />
-      <AutoMaterialToggle />
-      {rows.map(({ material: m, selected, cost, bonus }) => (
+      <p class="hint">{t('materialBuyShortcuts', mass(grams))}</p>
+      <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
+      {canSwitch && <AutoMaterialToggle />}
+      {rows.map(({ material: m, selected, cost, cost10, cost100, bonus }) => (
         <Item key={m.id} name={m.name[li()]} sub={[
           t('materialPrice', money(cost * 1000 / grams)),
-          t('materialMatch', Math.round((bonus - 1) * 100)),
+          ...(canSwitch ? [t('materialMatch', Math.round((bonus - 1) * 100))] : []),
         ].join(' · ')}>
           <div class="material-actions" role="group" aria-label={m.name[li()]}>
-            <BuyButton action={`spool:${m.id}`} cost={cost} have={funds} label={t('materialBuy', mass(grams), money(cost))} />
-            <button aria-pressed={selected} disabled={selected} onClick={() => act(`material:${m.id}`)}>
+            <BuyButton action={`spool:${m.id}`} cost={cost} have={funds} label={t('materialBuy', mass(grams), money(cost))}
+              modifiedAction={e => e.shiftKey ? `spool:${m.id}:100` : e.ctrlKey ? `spool:${m.id}:10` : undefined} />
+            <BuyButton action={`spool:${m.id}:10`} cost={cost10} have={funds} label={t('materialBuy', mass(10_000), money(cost10))} />
+            <BuyButton action={`spool:${m.id}:100`} cost={cost100} have={funds} label={t('materialBuy', mass(100_000), money(cost100))} />
+            {canSwitch && <button aria-pressed={selected} disabled={selected} onClick={() => act(`material:${m.id}`)}>
               {t(selected ? 'mdlOn' : 'materialUse')}
-            </button>
+            </button>}
           </div>
         </Item>
       ))}

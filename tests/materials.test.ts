@@ -67,6 +67,20 @@ describe('print materials', () => {
     expect(resinDemand).toBeGreaterThan(demand(game.s));
   });
 
+  it('charges for the full bulk order at the wholesale rate and rejects orders over budget', () => {
+    const game = createGame();
+    Object.assign(game.s, { total: 150, spoolG: 5000 });
+    const packPrice = spoolPrice(game.s, MATERIAL.petg);
+    game.s.zl = 20 * packPrice;
+
+    expect(game.act('spool:petg:10')).toBe(true);
+    expect(materialStock(game.s, 'petg')).toBe(10_000);
+    expect(game.s.finance[0].cash.filament).toBe(2 * packPrice);
+    expect(game.act('spool:petg:100')).toBe(false);
+    expect(materialStock(game.s, 'petg')).toBe(10_000);
+    expect(game.s.zl).toBeCloseTo(18 * packPrice);
+  });
+
   it('keeps a pending PLA clearance from delivering another material after a switch', () => {
     const game = createGame();
     Object.assign(game.s, { total: 150, zl: 1000, mev: { id: 'clearance', offer: 10, cost: 150 } });

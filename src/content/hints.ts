@@ -16,7 +16,7 @@ export const HINTS = [
   },
   {
     id: 'spool',
-    text: ['Kończy się filament. Kup szpulę w panelu Inwestycje.', 'Filament is running low. Buy a spool in Investments.'],
+    text: ['Kończy się filament. Uzupełnij zapas w panelu Materiały.', 'Filament is running low. Restock in Materials.'],
     when: (s: GameState) => s.goal >= 1 && s.fil <= 15 * gpu(s) && s.zl >= spoolPrice(s),
   },
   {
