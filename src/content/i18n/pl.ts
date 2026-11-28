@@ -2,6 +2,7 @@ import { dialogsTexts } from './pl/dialogs';
 import { eventsTexts } from './pl/events';
 import { hudTexts } from './pl/hud';
 import { lineTexts } from './pl/line';
+import { ordersTexts } from './pl/orders';
 import { printersTexts } from './pl/printers';
 import { progressTexts } from './pl/progress';
 import { qualityTexts } from './pl/quality';
@@ -19,6 +20,7 @@ export const pl = {
   ...eventsTexts,
   ...hudTexts,
   ...lineTexts,
+  ...ordersTexts,
   ...printersTexts,
   ...progressTexts,
   ...qualityTexts,

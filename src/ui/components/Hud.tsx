@@ -15,6 +15,7 @@ import { NoteToasts, NotificationPanel, NotificationsButton } from './hud/notifi
 import { FilamentPanel, StockPanel } from './hud/panels';
 import { Tabs, useResearchUnlocked } from './hud/tabs';
 import { onTablistKey } from '../tablist';
+import { ordersFocus } from './workshop/orders';
 
 function PlaytimeChip() {
   const total = useS(s => Math.floor(s.priorPlay + s.play));
@@ -68,6 +69,9 @@ export function Hud() {
     const el = [...document.querySelectorAll<HTMLElement>('.hud-notif .chip, .notif-fab .chip')].find(e => e.getClientRects().length > 0);
     if (request > 0 && el) show('notif', el);
   }, [request]);
+  // Going to the Orders card (a panel entry was clicked): close the panel so it does not cover the card.
+  const toOrders = ordersFocus.value;
+  useEffect(() => { if (toOrders > 0 && pop?.id === 'notif') close(); }, [toOrders]);
   return (
     <>
     <nav class="hud" ref={hud} aria-label={t('hudNav')}>

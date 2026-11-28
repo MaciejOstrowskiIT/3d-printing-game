@@ -28,7 +28,6 @@
 .notif-text{display:flex;flex-direction:column;flex:1;line-height:1.25}
 .notif-text small{color:var(--mute);font-size:12px}
 .notif-clear{min-height:30px;width:30px;padding:0;font-size:18px;line-height:1;border-color:transparent;background:transparent}
-.notif-panel .daily .evb{flex-wrap:wrap}
 .notif-fab{display:none}
 @media(max-width:820px){
   .hud-tabs,.hud-notif{display:none}

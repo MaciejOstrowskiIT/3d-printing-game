@@ -106,7 +106,7 @@ function pushToast(id: string) {
 }
 
 /** A notification the player has received: kept in the notification panel until they clear it there. */
-export interface Note { key: number; icon: string; title: string; body: string; at: number }
+export interface Note { key: number; icon: string; title: string; body: string; at: number; /** Clicking it shows the Orders card instead of the panel. */ orders?: boolean }
 /** Received notifications, newest first. Session only; only the panel clears them. */
 export const inbox = signal<Note[]>([]);
 /** New notifications shown as toasts under the HUD bell. Swiping or timing out hides the toast, never the inbox entry. */

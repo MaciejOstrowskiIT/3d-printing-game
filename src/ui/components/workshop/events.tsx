@@ -9,12 +9,11 @@ import { CALENDAR_EVENT, calendarOn } from '../../../content/calendar';
 import { materialStock } from '../../../systems/materials';
 import { autobuyOn, filamentRunway, stockedAlternative } from '../../../systems/filament';
 import { act, useS } from '../../store';
-import { clock, dict, fmt, li, money, t } from '../../i18n';
+import { clock, dict, li, money, t } from '../../i18n';
 import { Meter } from '../common';
-import { RewardedButton } from '../RewardedOffer';
-import { platform } from '../../platform';
-import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { FilamentAlert } from './investments';
+import { OrdersLinks } from './orders';
+import { notifications } from '../../notifications';
 
 /** A market event offer (content/events.ts) with its price, countdown and a take-it-or-leave-it choice. */
 function MarketOffer() {
@@ -65,42 +64,6 @@ function MarketEffects() {
   );
 }
 
-/** Stopwatch badge: m:ss left, turns from orange to red as time runs out and pulses in the last seconds. */
-function Countdown({ left, total }: { left: number; total: number }) {
-  const sec = Math.max(0, Math.ceil(left));
-  const frac = total > 0 ? Math.min(1, Math.max(0, left / total)) : 0;
-  return (
-    <div class={'countdown' + (sec <= 15 ? ' urgent' : '')} role="timer" aria-label={`${t('timeLeft')}: ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`} style={{ '--t': frac.toFixed(3) }}>
-      <span aria-hidden="true">⏱</span> <b>{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</b>
-    </div>
-  );
-}
-
-/** Order of the day: ship from stock any time today; days in a row raise the pay. */
-function DailyOrderCard() {
-  const d = useS(s => s.ph === 1 && s.dord && s.dord.day === s.dday ? {
-    ...s.dord, inv: s.inv, streak: s.dstreak,
-    rescue: platform.rewardedAvailable && dailyRescueOffered(s),
-  } : null);
-  if (!d) return null;
-  const client = dict().clients[d.c] ?? '';
-  const streakShown = d.done ? d.streak : d.streak + 1;
-  return (
-    <div class={'ev daily' + (d.done && !d.rescue ? ' done' : '')}>
-      <div class="evt">
-        <b>{t('dTitle')} <span class="dstreak">{t('dStreak', streakShown)}</span></b>
-        <p>{d.done ? t('dDoneTxt') : t('dDesc', client, fmt(d.n), money(d.pay))}</p>
-        {!d.done && <Meter tone="or" pct={Math.min(100, (100 * d.inv) / d.n)} />}
-        {!d.done && <small>{t('dNeed', fmt(Math.floor(d.inv)), fmt(d.n))}</small>}
-      </div>
-      {(!d.done || d.rescue) && <div class="evb">
-        {!d.done && <button class="btn-main" disabled={d.inv < d.n} onClick={() => act('daily')}>{t('dBtn', fmt(d.n))}</button>}
-        <RewardedButton id="dailyRescue" class="">{t('dRescue')}</RewardedButton>
-      </div>}
-    </div>
-  );
-}
-
 /** The open story message (content/story.ts), dismissed with OK. */
 function StoryCard() {
   const id = useS(s => s.msg);
@@ -122,16 +85,16 @@ export function filamentNotice(s: GameState) {
   return { out, runway, mat: material(s).name[li()], alt, altG: alt ? materialStock(s, alt) : 0 };
 }
 
-/** Every open notification as a card. Lives in the HUD notification panel (`panel`), so the Workshop page never moves. */
+/** Every open notification as a card. Lives in the HUD notification panel (`panel`), so the Workshop page never moves.
+ *  Orders only get a short entry here that leads to the Orders card at the top of the Workshop (workshop/orders.tsx). */
 export function Events({ panel = false }: { panel?: boolean }) {
   const maintenance = useS(s => s.ph === 1 && s.farmOn);
-  const o = useS(s => (s.ph === 1 && s.ord ? { ...s.ord } : null));
+  const orders = useS(s => notifications(s).some(n => n.kind === 'order' || n.kind === 'daily'));
   const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
   const market = useS(s => s.ph === 1 && (!!s.mev || s.mfx.length > 0 || calendarOn(s.today).length > 0));
-  const daily = useS(s => s.ph === 1 && !!s.dord && s.dord.day === s.dday);
   const msg = useS(s => !!s.msg);
   const filament = useS(s => !!filamentNotice(s));
-  if (!o && !brk && !maintenance && !market && !daily && !msg && !filament) return panel ? <p class="hint">{t('workshopNoNotices')}</p> : null;
+  if (!orders && !brk && !maintenance && !market && !msg && !filament) return panel ? <p class="hint">{t('workshopNoNotices')}</p> : null;
   return (
     <div class="events" aria-label={t('workshopNotices')} role="region">
       <FilamentAlert />
@@ -146,28 +109,8 @@ export function Events({ panel = false }: { panel?: boolean }) {
           {brk && !brk.cam && <div class="evb"><button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button></div>}
         </div>
       )}
-      {o && (
-        <div class="ev order-card">
-          <div class="evt">
-            <b>{t('oFrom', dict().clients[o.c])}</b>
-            <div class="order-card-state">
-              <p aria-hidden={o.acc}>{t('oOffer', fmt(o.n), fmt(o.time), money(o.pay))}</p>
-              <p aria-hidden={!o.acc}>{t('oProg', fmt(o.got), fmt(o.n), money(o.pay))}</p>
-            </div>
-            <Meter tone="or" pct={o.acc ? (100 * o.got) / o.n : (100 * o.offer) / BAL.orderOffer} />
-          </div>
-          <Countdown left={o.acc ? o.left : o.offer} total={o.acc ? o.time : BAL.orderOffer} />
-          <div class="order-card-state order-card-footer">
-            <div class="evb" aria-hidden={o.acc}>
-              <button class="btn-main" onClick={() => act('oacc')}>{t('accept')}</button>
-              <button onClick={() => act('odec')}>{t('decline')}</button>
-            </div>
-            <p class="hint" aria-hidden={!o.acc}>{t('oHint')}</p>
-          </div>
-        </div>
-      )}
+      <OrdersLinks />
       <StoryCard />
-      <DailyOrderCard />
       <MarketOffer />
       <MarketEffects />
     </div>
