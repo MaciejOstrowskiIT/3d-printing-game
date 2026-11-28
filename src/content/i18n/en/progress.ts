@@ -19,6 +19,8 @@ export const progressTexts = {
   boostItem: 'Overtime',
   adOrderItem: 'Instant delivery',
   adOrderSub: 'Finish the accepted order right now for watching an ad',
+  adOrderExtensionItem: 'Extend the order deadline',
+  adOrderExtensionSub: 'Add 50% to the time left on the accepted order. Shares a cooldown with Instant delivery.',
   adRepairItem: 'Skip breakdown',
   adRepairSub: 'Repair all printers at once for watching an ad',
   boostSub: '2× production for 5 minutes for watching an ad',

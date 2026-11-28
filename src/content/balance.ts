@@ -86,6 +86,7 @@ export const BAL = {
   boostCooldown: 900,       // seconds from activation until the next ad can be watched (600 before the global ad limit; 900 keeps the ad-watching bot within 15% of the plain one)
   // more rewarded placements (systems/rewarded.ts): cooldown after watching, in game seconds
   adOrderCooldown: 900,     // instant delivery of the accepted special order
+  adOrderExtension: 0.5,   // fraction of the remaining time added
   adRepairCooldown: 600,    // skip a breakdown (repair every printer at once)
   // global limit across every rewarded placement (systems/rewarded.ts), in game seconds. Real time, not scaled by pace.
   // tests/balance.sim.test.ts: the bot that watches every allowed ad may finish at most 15% sooner than the plain bot.
