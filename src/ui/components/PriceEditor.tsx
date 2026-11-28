@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import { MODEL } from '../../content/models';
 import { stockPrice } from '../../systems/inventory';
@@ -7,7 +8,7 @@ import { act, useS } from '../store';
 const PERCENT_STEPS = [1, 5, 20];
 const CENT_STEPS = [10, 20, 50, 100];
 
-export function PriceEditor({ id }: { id: string }) {
+export function PriceEditor({ id, advice }: { id: string; advice?: ComponentChildren }) {
   const price = useS(s => stockPrice(s, id) * MODEL[id].seconds);
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -31,7 +32,9 @@ export function PriceEditor({ id }: { id: string }) {
   return (
     <div class="price-editor">
       <form class="price-form" onSubmit={submit}>
-        <label for={inputId}>{t('price')}</label>
+        <div class="price-caption">
+          <label for={inputId}>{t('price')}</label>{advice}
+        </div>
         <input id={inputId} type="text" inputMode="decimal" value={draft ?? display}
           aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined}
           onInput={event => { setDraft(event.currentTarget.value); setInvalid(false); }}

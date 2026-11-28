@@ -65,6 +65,11 @@
 .workshop-sales .colors .sw{gap:6px}
 .workshop-sales .colors .sw button{width:32px;height:32px;min-height:32px}
 .workshop-sales .colors .hint{min-block-size:2lh}
+.tile .sales-trend-label{display:flex;align-items:baseline;gap:4px}
+.sales-trend{display:inline-block;font:700 12px/1 Barlow,sans-serif;flex:none}
+.sales-trend.up{color:var(--acc)}
+.sales-trend.down{color:var(--bad)}
+.sales-auto-price .sales-trend{margin-inline-start:4px}
 .sales-notes{margin-top:8px}
 .sales-notes p{margin:0}
 /* Reserve the same room for wrapping sales advice even when there is no advice to show. */
