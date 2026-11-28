@@ -4,6 +4,7 @@ import { piecesInStock } from '../../../systems/inventory';
 import { materialStock } from '../../../systems/materials';
 import { fmt, li, mass, t } from '../../i18n';
 import { act, useS } from '../../store';
+import { FreeFilament } from './freeFilament';
 
 export function StockPanel() {
   const rows = useS(s => MODELS.filter(m => s.mdls.includes(m.id)).map(m => m.id + ':' + piecesInStock(s, m.id)).join(','));
@@ -32,6 +33,7 @@ export function FilamentPanel() {
           </button>
         </li>)}
       </ul>
+      <FreeFilament />
     </section>
   );
 }

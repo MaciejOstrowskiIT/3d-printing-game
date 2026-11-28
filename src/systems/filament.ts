@@ -63,11 +63,11 @@ export function filamentWarning(s: GameState): 'out' | 'low' | null {
   return filamentRunway(s) < BAL.filamentWarnSeconds && !autobuyOn(s) ? 'low' : null;
 }
 
-export const freeFilamentReady = (s: GameState) => !autobuyOn(s) && filamentWarning(s) !== null;
+export const freeFilamentWarning = (s: GameState) => autobuyOn(s) ? null : filamentWarning(s);
 
 /** Supplies the active filament in the shop's current pack size. */
 export function grantFreeFilament(s: GameState): boolean {
-  if (!freeFilamentReady(s)) return false;
+  if (!freeFilamentWarning(s)) return false;
   addMaterial(s, s.materialId, s.spoolG);
   s.warn = false;
   return true;

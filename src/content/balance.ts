@@ -145,6 +145,7 @@ export const BAL = {
 
   // running out of filament (systems/filament.ts)
   filamentWarnSeconds: 30,         // warn when the active spool lasts less than this
+  adFilamentCooldown: 480,         // free filament delivery, in game seconds
   filamentSwitchMinFigurines: 10,  // another material counts as "in stock" from this many figurines' worth
   offlineIdleNoteSeconds: 60,      // the away report mentions idle printers from this long
 
