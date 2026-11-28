@@ -95,8 +95,9 @@ export interface GameState {
   /** Finished games before the current production line. */
   priorCompletions: number;
   hints: HintProgress;
-  /** Rewarded placements besides Overtime: game seconds until each can be watched again (systems/rewarded.ts). */
-  adCd: { order: number; repair: number };
+  /** Rewarded placements besides Overtime: game seconds until each can be watched again, by the placement's cooldown
+   *  key (systems/rewarded.ts). A missing key means no cooldown, so new placements need no migration. */
+  adCd: Record<string, number>;
   /** Run summary (systems/runSummary.ts): money earned on this line, sales revenue per model id,
    *  and the line play time (s) at which each goal was reached (-1: reached before this was tracked). */
   runEarned: number;
@@ -109,6 +110,9 @@ export interface GameState {
   curing: CuringBatch[];
   /** Printer types whose technician is hired (content/printerTypes.ts `technician`), in hiring order. */
   techs: string[];
+  /** Global rewarded-ad limit (systems/rewarded.ts): for each ad watched within the last BAL.adWindow game seconds,
+   *  the seconds until it leaves that window, oldest first. */
+  adWin: number[];
 }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
@@ -164,6 +168,7 @@ export const createState = (): GameState => ({
   printers: {},
   curing: [],
   techs: [],
+  adWin: [],
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);

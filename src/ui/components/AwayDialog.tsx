@@ -1,19 +1,14 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { offlineBonusReady } from '../../systems/offlineBonus';
 import { dur, fmt, mass, money, t } from '../i18n';
-import { platform } from '../platform';
-import { adPending, awayReport, useS, watchAdForOfflineBonus } from '../store';
+import { awayReport, useS } from '../store';
+import { RewardedButton } from './RewardedOffer';
 
 /** Rewarded ad offer: doubles what the shop earned while the player was away. */
 function OfflineBonusButton() {
   const v = useS(s => (offlineBonusReady(s) ? { zl: s.offB, fig: s.offBi } : null));
-  if (!v || !platform.rewardedAvailable) return null;
-  const gain = v.zl ? money(v.zl) : t('figs', fmt(v.fig));
-  return (
-    <button class="btn-main ad-x2" disabled={adPending.value} onClick={() => void watchAdForOfflineBonus()}>
-      {t('offx2Btn', gain)}
-    </button>
-  );
+  if (!v) return null;
+  return <RewardedButton id="offline" class="btn-main ad-x2">{t('offx2Btn', v.zl ? money(v.zl) : t('figs', fmt(v.fig)))}</RewardedButton>;
 }
 
 /** Overlay shown after an offline catch-up: what happened while the player was away. A modal, so the workshop

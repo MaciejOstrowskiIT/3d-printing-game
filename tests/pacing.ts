@@ -4,7 +4,7 @@
 import { BAL, setPace } from '../src/content/balance';
 import { GOALS } from '../src/content/goals';
 import type { GameState } from '../src/core/state';
-import { playthrough } from './bot';
+import { playthrough, type BotOptions } from './bot';
 
 export const SEEDS = [1, 7, 42, 13, 99];
 /** A gap between purchases longer than this (minutes of game time at the shipped pace) before liftoff is a dead zone. */
@@ -62,8 +62,9 @@ export function incomeWindows(samples: [number, number][], windowMin = INCOME_WI
 
 export interface SeedRun { seed: number; ended: boolean; minutes: number; goalMinutes: number[]; purchases: number[]; income: number[] }
 
-/** One bot game at the shipped pace, with the same step and time limit as tests/balance.sim.test.ts. */
-export function runSeed(seed: number): SeedRun {
+/** One bot game at the shipped pace, with the same step and time limit as tests/balance.sim.test.ts.
+ *  `opts.ads`: the bot watches every rewarded ad the global limit allows. */
+export function runSeed(seed: number, opts?: BotOptions): SeedRun {
   const P = BAL.pace;
   const purchases: number[] = [];
   const earned: [number, number][] = [];
@@ -73,7 +74,7 @@ export function runSeed(seed: number): SeedRun {
     if (prev && now.some((n, i) => n > prev![i])) purchases.push(t / 60);
     prev = now;
     earned.push([t / 60, s.runEarned]);
-  });
+  }, undefined, opts);
   return { seed, ended: r.ended, minutes: r.minutes, goalMinutes: r.goalMinutes, purchases, income: incomeWindows(earned) };
 }
 
@@ -85,7 +86,7 @@ const goalName = (k: number) => (k < GOALS.length ? `${k + 1}. ${GOALS[k].t[1]}`
 /** Plays the bot and returns the report (markdown). */
 export function buildReport(seeds = SEEDS): string {
   setPace(BAL.pace);
-  const runs = seeds.map(runSeed);
+  const runs = seeds.map(seed => runSeed(seed));
   const liftoff = (r: SeedRun) => r.goalMinutes[LIFTOFF] ?? r.minutes;
   const gapsOf = (r: SeedRun) => purchaseGaps(r.purchases, liftoff(r), goalIndexAt(r.goalMinutes));
   const zones = runs.flatMap(r => deadZones(gapsOf(r)).map(g => ({ seed: r.seed, ...g })));
@@ -130,6 +131,13 @@ export function buildReport(seeds = SEEDS): string {
     out.push('<details><summary>Every dead zone</summary>', '', '| Seed | From | To | Length | Goal |', '|---|---|---|---|---|',
       ...zones.map(z => `| ${z.seed} | ${fmt(z.from)} | ${fmt(z.to)} | ${fmt(z.len)} | ${goalName(z.goal)} |`), '', '</details>', '');
   }
+
+  const ads = seeds.map(seed => runSeed(seed, { ads: true }));
+  out.push('## Bot that watches every rewarded ad', '',
+    'The same bot, also watching every rewarded ad as soon as the global limit and the placement allow it ' +
+    '(`BotOptions.ads`). `tests/balance.sim.test.ts` keeps it at most 15% faster than the plain bot.', '',
+    '| Seed | Plain: game length | Plain: liftoff | Ads: game length | Ads: liftoff | Ads / plain |', '|---|---|---|---|---|---|',
+    ...runs.map((r, i) => `| ${r.seed} | ${fmt(r.minutes)} | ${fmt(liftoff(r))} | ${fmt(ads[i].minutes)} | ${fmt(liftoff(ads[i]))} | ${(ads[i].minutes / r.minutes).toFixed(2)} |`), '');
 
   const windows = Math.max(...runs.map(r => r.income.length));
   out.push('## Money per second over time', '',

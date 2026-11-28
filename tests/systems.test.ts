@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { seededRng } from '../src/core/ctx';
 import { demand, eff, rate1, unitCost } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
@@ -141,7 +142,7 @@ describe('rewarded boost', () => {
     expect(g.s.boostT).toBe(0);
     expect(rate1(g.s)).toBeCloseTo(base);
     expect(g.act('boost')).toBe(false);
-    for (let i = 0; i < 300; i++) g.tick(1);
+    for (let i = 301; i < BAL.boostCooldown; i++) g.tick(1);
     expect(g.act('boost')).toBe(true);
   });
 
