@@ -95,6 +95,10 @@ export const BAL = {
   adSurgeSeconds: 180,      // compute surge in Research (systems/computeSurge.ts): compute grows adSurgeMultiplier× this long
   adSurgeMultiplier: 1.5,   // 2x for 3 min made the ad-watching bot 16% faster than the plain one; 1.5x keeps it at 13-14.5%
   adSurgeCooldown: 900,     // compute surge, from activation
+  adRushSeconds: 120,       // customer rush (systems/rewarded/rush.ts): demand ×adRushDemand this long, inside marketMulRange
+  adRushDemand: 1.5,
+  adRushCooldown: 900,      // customer rush, from activation
+  adRushMinStock: 5,        // without dynamic pricing it is offered only with at least this many pieces in stock
   adPatentBonus: 0.25,      // patent bonus on the end/prestige screen: +25% patents for the new line, once per line (systems/patentBonus.ts)
   // global limit across every rewarded placement (systems/rewarded.ts), in game seconds. Real time, not scaled by pace.
   // tests/balance.sim.test.ts: the bot that watches every allowed ad may finish at most 15% sooner than the plain bot.

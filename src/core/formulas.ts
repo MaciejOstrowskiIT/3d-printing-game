@@ -16,11 +16,12 @@ export const autoCost = (s: GameState) => BAL.printerCost * BAL.printerCostGrowt
 export const farmCost = (s: GameState) => BAL.farmCost * BAL.farmCostGrowth ** s.farm * mod(s, 'farmCost') * hard(s, BAL.realisticCostMul);
 export const panelCost = (s: GameState) => BAL.panelCost * BAL.panelCostGrowth ** s.panels;
 export const mktCost = (s: GameState) => BAL.marketingCost * BAL.marketingCostGrowth ** (s.mkt - 1) * mod(s, 'marketingCost');
-/** Product of a multiplier over running market effects, clamped so stacked events cannot break the economy. */
+/** Product of a multiplier over running market effects, clamped so stacked events cannot break the economy.
+ *  The rewarded customer rush counts here too, so it shares the clamp with events and the calendar. */
 export function marketMul(s: GameState, key: 'demand' | 'spool', modelId = s.mdl) {
   let m = 1;
   for (const fx of s.mfx ?? []) m *= MARKET_EVENT[fx.id]?.[key] ?? 1;
-  if (key === 'demand') m *= calendarMul(s, modelId);
+  if (key === 'demand') m *= calendarMul(s, modelId) * rushMul(s);
   return Math.min(BAL.marketMulRange[1], Math.max(BAL.marketMulRange[0], m));
 }
 
@@ -111,6 +112,11 @@ export const opsRate = (s: GameState) => opsBaseRate(s) * surgeMul(s);
 
 const patSpeed = (s: GameState) => 1 + 0.15 * patLvl(s, 'speed');
 /** The first part of the cooldown is the active window. Both timers use the same saved game clock. */
+/** Seconds left of the rewarded customer rush (systems/rewarded/rush.ts): the first BAL.adRushSeconds of its
+ *  cooldown, so it needs no state of its own. Only in the garage phase, where customers buy. */
+export const rushLeft = (s: GameState) => s.ph === 1 && !s.end
+  ? Math.max(0, (s.adCd?.rush ?? 0) - (BAL.adRushCooldown - BAL.adRushSeconds)) : 0;
+export const rushMul = (s: GameState) => (rushLeft(s) > 0 ? BAL.adRushDemand : 1);
 export const droneBurstLeft = (s: GameState) => s.ph === 2 && !s.end
   ? Math.max(0, (s.adCd.droneBurst ?? 0) - (BAL.adDroneCooldown - BAL.adDroneSeconds)) : 0;
 export const mining = (s: GameState, drones = s.drones + (droneBurstLeft(s) > 0 ? BAL.adDroneCount : 0)) => drones *
