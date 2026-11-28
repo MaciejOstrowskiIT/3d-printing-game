@@ -61,6 +61,50 @@ describe('order of the day', () => {
     expect(streakMul(30)).toBe(streakMul(BAL.dailyStreakMax));
   });
 
+  it.each([false, true])('rescues exactly one missed order, whether the shop opened that day (%s)', opened => {
+    const g = run(opened ? [DAY, DAY + 1, DAY + 2] : [DAY, DAY + 2], [DAY]);
+    const basePay = g.s.dord!.pay;
+    expect(g.s.dstreak).toBe(0);
+    expect(migrate(JSON.parse(JSON.stringify(g.s))).dord?.rescueStreak).toBe(1);
+    expect(g.act('ad:dailyRescue')).toBe(true);
+    expect(g.s.dstreak).toBe(1);
+    expect(g.s.dord!.pay).toBeCloseTo(basePay * streakMul(2), 2);
+    expect(g.act('daily')).toBe(true);
+    expect(g.s.dstreak).toBe(2);
+  });
+
+  it('cannot restore two missed orders or claim an expired rescue', () => {
+    const missedTwice = run([DAY, DAY + 1, DAY + 3], [DAY]);
+    expect(missedTwice.act('ad:dailyRescue')).toBe(false);
+    const expired = run([DAY, DAY + 2, DAY + 3], [DAY]);
+    expect(expired.act('ad:dailyRescue')).toBe(false);
+  });
+
+  it('can restore the streak after shipping today and credits the same bonus', () => {
+    const before = run([DAY, DAY + 2], [DAY]);
+    expect(before.act('ad:dailyRescue')).toBe(true);
+    expect(before.act('daily')).toBe(true);
+
+    const after = run([DAY, DAY + 2], [DAY, DAY + 2]);
+    expect(after.act('ad:dailyRescue')).toBe(true);
+    expect(after.s.dstreak).toBe(before.s.dstreak);
+    expect(after.s.dbest).toBe(before.s.dbest);
+    expect(after.s.zl).toBeCloseTo(before.s.zl);
+    expect(after.act('ad:dailyRescue')).toBe(false);
+  });
+
+  it('waits seven simulated days between rescues even if the calendar advances', () => {
+    const g = run([DAY, DAY + 2], [DAY]);
+    expect(g.act('ad:dailyRescue')).toBe(true);
+    expect(g.act('daily')).toBe(true);
+    expect(g.s.adCd.dailyRescue).toBe(BAL.adDailyRescueCooldown);
+    g.act(`day:${DAY + 4}`);
+    g.tick(BAL.adDailyRescueCooldown - 1);
+    expect(g.act('ad:dailyRescue')).toBe(false);
+    g.tick(1);
+    expect(g.act('ad:dailyRescue')).toBe(true);
+  });
+
   it('turning the date back gives nothing', () => {
     const g = run([DAY], [DAY]);
     expect(g.act(`day:${DAY - 5}`)).toBe(false);
@@ -72,6 +116,7 @@ describe('order of the day', () => {
     expect(validDailyState(g.s)).toBe(true);
     expect(validDailyState({ ...g.s, dord: { ...g.s.dord!, pay: -5 } })).toBe(false);
     expect(validDailyState({ ...g.s, dord: { ...g.s.dord!, day: DAY + 9 } })).toBe(false);
+    expect(validDailyState({ ...g.s, dord: { ...g.s.dord!, rescueStreak: 1 } })).toBe(false);
     expect(validDailyState({ ...g.s, dstreak: 50, dbest: 2 })).toBe(false);
     expect(() => migrate(JSON.parse(JSON.stringify({ ...g.s, dord: { ...g.s.dord, pay: -5 } })))).toThrow();
     const old = JSON.parse(JSON.stringify(createState())) as Record<string, unknown>;

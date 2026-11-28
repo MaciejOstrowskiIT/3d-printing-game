@@ -10,6 +10,9 @@ import { autobuyOn, filamentRunway, stockedAlternative } from '../../../systems/
 import { act, useS } from '../../store';
 import { clock, dict, fmt, li, money, t } from '../../i18n';
 import { Meter } from '../common';
+import { RewardedButton } from '../RewardedOffer';
+import { platform } from '../../platform';
+import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { FilamentAlert } from './investments';
 
 /** A market event offer (content/events.ts) with its price, countdown and a take-it-or-leave-it choice. */
@@ -73,19 +76,25 @@ function Countdown({ left, total }: { left: number; total: number }) {
 
 /** Order of the day: ship from stock any time today; days in a row raise the pay. */
 function DailyOrderCard() {
-  const d = useS(s => (s.ph === 1 && s.dord && s.dord.day === s.dday ? { ...s.dord, inv: s.inv, streak: s.dstreak } : null));
+  const d = useS(s => s.ph === 1 && s.dord && s.dord.day === s.dday ? {
+    ...s.dord, inv: s.inv, streak: s.dstreak,
+    rescue: platform.rewardedAvailable && dailyRescueOffered(s),
+  } : null);
   if (!d) return null;
   const client = dict().clients[d.c] ?? '';
   const streakShown = d.done ? d.streak : d.streak + 1;
   return (
-    <div class={'ev daily' + (d.done ? ' done' : '')}>
+    <div class={'ev daily' + (d.done && !d.rescue ? ' done' : '')}>
       <div class="evt">
         <b>{t('dTitle')} <span class="dstreak">{t('dStreak', streakShown)}</span></b>
         <p>{d.done ? t('dDoneTxt') : t('dDesc', client, fmt(d.n), money(d.pay))}</p>
         {!d.done && <Meter tone="or" pct={Math.min(100, (100 * d.inv) / d.n)} />}
         {!d.done && <small>{t('dNeed', fmt(Math.floor(d.inv)), fmt(d.n))}</small>}
       </div>
-      {!d.done && <div class="evb"><button class="btn-main" disabled={d.inv < d.n} onClick={() => act('daily')}>{t('dBtn', fmt(d.n))}</button></div>}
+      {(!d.done || d.rescue) && <div class="evb">
+        {!d.done && <button class="btn-main" disabled={d.inv < d.n} onClick={() => act('daily')}>{t('dBtn', fmt(d.n))}</button>}
+        <RewardedButton id="dailyRescue" class="">{t('dRescue')}</RewardedButton>
+      </div>}
     </div>
   );
 }
