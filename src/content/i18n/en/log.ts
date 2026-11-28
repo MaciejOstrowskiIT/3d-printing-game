@@ -19,7 +19,7 @@ export const logTexts = {
   mev: 'Market: {0}.',
   mevOk: '{0}: done.',
   start: 'A garage, one printer and a spool of filament. Let’s go.',
-  noFil: 'Out of filament. Buy a spool in Production.',
+  noFil: 'Out of filament. Restock in Materials.',
   mkt: 'Campaign launched. Marketing level {0}.',
   firstPr: 'Your first extra printer joined the garage.',
   ptFirst: 'A new kind of printer joined the line. It prints: {0}.',

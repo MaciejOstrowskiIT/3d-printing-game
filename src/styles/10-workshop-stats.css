@@ -60,7 +60,7 @@
 .workshop-production .ch span,.workshop-sales .ch span{flex:none;white-space:nowrap}
 .workshop-production .tile b,.workshop-sales .tile b,.stats-summary .stats-money{white-space:nowrap}
 .workshop-production .item>.buy,.workshop-sales .item>.buy{flex:0 0 118px}
-.spool-row .it small{display:block;min-block-size:3lh}
+.workshop-production:has(>.ch:only-child){display:none}
 .workshop-sales .colors{padding:8px 10px}
 .workshop-sales .colors .sw{gap:6px}
 .workshop-sales .colors .sw button{width:32px;height:32px;min-height:32px}

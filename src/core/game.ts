@@ -110,7 +110,9 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'calibrate' || a === 'dryer' || a === 'precision') return setQualityAction(s, a);
       if (a === 'print') return printManual(s, ctx);
       if (a === 'spool' || a.startsWith('spool:')) {
-        const ok = buySpool(s, a === 'spool' ? undefined : a.slice('spool:'.length));
+        const [, id, kg, extra] = a.split(':');
+        if (extra !== undefined || (kg !== undefined && kg !== '10' && kg !== '100')) return false;
+        const ok = buySpool(s, id, kg === undefined ? s.spoolG : Number(kg) * 1000);
         if (ok) sfx(ctx, 'buy');
         return ok;
       }

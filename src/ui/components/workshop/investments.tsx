@@ -1,5 +1,5 @@
-import { MATERIAL, MATERIALS } from '../../../content/materials';
-import { autoCost, clickCost, clickPower, material, farmCost, mktCost, spoolPrice } from '../../../core/formulas';
+import { MATERIAL } from '../../../content/materials';
+import { autoCost, clickCost, clickPower, farmCost, mktCost } from '../../../core/formulas';
 import { act, useS } from '../../store';
 import { dur, fmt, li, mass, money, nf, t } from '../../i18n';
 import { BuyButton, CardHead, Item } from '../common';
@@ -20,17 +20,13 @@ export function FilamentAlert() {
 
 export function Investments() {
   const v = useS(s => ({
-    feedstock: material(s).name[li()], showFeedstock: s.total >= MATERIALS[1].unlockAt, clk: s.clk, clickPow: clickPower(s), clickCost: clickCost(s), zl: s.zl, bulk: s.spoolG > 1000, spool: spoolPrice(s), spoolD: s.spoolD,
+    clk: s.clk, clickPow: clickPower(s), clickCost: clickCost(s), zl: s.zl,
     goal: s.goal, auto: s.auto, spd: s.spd, autoCost: autoCost(s), farmOn: s.farmOn, farm: s.farm, farmCost: farmCost(s), mkt: s.mkt, mktCost: mktCost(s),
   }));
-  const spoolSub = !v.spoolD ? t('spoolSub') : t(v.spoolD > 0 ? 'spoolUp' : 'spoolDn', Math.abs(Math.round(v.spoolD * 100)));
   return (
     <section class="card workshop-production v-p">
       <CardHead title={t(v.goal >= 2 ? 'investTitle' : 'production')} />
       <RewardedRows />
-      <Item className="spool-row" name={t(v.bulk ? 'spool5Item' : 'spoolItem')} sub={v.showFeedstock ? v.feedstock + ' · ' + spoolSub : spoolSub}>
-        <BuyButton action="spool" cost={v.spool} have={v.zl} label={money(v.spool)} />
-      </Item>
       {v.goal >= 1 && (
         <Item name={t('toolItem')} sub={t('toolSub', v.clk, nf(v.clickPow, 2))}>
           <BuyButton action="tool" cost={v.clickCost} have={v.zl} label={money(v.clickCost)} />

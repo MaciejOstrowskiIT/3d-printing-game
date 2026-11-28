@@ -58,12 +58,12 @@ export function deliver(s: GameState, ctx: Ctx, n: number, premium: number, cost
   if (n > 0) recordStockOutput(s, m.id, n / m.seconds);
 }
 
-export function buySpool(s: GameState, id = s.materialId): boolean {
+export function buySpool(s: GameState, id = s.materialId, grams = s.spoolG): boolean {
   if (s.ph !== 1 || !Object.hasOwn(MATERIAL, id) || s.total < MATERIAL[id].unlockAt) return false;
-  const c = spoolPrice(s, MATERIAL[id]);
+  const c = spoolPrice(s, MATERIAL[id], grams);
   if (s.zl < c) return false;
   bookCash(s, 'filament', c);
-  addMaterial(s, id, s.spoolG);
+  addMaterial(s, id, grams);
   if (id === s.materialId) s.warn = false;
   return true;
 }

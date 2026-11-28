@@ -13,13 +13,40 @@ test('buys a material from its row and keeps it in reserve until selected', asyn
   const petg = panel.getByRole('group', { name: 'PETG', exact: true });
   await expect(panel.getByText(/\/kg · Popyt na bieżący model \+48%/)).toBeVisible();
   await expect(panel.getByText(/Trwałość|w zapasie/)).toHaveCount(0);
-  await petg.getByRole('button', { name: /^Kup/ }).click();
+  await petg.getByRole('button', { name: /^Kup 1 kg/ }).click();
   expect(await page.evaluate(() => {
     const state = window.__drk!.state();
     return { active: state.materialId, reserve: state.materialStock.petg };
   })).toEqual({ active: 'pla', reserve: 1000 });
   await petg.getByRole('button', { name: 'Użyj', exact: true }).click();
   await expect(petg.getByRole('button', { name: 'W druku', exact: true })).toBeDisabled();
+});
+
+test('offers bulk packs on touch and supports Ctrl-click and Shift-click on desktop', async ({ page, isMobile }) => {
+  await page.goto('/#debug');
+  await page.waitForFunction(() => Boolean(window.__drk));
+  await page.evaluate(save => window.__drk!.load(save), { ...createState(), goal: 2, total: 150, zl: 50_000 });
+
+  const panel = page.locator('section.materials');
+  const petg = panel.getByRole('group', { name: 'PETG', exact: true });
+  const reserve = () => page.evaluate(() => window.__drk!.state().materialStock.petg);
+  await expect(panel.getByText(/Ctrl.*10 kg.*Shift.*100 kg/)).toBeVisible();
+  await expect(page.locator('.workshop-production').getByRole('button', { name: /^Kup \d+ kg/ })).toHaveCount(0);
+
+  for (const kg of [10, 100]) {
+    const buy = petg.getByRole('button', { name: new RegExp(`^Kup ${kg} kg`) });
+    if (isMobile) await buy.tap();
+    else await buy.click();
+  }
+  expect(await reserve()).toBe(110_000);
+
+  if (!isMobile) {
+    const buy = petg.getByRole('button', { name: /^Kup 1 kg/ });
+    await buy.click({ modifiers: ['Control'] });
+    expect(await reserve()).toBe(120_000);
+    await buy.click({ modifiers: ['Shift'] });
+    expect(await reserve()).toBe(220_000);
+  }
 });
 
 test('keeps Buy and Use the same size with a visible outline in dark mode', async ({ page }) => {
@@ -31,7 +58,7 @@ test('keeps Buy and Use the same size with a visible outline in dark mode', asyn
 
   const panel = page.locator('section.materials');
   const petg = panel.getByRole('group', { name: 'PETG', exact: true });
-  const buy = petg.getByRole('button', { name: /^Kup/ });
+  const buy = petg.getByRole('button', { name: /^Kup 1 kg/ });
   const use = petg.getByRole('button', { name: 'Użyj', exact: true });
   await expect(buy).toBeDisabled();
   await expect(use).toBeEnabled();

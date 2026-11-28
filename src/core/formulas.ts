@@ -37,8 +37,9 @@ export function calendarMul(s: GameState, modelId = s.mdl) {
 }
 
 export const material = (s: GameState) => MATERIAL[s.materialId] ?? DEFAULT_MATERIAL;
-export const spoolPrice = (s: GameState, stock = material(s)) =>
-  (s.spoolG > 1000 ? s.spool * 5 * BAL.bulkPackDiscount : s.spool) * marketMul(s, 'spool') * stock.price * mod(s, 'spool') * hard(s, BAL.realisticSpoolMul);
+export const spoolPrice = (s: GameState, stock = material(s), grams = s.spoolG) =>
+  (s.spoolG > 1000 ? s.spool * 5 * BAL.bulkPackDiscount : s.spool) * marketMul(s, 'spool') * stock.price * mod(s, 'spool') * hard(s, BAL.realisticSpoolMul)
+  * (grams / s.spoolG);
 /** Selected print model (falls back to the figurine for unknown ids). */
 export const model = (s: GameState): PrintModel => MODEL[s.mdl] ?? DEFAULT_MODEL;
 /** Filament per figurine of work: base nozzle consumption × the model's material factor. */

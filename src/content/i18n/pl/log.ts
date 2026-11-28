@@ -19,7 +19,7 @@ export const logTexts = {
   mev: 'Rynek: {0}.',
   mevOk: '{0}: załatwione.',
   start: 'Garaż, jedna drukarka i szpula filamentu. Zaczynamy.',
-  noFil: 'Skończył się filament. Kup szpulę w panelu Produkcja.',
+  noFil: 'Skończył się filament. Uzupełnij zapas w panelu Materiały.',
   mkt: 'Kampania ruszyła. Marketing: poziom {0}.',
   firstPr: 'Pierwsza dodatkowa drukarka dołączyła do garażu.',
   ptFirst: 'Nowy rodzaj drukarki dołączył do linii. Drukuje: {0}.',
