@@ -51,6 +51,7 @@ export const logTexts = {
   boostOn: 'Nadgodziny! Przez 5 minut produkcja jest podwójna.',
   surgeOn: 'Zryw obliczeniowy! Przez 3 minuty moc rośnie o 50% szybciej.',
   rushOn: 'Napływ klientów! Przez 2 minuty popyt jest o 50% wyższy.',
+  polishOn: 'Szlif jakości! Następne {0} szt. sprzedasz o 40% drożej, bez zwalniania druku.',
   boostFail: 'Reklama nie była dostępna. Spróbuj za chwilę.',
   credit: 'Hurtownia dała szpulę na kredyt. Spłacisz ją ze sprzedaży.',
   fresh: 'Nowy start. Znowu garaż i jedna drukarka.',

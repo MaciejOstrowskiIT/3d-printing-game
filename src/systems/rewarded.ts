@@ -32,6 +32,8 @@ export interface RewardedPlacement {
   ownCooldown?(s: GameState): number;
   /** Seconds left of a running effect (the row then shows `<text>On`, e.g. "2× active · 4:12"); 0 when nothing runs. */
   active?(s: GameState): number;
+  /** `active` is a count (pieces left), shown as a number instead of m:ss. */
+  count?: true;
   /** Whether the offer is shown; default: while ready or cooling down. */
   shown?(s: GameState): boolean;
   /** A refused or failed ad logs nothing (e.g. inside a dialog). Default: logs "no ad was available". */

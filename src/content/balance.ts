@@ -99,6 +99,10 @@ export const BAL = {
   adRushDemand: 1.5,
   adRushCooldown: 900,      // customer rush, from activation
   adRushMinStock: 5,        // without dynamic pricing it is offered only with at least this many pieces in stock
+  adPolishSeconds: 180,     // quality polish (systems/qualityPolish.ts): the next pieces the workshop makes in this long earn the precision premium at full speed
+  adPolishMinPieces: 50,    // ...but at least this many pieces
+  adPolishMaxPieces: 1e6,   // ...and at most this many (a ceiling for save validation)
+  adPolishCooldown: 900,    // quality polish, from activation
   adPatentBonus: 0.25,      // patent bonus on the end/prestige screen: +25% patents for the new line, once per line (systems/patentBonus.ts)
   // global limit across every rewarded placement (systems/rewarded.ts), in game seconds. Real time, not scaled by pace.
   // tests/balance.sim.test.ts: the bot that watches every allowed ad may finish at most 15% sooner than the plain bot.

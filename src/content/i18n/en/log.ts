@@ -51,6 +51,7 @@ export const logTexts = {
   boostOn: 'Overtime! Production is doubled for 5 minutes.',
   surgeOn: 'Compute surge! Compute grows 50% faster for 3 minutes.',
   rushOn: 'Rush of customers! Demand is up 50% for 2 minutes.',
+  polishOn: 'Quality polish! The next {0} pieces sell for 40% more, at full speed.',
   boostFail: 'No ad was available. Try again in a moment.',
   credit: 'The supplier gave you a spool on credit. Sales will pay it off.',
   fresh: 'Fresh start. Back to the garage.',

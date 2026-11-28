@@ -3,6 +3,7 @@ import { qualityUnlocked } from '../../../systems/printQuality';
 import { act, useS } from '../../store';
 import { money, t } from '../../i18n';
 import { BuyButton, CardHead, Item } from '../common';
+import { RewardedRow } from '../RewardedOffer';
 
 export function PrintQuality() {
   const v = useS(s => ({ unlocked: qualityUnlocked(s), precision: s.precision, bed: s.bedCalibrated, dryer: s.dryerInstalled, money: s.zl }));
@@ -21,6 +22,7 @@ export function PrintQuality() {
           <span class="sr-only">{t('precisionTitle')}: </span>{t(v.precision ? 'qualityOn' : 'qualityOff')}
         </button>
       </Item>
+      <RewardedRow id="polish" />
     </section>
   );
 }

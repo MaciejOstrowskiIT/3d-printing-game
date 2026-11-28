@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import type { GameState } from '../../core/state';
 import { cooldownLeft, PLACEMENT, placementGateLeft, placementReady, placementShown, PLACEMENTS, type RewardedPlacement } from '../../systems/rewarded';
-import { clock, t, type Key } from '../i18n';
+import { clock, fmt, t, type Key } from '../i18n';
 import { platform } from '../platform';
 import { adPending, useS, watchRewarded } from '../store';
 
@@ -16,7 +16,7 @@ type OfferView = ReturnType<ReturnType<typeof view>>;
 
 /** What the row says under the title: a running effect, the cooldown, the global limit, or what it gives. */
 function status(p: RewardedPlacement, v: OfferView) {
-  if (v.active > 0) return t(`${p.text}On` as Key, clock(v.active));
+  if (v.active > 0) return t(`${p.text}On` as Key, p.count ? fmt(v.active) : clock(v.active));
   if (v.cd > 0) return t('boostCd', clock(v.cd));
   if (v.gate > 0) return t('adGate', clock(v.gate));
   return t(`${p.text}Sub` as Key);
