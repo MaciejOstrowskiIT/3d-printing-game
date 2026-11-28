@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { MATERIAL } from '../src/content/materials';
 import { MODEL, MODELS } from '../src/content/models';
 import { EXTRA_PRINTER_TYPES, FDM, PRINTER_TYPE, PRINTER_TYPES, typeOf } from '../src/content/printerTypes';
@@ -10,8 +11,8 @@ import { createState, type GameState } from '../src/core/state';
 import { fleetFilamentPerSecond, idlePrinters, rateOn, splitUnlocked } from '../src/systems/fleet';
 import { piecesInStock, stockPrice } from '../src/systems/inventory';
 import { bestModel, selectModel } from '../src/systems/models';
-import { printerTypesSystem } from '../src/systems/printerTypes';
-import { productionSystem } from '../src/systems/production';
+import { finishCuring, printerTypesSystem } from '../src/systems/printerTypes';
+import { make, productionSystem } from '../src/systems/production';
 
 const RESIN = PRINTER_TYPE.resin;
 const ctx: Ctx = { rng: () => 0.5, offline: false, emit: () => {} };
@@ -139,6 +140,43 @@ describe('resin printers', () => {
     expect(s.ord?.got).toBe(0);
     for (let t = 0; t < RESIN.cure; t++) printerTypesSystem(s, 1, ctx);
     expect(s.ord).toBeNull(); // completed
+  });
+
+  it('finishes every queued batch with the same order and stock delivery as a normal cure', () => {
+    const { s } = workshop();
+    s.mdls.push('pendant');
+    s.ord = { n: MODEL.miniature.seconds, got: 0, time: 1000, left: 1000, offer: 0, acc: true, c: 0, pay: 50 };
+    make(s, ctx, 2 * MODEL.miniature.seconds, 0, 10, MODEL.miniature);
+    make(s, ctx, MODEL.pendant.seconds, 0, 20, MODEL.pendant);
+    const natural = structuredClone(s);
+    printerTypesSystem(natural, RESIN.cure, ctx);
+
+    expect(finishCuring(s, ctx)).toBe(true);
+    expect(s.curing).toEqual([]);
+    expect(s.ord).toBeNull();
+    expect(piecesInStock(s, 'miniature')).toBe(1);
+    expect(piecesInStock(s, 'pendant')).toBe(1);
+    expect(s).toEqual(natural);
+    expect(finishCuring(s, ctx)).toBe(false);
+  });
+
+  it('locks another instant cure for ten minutes of game time', () => {
+    const game = workshop();
+    const { s } = game;
+    const model = MODEL.miniature;
+    expect(game.act('ad:cure')).toBe(false);
+    make(s, ctx, model.seconds, 0, null, model);
+    expect(game.act('ad:cure')).toBe(true);
+    expect(s.curing).toEqual([]);
+    expect(s.adCd.cure).toBe(BAL.adCureCooldown);
+
+    game.tick(BAL.adMinGap);
+    make(s, ctx, model.seconds, 0, null, model);
+    expect(game.act('ad:cure')).toBe(false);
+    expect(s.curing).toHaveLength(1);
+    game.tick(BAL.adCureCooldown - BAL.adMinGap);
+    make(s, ctx, model.seconds, 0, null, model);
+    expect(game.act('ad:cure')).toBe(true);
   });
 
   it('stop without resin while the FDM line keeps printing', () => {

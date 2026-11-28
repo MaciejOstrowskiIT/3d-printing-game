@@ -55,6 +55,7 @@
 .printer-type .pt-stats{margin-top:-4px;font-weight:600}
 .printer-type .pt-hired{font-size:13px;font-weight:600;color:var(--acc);white-space:nowrap}
 .printer-type .pt-low .it small{color:var(--bad);font-weight:600}
+.printer-type .buy[data-ad="cure"] small{color:inherit}
 .mtile>button:not(.mt-head),.mtile .buy{width:100%;margin-top:auto}
 .mtile.next{border:1.5px dashed var(--line);background:transparent;justify-content:center;gap:6px;color:var(--mute);font-size:13px}
 .mtile.next b{color:var(--ink);font-size:15px}

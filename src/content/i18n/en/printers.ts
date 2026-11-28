@@ -17,6 +17,7 @@ export const printersTexts = {
   ptFeedIdle: '{0} in stock',
   ptCuring: 'Wash and cure',
   ptCuringSub: '{0} pcs in progress · {1} s per batch',
+  ptInstantCure: 'Cure now',
   ptNeeds: 'Needs: {0}',
   ptIdle: '{0} idle',
   ptCuringTile: '{0} curing',
