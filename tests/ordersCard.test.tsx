@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, waitFor } from '@testing-library/preact';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BAL } from '../src/content/balance';
 import { createState, type GameState } from '../src/core/state';
 import type { Lang } from '../src/ui/i18n';
@@ -96,6 +96,44 @@ describe('Orders card', () => {
       for (const { state } of STATES) renderHealthyApp(shop(state), lang); // renderHealthyApp fails on raw keys and {0}
     });
   }
+});
+
+/** Phone width: every min-width query fails (the harness stub makes them all match). */
+function phone() {
+  vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: media === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
+}
+const desktop = () => vi.stubGlobal('matchMedia', (media: string) => ({
+  media, matches: media === '(prefers-reduced-motion: reduce)' || media.startsWith('(min-width:'), addEventListener() {}, removeEventListener() {},
+}));
+
+describe('Orders card on a phone', () => {
+  afterEach(desktop);
+
+  it('is the first thing on the page, above the side panel and the HUD, and the only copy', () => {
+    phone();
+    const c = renderHealthyApp(shop({ ord: { ...offer } }), 'en');
+    const app = c.querySelector('.app')!;
+    expect(app.firstElementChild?.classList.contains('orders-top')).toBe(true);
+    expect(c.querySelectorAll('.orders-card')).toHaveLength(1);
+    expect(c.querySelector('.workshop-layout .orders-card')).toBeNull();
+  });
+
+  it('shows only in the Production view of the Workshop; Sales marks the dock instead', async () => {
+    phone();
+    const c = renderHealthyApp(shop({ ord: { ...offer } }), 'en');
+    toSales(c);
+    await waitFor(() => expect(c.querySelector('.orders-card')).toBeNull());
+    expect(c.querySelector('.dock .tab .dot')).not.toBeNull();
+    fireEvent.click([...c.querySelectorAll('.dock button')].find(b => b.textContent === 'Achievements')!);
+    await waitFor(() => expect(game.s.tab).toBe('a'));
+    expect(c.querySelector('.orders-card')).toBeNull();
+    expect(c.querySelector('.orders-top')).toBeNull();
+  });
+
+  it('leaves no empty slot before orders exist', () => {
+    phone();
+    expect(renderHealthyApp(shop({ goal: 2, dord: null, dday: 0 }), 'en').querySelector('.orders-top')).toBeNull();
+  });
 });
 
 describe('getting to the Orders card', () => {

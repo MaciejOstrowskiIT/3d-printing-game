@@ -33,7 +33,7 @@ for (const { locale, accept, hint } of [
   test.describe(locale, () => {
     test.use({ locale });
 
-    test('the Orders card is first in the Workshop, on screen, and keeps one height in every state', async ({ page }) => {
+    test('the Orders card is first in the Workshop, on screen, and keeps one height in every state', async ({ page, isMobile }) => {
       await page.goto('/#debug');
       await page.waitForFunction(() => Boolean(window.__drk));
       await page.evaluate(() => document.fonts.ready);
@@ -41,7 +41,24 @@ for (const { locale, accept, hint } of [
       const card = page.locator('.orders-card');
       await expect(card).toBeVisible();
       await expect(card).toBeInViewport({ ratio: 1 });
-      expect(await page.locator('.workshop-layout').evaluate(e => e.firstElementChild?.classList.contains('orders-card'))).toBe(true);
+      await expect(card).toHaveCount(1);
+      if (isMobile) {
+        // On a phone it is the first content of the page, above the side panel and the HUD chips.
+        const top = await card.evaluate(e => e.getBoundingClientRect().top);
+        expect(top).toBeLessThan(120);
+        const firstCard = await page.evaluate(() => [...document.querySelectorAll('.card, .side, .hud')]
+          .filter(e => e.getClientRects().length > 0)
+          .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]?.classList.contains('orders-card'));
+        expect(firstCard).toBe(true);
+        // In the Sales view it gives way; the Production button in the dock carries a dot instead.
+        await page.locator('.dock').getByRole('button', { name: locale === 'pl-PL' ? 'Sprzedaż' : 'Sales', exact: true }).click();
+        await expect(card).toHaveCount(0);
+        await expect(page.locator('.dock .tab').first().locator('.dot')).toBeVisible();
+        await page.locator('.dock .tab').first().click();
+        await expect(card).toBeInViewport({ ratio: 1 });
+      } else {
+        expect(await page.locator('.workshop-layout').evaluate(e => e.firstElementChild?.classList.contains('orders-card'))).toBe(true);
+      }
       const first = await box(page);
 
       for (const [name, state] of STATES) {
