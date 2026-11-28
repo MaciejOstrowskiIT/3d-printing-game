@@ -106,6 +106,10 @@ export const opsCap = (s: GameState) => s.mem * BAL.opsPerMemory * mod(s, 'opsCa
 export const opsRate = (s: GameState) => s.proc * BAL.opsPerProcessor * (1 + 0.25 * patLvl(s, 'compute')) * mod(s, 'ops') * SPEED;
 
 const patSpeed = (s: GameState) => 1 + 0.15 * patLvl(s, 'speed');
-export const mining = (s: GameState) => s.drones * BAL.droneMining * s.dMul * boostMul(s) * patSpeed(s) * mod(s, 'mining') * SPEED;
+/** The first part of the cooldown is the active window. Both timers use the same saved game clock. */
+export const droneBurstLeft = (s: GameState) => s.ph === 2 && !s.end
+  ? Math.max(0, (s.adCd.droneBurst ?? 0) - (BAL.adDroneCooldown - BAL.adDroneSeconds)) : 0;
+export const mining = (s: GameState, drones = s.drones + (droneBurstLeft(s) > 0 ? BAL.adDroneCount : 0)) => drones *
+  BAL.droneMining * s.dMul * boostMul(s) * patSpeed(s) * mod(s, 'mining') * SPEED;
 export const fabCap = (s: GameState) => s.fabs * BAL.fabThroughput * s.fMul * boostMul(s) * patSpeed(s) * mod(s, 'fab') * SPEED;
 export const spaceRate = (s: GameState) => Math.min(mining(s), fabCap(s)) * BAL.figurinesPerTon;

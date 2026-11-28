@@ -79,6 +79,9 @@ export const BAL = {
   droneMining: 0.2,         // t/s
   fabThroughput: 1,         // t/s
   figurinesPerTon: 50000,
+  adDroneCount: 2,
+  adDroneSeconds: 300,     // time temporary mining drones are active
+  adDroneCooldown: 900,    // seconds from activation until the next drone burst
 
   // rewarded boost ("overtime")
   boostSeconds: 300,
