@@ -15,7 +15,7 @@ export const test = base.extend({
   },
 });
 
-/** Opens the HUD notification panel (hover on desktop, tap on a phone). Orders, messages and breakdowns live there. */
+/** Opens the HUD notification panel (hover on desktop, tap on a phone). Messages, breakdowns and market offers live there. */
 export async function openNotifications(page: Page) {
   await page.locator('.chip.notif:visible').click();
   await expect(page.locator('.hud-pop.pop-notif')).toBeVisible();

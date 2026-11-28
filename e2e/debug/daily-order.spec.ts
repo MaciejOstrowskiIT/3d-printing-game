@@ -1,14 +1,15 @@
 import { expect } from '@playwright/test';
 import { BAL } from '../../src/content/balance';
 import { createState } from '../../src/core/state';
-import { openNotifications, test } from '../helpers';
+import { test } from '../helpers';
 
 const languages = [
   {
     locale: 'pl-PL',
     ship: /^Wyślij \(/,
     streak: 'dzień serii:',
-    limit: 'To jedyne zamówienie na dziś.',
+    limit: 'Wyślij z zapasu do końca dnia.',
+    done: 'Wysłane ✓ · kolejne jutro',
     log: 'Dziennik warsztatu',
     shipped: /Zamówienie dnia wysłane: .+\. Dzień serii: 1\./,
   },
@@ -16,13 +17,14 @@ const languages = [
     locale: 'en-US',
     ship: /^Ship \(/,
     streak: 'streak day',
-    limit: 'This is today’s only order.',
+    limit: 'Ship from stock by the end of the day.',
+    done: 'Shipped ✓ · next one tomorrow',
     log: 'Workshop log',
     shipped: /Order of the day shipped: .+\. Streak day 1\./,
   },
 ];
 
-for (const { locale, ship, streak, limit, log, shipped } of languages) {
+for (const { locale, ship, streak, limit, done, log, shipped } of languages) {
   test.describe(locale, () => {
     test.use({ locale });
 
@@ -39,20 +41,23 @@ for (const { locale, ship, streak, limit, log, shipped } of languages) {
         return today;
       }, state);
 
-      await openNotifications(page);
-      const shipButton = page.getByRole('button', { name: ship });
-      await expect(page.getByText(limit, { exact: false })).toBeVisible();
-      await expect(page.getByText(`${streak} 1`, { exact: true })).toBeVisible();
+      // The order of the day is the second row of the Orders card at the top of the Workshop (desktop and phone).
+      const row = page.locator('.orders-card .ord-row.daily');
+      const shipButton = row.getByRole('button', { name: ship });
+      await expect(row).toBeVisible();
+      await expect(row).toContainText(limit);
+      await expect(row.locator('.ord-tag')).toHaveText(`${streak} 1`);
       await shipButton.click();
-      // A shipped order is no longer an open notification: its card leaves the panel and the log confirms the streak.
+      // Shipped: the row says so (same height) and the log confirms the streak.
       await expect(shipButton).toHaveCount(0);
+      await expect(row).toContainText(done);
       await expect(page.getByRole('region', { name: log, exact: true })).toContainText(shipped);
 
       expect(await page.evaluate(today => window.__drk!.act(`day:${today}`), day)).toBe(false);
       await expect(shipButton).toHaveCount(0);
 
       expect(await page.evaluate(tomorrow => window.__drk!.act(`day:${tomorrow}`), day + 1)).toBe(true);
-      await expect(page.getByText(`${streak} 2`, { exact: true })).toBeVisible();
+      await expect(row.locator('.ord-tag')).toHaveText(`${streak} 2`);
       await expect(shipButton).toBeEnabled();
     });
   });

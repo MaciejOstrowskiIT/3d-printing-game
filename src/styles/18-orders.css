@@ -1,0 +1,58 @@
+/* Orders card at the very top of the Workshop (workshop/orders.tsx): the special order and the order of the day.
+   Every row has a fixed height and single-line, ellipsised texts, so switching between offer, progress and empty
+   never changes the card's height and nothing on the page moves. */
+.orders-card{margin:0 0 14px;padding:0;overflow:hidden;border:1.5px solid var(--or);scroll-margin-block:140px}
+.orders-card:focus{outline:none}
+.orders-card .ch{box-sizing:border-box;block-size:40px;margin:0;padding:0 16px;align-items:center;background:var(--orS);border-bottom:1px solid color-mix(in srgb,var(--or) 35%,var(--line))}
+.orders-card h2{font-size:19px;color:var(--orT)}
+.ord-rows{display:grid}
+.ord-row{box-sizing:border-box;block-size:72px;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:8px 16px;overflow:hidden}
+.ord-row+.ord-row{border-top:1px solid var(--line)}
+.ord-ico{font-size:22px;line-height:1;text-align:center}
+.ord-main{min-width:0}
+.ord-main p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ord-l1{line-height:22px}
+.ord-l1 b{font:700 18px "Barlow Condensed",sans-serif}
+.ord-tag{margin-left:8px;font-size:13px;color:var(--mute)}
+.ord-l2{font-size:14px;line-height:20px}
+.ord-short{display:none}
+.ord-meter{block-size:6px;margin-top:5px}
+.ord-meter .meter{block-size:6px;margin:0}
+.ord-side:empty,.ord-act:empty{display:none}
+.ord-act{display:flex;gap:6px}
+.ord-act button{white-space:nowrap}
+.ord-bi{display:none}
+.ord-stock{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Waiting rows (no offer yet, no order of the day yet, shipped) step back; a row that wants something stands out. */
+.ord-row:is(.empty,.none,.done) .ord-ico{opacity:.5}
+.ord-row:is(.empty,.none,.done) .ord-l2{color:var(--mute)}
+.ord-row:is(.offer,.ready){box-shadow:inset 4px 0 0 var(--or)}
+.ord-row.ready .ord-tag{color:var(--orT)}
+/* An offer about to expire: red highlight; it pulses only with motion on. */
+.orders-card:has(.ord-row.urgent){border-color:var(--bad)}
+.ord-row.urgent{background:var(--badS);box-shadow:inset 4px 0 0 var(--bad);animation:ordUrgent 1.2s ease-in-out infinite}
+.ord-row.urgent .ord-tag{color:var(--bad);font-weight:600}
+@keyframes ordUrgent{50%{background:var(--card)}}
+/* A toast or a panel entry brought the player here. */
+.orders-card.flash{box-shadow:0 0 0 4px color-mix(in srgb,var(--or) 55%,transparent),var(--sh);animation:ordFlash 1.8s ease-out}
+@keyframes ordFlash{0%,40%{box-shadow:0 0 0 8px color-mix(in srgb,var(--or) 70%,transparent),var(--sh)}}
+@media(prefers-reduced-motion:reduce){.ord-row.urgent,.orders-card.flash{animation:none}}
+
+/* Phone: one line per order, icon buttons (their text stays the accessible name). */
+@media(max-width:820px){
+  .orders-card{margin-bottom:10px}
+  .orders-card .ch{block-size:34px;padding:0 12px}
+  .orders-card h2{font-size:17px}
+  .ord-row{block-size:56px;grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;padding:6px 12px}
+  .ord-ico{font-size:18px}
+  .ord-l1,.ord-long,.ord-stock{display:none}
+  .ord-short{display:block;font-size:14.5px;line-height:22px}
+  .ord-meter{margin-top:3px;block-size:4px}
+  .ord-meter .meter{block-size:4px}
+  .ord-bi{display:inline}
+  .ord-bl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .ord-act button{position:relative;min-width:44px;min-height:44px;padding:0 8px;font-size:18px;line-height:1}
+  .ord-act .ord-rescue{min-width:0;min-height:40px;padding:2px 8px;font-size:12.5px;white-space:normal;max-width:120px;line-height:1.15}
+  .ord-row .countdown{min-width:0;padding:4px 8px}
+  .ord-row .countdown b{font-size:16px}
+}

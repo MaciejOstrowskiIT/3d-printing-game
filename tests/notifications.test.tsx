@@ -48,7 +48,10 @@ describe('notification centre in the HUD', () => {
     }
     const panel = c.querySelector('.hud-pop.pop-notif')!;
     expect(panel.textContent).toContain('Notifications');
-    expect(panel.querySelector('.order-card')).not.toBeNull();
+    // Orders get a short entry that leads to the Orders card at the top of the Workshop, not a full card.
+    expect(panel.querySelector('.orders-link')?.textContent).toContain('Show');
+    expect(panel.querySelector('.ord-row')).toBeNull();
+    expect(c.querySelector('.workshop-layout > .orders-card')).not.toBeNull();
     expect(panel.querySelector('.ev.story')).not.toBeNull();
     fireEvent.click([...panel.querySelectorAll('button')].find(b => b.textContent === 'OK')!);
     return waitFor(() => expect(c.querySelector('.hud-pop.pop-notif .ev.story')).toBeNull());

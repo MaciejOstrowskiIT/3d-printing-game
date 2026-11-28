@@ -5,6 +5,7 @@ import { clearAllNotes, clearNote, game, hideNoteToast, inbox, noteToasts, notif
 import { dict, li, prefs, t } from '../../i18n';
 import { notifications, type NotificationKind } from '../../notifications';
 import { Events } from '../workshop/events';
+import { showOrdersCard } from '../workshop/orders';
 import { popHandlers, type PopControl } from './chip';
 
 /** The HUD button between the resource chips and the tabs: a count of open notifications; hover or tap opens the panel. */
@@ -49,6 +50,8 @@ export function NotificationPanel() {
   );
 }
 
+/** Kinds whose toast leads to the Orders card at the top of the Workshop rather than to the panel. */
+const ORDERS = new Set<NotificationKind>(['order', 'daily']);
 const ICON: Record<NotificationKind, string> = { story: '✉️', order: '📦', daily: '📅', market: '📈', breakdown: '⚠️', filament: '🧵' };
 
 /** What a toast says for a notification that just arrived. */
@@ -75,19 +78,20 @@ export function NotificationToasts() {
     if (seen.current === null) {
       // Already open when the game loaded: kept in the panel, but not announced.
       seen.current = ids;
-      for (const { kind, id } of items) pushNote({ icon: ICON[kind], ...describe(kind, id) }, true);
+      for (const { kind, id } of items) pushNote({ icon: ICON[kind], orders: ORDERS.has(kind), ...describe(kind, id) }, true);
       return;
     }
     for (const { kind, id } of items) {
       if (seen.current.has(id)) continue;
-      pushNote({ icon: ICON[kind], ...describe(kind, id) });
+      pushNote({ icon: ICON[kind], orders: ORDERS.has(kind), ...describe(kind, id) });
     }
     seen.current = ids; // a notification that goes away and comes back (filament low again) is news again
   }, [key]);
   return null;
 }
 
-/** Swipe sideways to hide a toast (a click or tap opens the panel instead). Hiding it never clears the notification. */
+/** Swipe sideways to hide a toast (a click or tap opens the panel instead, or for an order scrolls to the Orders card).
+ *  Hiding it never clears the notification. */
 function NoteToast({ note }: { note: Note }) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; id: number } | null>(null);
@@ -99,7 +103,7 @@ function NoteToast({ note }: { note: Note }) {
       onPointerMove={e => { if (!start.current) return; const d = e.clientX - start.current.x; if (Math.abs(d) > 8) moved.current = true; setDx(d); }}
       onPointerUp={() => { const d = dx; start.current = null; if (Math.abs(d) > 90) hideNoteToast(note.key); else setDx(0); }}
       onPointerCancel={() => { start.current = null; setDx(0); }}
-      onClick={() => { if (!moved.current) notifRequest.value++; }}>
+      onClick={() => { if (moved.current) return; if (note.orders) { hideNoteToast(note.key); showOrdersCard(); } else notifRequest.value++; }}>
       <span class="ach-ico" aria-hidden="true">{note.icon}</span>
       <span><small>{note.title}</small><b>{note.body}</b></span>
     </div>
