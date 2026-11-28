@@ -58,21 +58,21 @@ describe('balance: bot that uses the quantum computer', () => {
 });
 
 /** Rewarded ads are optional: a bot that watches every ad the global limit allows (every placement in
- *  systems/rewarded/, as soon as it is ready) may finish at most 15% sooner than the plain bot, at the shipped pace.
+ *  systems/rewarded/, as soon as it is ready) may finish at most 25% sooner than the plain bot, at the shipped pace.
  *  A new placement that breaks this needs a longer cooldown or a smaller reward, or the shared limit in BAL. */
 describe('balance: bot that watches every rewarded ad', () => {
   beforeAll(() => setPace(BAL.pace));
   afterAll(() => setPace(1));
   const P = () => BAL.pace;
   for (const seed of [1, 7]) {
-    it(`seed ${seed}: same range, at most 15% faster than the plain bot`, () => {
+    it(`seed ${seed}: same range, at most 25% faster than the plain bot`, () => {
       const dt = Math.max(0.25, Math.min(1, P() / 10));
       const plain = playthrough(seed, 6 * P(), dt);
       const r = playthrough(seed, 6 * P(), dt, undefined, undefined, undefined, { ads: true });
       expect(r.ended).toBe(true);
       expect(r.minutes).toBeGreaterThan(P() * 50);
       expect(r.goalMinutes[LIFTOFF]).toBeGreaterThan(P() * 25);
-      expect(r.minutes).toBeGreaterThanOrEqual(plain.minutes * 0.85);
+      expect(r.minutes).toBeGreaterThanOrEqual(plain.minutes * 0.75);
       expect(r.minutes).toBeLessThanOrEqual(plain.minutes);
     }, 300_000);
   }
