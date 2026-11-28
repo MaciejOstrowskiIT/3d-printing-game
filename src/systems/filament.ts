@@ -4,7 +4,7 @@ import { log, sfx, type Ctx } from '../core/ctx';
 import { fleetFilamentPerSecond } from './fleet';
 import { gpu, rate1 } from '../core/formulas';
 import { has, type GameState } from '../core/state';
-import { materialStock, selectMaterial } from './materials';
+import { addMaterial, materialStock, selectMaterial } from './materials';
 
 /** Running out of filament: a warning before it happens, a hint (or an automatic switch) to a material that is
  *  still in stock once it does. Purchases stay with the player or the auto-buy automation (systems/production.ts). */
@@ -61,6 +61,16 @@ export function filamentWarning(s: GameState): 'out' | 'low' | null {
   if (s.ph !== 1 || s.total === 0) return null;
   if (s.fil < gpu(s)) return 'out';
   return filamentRunway(s) < BAL.filamentWarnSeconds && !autobuyOn(s) ? 'low' : null;
+}
+
+export const freeFilamentReady = (s: GameState) => !autobuyOn(s) && filamentWarning(s) !== null;
+
+/** Supplies the active filament in the shop's current pack size. */
+export function grantFreeFilament(s: GameState): boolean {
+  if (!freeFilamentReady(s)) return false;
+  addMaterial(s, s.materialId, s.spoolG);
+  s.warn = false;
+  return true;
 }
 
 export const idleForFilament = (s: GameState) => s.ph === 1 && rate1(s) > 0 && s.fil < gpu(s);

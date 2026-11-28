@@ -3,7 +3,7 @@ import { BAL } from '../src/content/balance';
 import { gpu, rate1 } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
 import { createState, type GameState } from '../src/core/state';
-import { filamentRunway, stockedAlternative } from '../src/systems/filament';
+import { filamentRunway, freeFilamentReady, grantFreeFilament, stockedAlternative } from '../src/systems/filament';
 
 /** A shop with printers, no breakdowns or random events, and PETG unlocked. */
 const shop = (over: Partial<GameState> = {}): GameState =>
@@ -57,5 +57,36 @@ describe('running out of filament', () => {
     expect(report?.idle).toBeGreaterThan(3000);
     const fed = createGame({ state: shop({ fil: 1e9 }) });
     expect(fed.catchUp(3600)?.idle).toBeUndefined();
+  });
+});
+
+describe('free filament delivery', () => {
+  it('adds a spool when filament is low without charging the workshop', () => {
+    const s = shop({ fil: 100, zl: 25 });
+    expect(freeFilamentReady(s)).toBe(true);
+    expect(grantFreeFilament(s)).toBe(true);
+    expect(s.fil).toBe(1100);
+    expect(s.zl).toBe(25);
+  });
+
+  it('adds a bulk pack of the active material when it runs out', () => {
+    const s = shop({ materialId: 'petg', fil: 0, materialStock: { pla: 600 }, spoolG: 5000, warn: true });
+    expect(grantFreeFilament(s)).toBe(true);
+    expect(s.fil).toBe(5000);
+    expect(s.materialStock).toEqual({ pla: 600 });
+    expect(s.warn).toBe(false);
+  });
+
+  it('is unavailable with auto-buy on, even when the spool is empty', () => {
+    const s = shop({ fil: 0, done: ['dysza', 'autobuy'], amOn: { autobuy: true } });
+    expect(freeFilamentReady(s)).toBe(false);
+    expect(grantFreeFilament(s)).toBe(false);
+    expect(s.fil).toBe(0);
+  });
+
+  it('is unavailable while filament is plentiful', () => {
+    const s = shop({ fil: 1e6 });
+    expect(freeFilamentReady(s)).toBe(false);
+    expect(grantFreeFilament(s)).toBe(false);
   });
 });
