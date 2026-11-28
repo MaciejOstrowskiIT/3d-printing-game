@@ -12,3 +12,6 @@ e2e/__screenshots__/*
 !e2e/__screenshots__/linux/
 playwright-report/
 __pycache__
+
+# Claude Code local state and agent worktrees
+.claude/

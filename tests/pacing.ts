@@ -135,7 +135,7 @@ export function buildReport(seeds = SEEDS): string {
   const ads = seeds.map(seed => runSeed(seed, { ads: true }));
   out.push('## Bot that watches every rewarded ad', '',
     'The same bot, also watching every rewarded ad as soon as the global limit and the placement allow it ' +
-    '(`BotOptions.ads`). `tests/balance.sim.test.ts` keeps it at most 15% faster than the plain bot.', '',
+    '(`BotOptions.ads`). `tests/balance.sim.test.ts` keeps it at most 25% faster than the plain bot.', '',
     '| Seed | Plain: game length | Plain: liftoff | Ads: game length | Ads: liftoff | Ads / plain |', '|---|---|---|---|---|---|',
     ...runs.map((r, i) => `| ${r.seed} | ${fmt(r.minutes)} | ${fmt(liftoff(r))} | ${fmt(ads[i].minutes)} | ${fmt(liftoff(ads[i]))} | ${(ads[i].minutes / r.minutes).toFixed(2)} |`), '');
 
