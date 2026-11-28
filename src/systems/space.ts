@@ -1,12 +1,14 @@
 import { BAL } from '../content/balance';
 import type { Ctx } from '../core/ctx';
-import { droneCost, fabCap, fabCost, mining } from '../core/formulas';
+import { droneBurstLeft, droneCost, fabCap, fabCost, mining } from '../core/formulas';
 import type { GameState } from '../core/state';
 import { make } from './production';
 
 export function spaceSystem(s: GameState, dt: number, ctx: Ctx) {
   if (s.ph !== 2 || s.end) return;
-  const mined = Math.min(s.mat, mining(s) * dt);
+  const activeTime = Math.min(dt, droneBurstLeft(s));
+  const capacity = mining(s, s.drones) * (dt - activeTime) + (activeTime > 0 ? mining(s) * activeTime : 0);
+  const mined = Math.min(s.mat, capacity);
   s.mat -= mined;
   s.ft += mined;
   const used = Math.min(s.ft, fabCap(s) * dt);
