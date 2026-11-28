@@ -1,6 +1,6 @@
-import { NODE, TREE } from '../src/content/tree';
+import { TREE } from '../src/content/tree';
 import { seededRng } from '../src/core/ctx';
-import { autoCost, clickCost, drawP, droneCost, fabCap, fabCost, farmCost, freePts, gpu, mining, mktCost, opsCap, panelCost, rate1, spoolPrice, supply } from '../src/core/formulas';
+import { autoCost, clickCost, drawP, droneCost, fabCap, fabCost, farmCost, freePts, gpu, mining, mktCost, panelCost, rate1, spoolPrice, supply } from '../src/core/formulas';
 import { createGame, type Game } from '../src/core/game';
 import { applyStartBonuses } from '../src/core/prestige';
 import type { GameState, Meta } from '../src/core/state';
@@ -20,6 +20,7 @@ import { autoPrice, savingForLiftoff } from '../src/systems/automation';
 import { stockPrice } from '../src/systems/inventory';
 import { placementReady, PLACEMENTS } from '../src/systems/rewarded';
 import { rackCost, racksUnlocked } from '../src/systems/serverRacks';
+import { assignPlannedPoints } from '../src/systems/pointPlan';
 
 export { bestModel } from '../src/systems/models';
 
@@ -67,38 +68,14 @@ export function botDecision(game: Pick<Game, 's' | 'act'>, t: number, opts: BotO
     if (mining(s) <= fabCap(s) * 1.2) { if (free >= droneCost(s)) game.act('drone'); }
     else if (free >= fabCost(s)) game.act('fab');
   }
-  const f = freePts(s);
-  if (f > 0) {
-    // Like a player with a plan: memory only as far as the next node it works toward needs (the cheapest open one,
-    // or one on the way to the current goal), counting the memory research; the rest into processors.
-    const open = TREE.filter(n => ['avail', 'ready'].includes(nodeStatus(s, n)));
-    const path = goalPath(s);
-    const want = [Math.min(...open.map(n => n.ops)), ...open.filter(n => path.has(n.id)).map(n => n.ops)].filter(Number.isFinite);
-    const need = want.length ? Math.max(...want) : 0;
-    const perMem = opsCap(s) / Math.max(1, s.mem);
-    if (need > opsCap(s)) { const m = Math.min(f, Math.ceil((need - opsCap(s)) / perMem)); s.mem += m; s.proc += f - m; }
-    else s.proc += f;
-  }
+  // Same plan as the in-game point advisor (autopkt).
+  assignPlannedPoints(s, freePts(s));
   // Like a sensible player: once liftoff is within reach, research only the liftoff node.
   const r = TREE.filter(n => nodeStatus(s, n) === 'ready' && (!savingForLiftoff(s) || n.liftoff)).sort((a, b) => a.ops - b.ops)[0];
   if (r) game.act(`t:${r.id}`);
 }
 
 /** Nodes the goal hints point at (content/goals.ts), by goal index. */
-const GOAL_NODES: Record<number, string> = { 7: 'autobuy', 9: 'autocena', 10: 'farma', 12: 'zarzad', 13: 'replik' };
-
-/** The current goal's node and every prerequisite not researched yet: what a player reading the goal works toward. */
-function goalPath(s: GameState) {
-  const out = new Set<string>();
-  const visit = (id: string) => {
-    if (out.has(id) || has(s, id) || !NODE[id]) return;
-    out.add(id);
-    for (const r of NODE[id].req ?? []) visit(r);
-  };
-  if (GOAL_NODES[s.goal]) visit(GOAL_NODES[s.goal]);
-  return out;
-}
-
 /** Profit per second of one printer of a type at today's prices and allocation (FDM counts farm printers too).
  *  A type with no printers yet is valued as one printer on its first design. */
 export function profitPerPrinter(s: GameState, type: PrinterType) {

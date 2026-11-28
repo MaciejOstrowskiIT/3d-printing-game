@@ -13,6 +13,7 @@ import { acceptMarketEvent, canAfford } from './marketEvents';
 import { deliverDaily } from './dailyOrder';
 import { bestModel, selectModel } from './models';
 import { buyNode, nodeStatus, reserveWyd } from './research';
+import { assignPlannedPoints } from './pointPlan';
 
 const on = (s: GameState, id: string) => has(s, id) && !!s.amOn[id];
 
@@ -84,16 +85,7 @@ export function automationSystem(s: GameState, dt: number, ctx: Ctx) {
     else if (free >= fabCost(s)) { s.inv -= fabCost(s); s.fabs++; }
   }
 
-  if (on(s, 'autopkt') && freePts(s) > 0) {
-    const open = TREE.filter(n => !has(s, n.id) && nodeStatus(s, n) !== 'locked');
-    const need = open.length ? Math.max(...open.map(n => n.ops)) : 0;
-    const f = freePts(s);
-    if (need > s.mem * 1000) {
-      const m = Math.min(f, Math.ceil((need - s.mem * 1000) / 1000));
-      s.mem += m;
-      s.proc += f - m;
-    } else s.proc += f;
-  }
+  if (on(s, 'autopkt') && freePts(s) > 0) assignPlannedPoints(s, freePts(s));
 
   // The board buys the cheapest ready node, but not while the shop is saving compute and money for liftoff:
   // with a large tree it would otherwise keep spending on side nodes and liftoff would never come.
