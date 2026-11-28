@@ -2,7 +2,8 @@ import { bookCash } from './workshopStats';
 import { GOALS } from '../content/goals';
 import { NODE, QUANTUM_BRANCH, TREE, type TreeNode } from '../content/tree';
 import { log, sfx, type Ctx } from '../core/ctx';
-import { freePts, opsCap, opsRate, repNext } from '../core/formulas';
+import { BAL } from '../content/balance';
+import { freePts, opsBaseRate, opsCap, repNext } from '../core/formulas';
 import { has, patLvl, type GameState } from '../core/state';
 import { quantumVisible } from './quantum';
 import { recordGoal } from './runStats';
@@ -51,9 +52,12 @@ export function reserveWyd(s: GameState) {
   return w.length ? Math.min(...w) : 0;
 }
 
-/** Compute grows every tick, capped by memory. */
+/** Compute grows every tick, capped by memory. A compute surge (systems/computeSurge.ts) speeds it up only for the
+ *  part of the tick it still runs, so long offline steps do not stretch it. */
 export function computeSystem(s: GameState, dt: number) {
-  s.ops = Math.min(opsCap(s), s.ops + opsRate(s) * dt);
+  const surge = Math.min(dt, Math.max(0, s.surgeT));
+  s.ops = Math.min(opsCap(s), s.ops + opsBaseRate(s) * (dt + surge * (BAL.adSurgeMultiplier - 1)));
+  if (s.surgeT > 0) s.surgeT = Math.max(0, s.surgeT - dt);
 }
 
 /** Reputation points for printed figurines. */
