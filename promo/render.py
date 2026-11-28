@@ -55,7 +55,8 @@ COVERS = ['landscape', 'portrait', 'square', 'poki', 'icon512']
 
 def vite_dev(port=5199):
     """Starts the Vite dev server for promo/covers.html (it imports the game's scene modules)."""
-    proc = subprocess.Popen(['npx', 'vite', '--port', str(port), '--strictPort'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Vite's own script under node, not `npx` (npx.cmd on Windows, and kill() would stop only that wrapper).
+    proc = subprocess.Popen(['node', str(ROOT / 'node_modules' / 'vite' / 'bin' / 'vite.js'), '--port', str(port), '--strictPort'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
         try:
             urllib.request.urlopen(f'http://localhost:{port}/promo/covers.html', timeout=1)
