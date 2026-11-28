@@ -2,6 +2,7 @@ import { freePts, opsCap, opsRate, repNext, repPrev } from '../../../core/formul
 import { fmt, t } from '../../i18n';
 import { act, useS } from '../../store';
 import { CardHead, Meter } from '../common';
+import { RewardedRow } from '../RewardedOffer';
 
 export function Computer() {
   const v = useS(s => ({
@@ -21,6 +22,7 @@ export function Computer() {
         <div class="cell compute-cell"><small>{t('compute')}</small><div class="cv"><b>{fmt(Math.floor(v.ops))} / {fmt(v.cap)}</b></div><Meter pct={(100 * v.ops) / v.cap} /></div>
       </div>
       <p class="hint">{t('repNext', fmt(v.next))}</p>
+      <RewardedRow id="surge" />
     </section>
   );
 }

@@ -103,7 +103,11 @@ export const repNext = (s: GameState) => repBase(s) * (s.rep + 1) ** 2;
 export const repPrev = (s: GameState) => (s.rep ? repBase(s) * s.rep ** 2 : 0);
 export const freePts = (s: GameState) => s.rep - (s.proc + s.mem - 2);
 export const opsCap = (s: GameState) => s.mem * BAL.opsPerMemory * mod(s, 'opsCap');
-export const opsRate = (s: GameState) => s.proc * BAL.opsPerProcessor * (1 + 0.25 * patLvl(s, 'compute')) * mod(s, 'ops') * SPEED;
+/** Compute per second without the compute surge (systems/computeSurge.ts). */
+export const opsBaseRate = (s: GameState) => s.proc * BAL.opsPerProcessor * (1 + 0.25 * patLvl(s, 'compute')) * mod(s, 'ops') * SPEED;
+export const surgeMul = (s: GameState) => (s.surgeT > 0 ? BAL.adSurgeMultiplier : 1);
+/** Compute per second right now, with a running compute surge. */
+export const opsRate = (s: GameState) => opsBaseRate(s) * surgeMul(s);
 
 const patSpeed = (s: GameState) => 1 + 0.15 * patLvl(s, 'speed');
 export const mining = (s: GameState) => s.drones * BAL.droneMining * s.dMul * boostMul(s) * patSpeed(s) * mod(s, 'mining') * SPEED;

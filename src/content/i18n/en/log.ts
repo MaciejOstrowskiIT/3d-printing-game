@@ -48,6 +48,7 @@ export const logTexts = {
   ach: 'Achievement: {0}.',
   prestige: 'New production line! Patents earned: {0}.',
   boostOn: 'Overtime! Production is doubled for 5 minutes.',
+  surgeOn: 'Compute surge! Compute grows 50% faster for 3 minutes.',
   boostFail: 'No ad was available. Try again in a moment.',
   credit: 'The supplier gave you a spool on credit. Sales will pay it off.',
   fresh: 'Fresh start. Back to the garage.',

@@ -87,6 +87,9 @@ export const BAL = {
   // more rewarded placements (systems/rewarded.ts): cooldown after watching, in game seconds
   adOrderCooldown: 900,     // instant delivery of the accepted special order
   adRepairCooldown: 600,    // skip a breakdown (repair every printer at once)
+  adSurgeSeconds: 180,      // compute surge in Research (systems/computeSurge.ts): compute grows adSurgeMultiplier× this long
+  adSurgeMultiplier: 1.5,   // 2x for 3 min made the ad-watching bot 16% faster than the plain one; 1.5x keeps it at 13-14.5%
+  adSurgeCooldown: 900,     // compute surge, from activation
   // global limit across every rewarded placement (systems/rewarded.ts), in game seconds. Real time, not scaled by pace.
   // tests/balance.sim.test.ts: the bot that watches every allowed ad may finish at most 15% sooner than the plain bot.
   adMinGap: 180,            // at most one rewarded ad per 3 minutes

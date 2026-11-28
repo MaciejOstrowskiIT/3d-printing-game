@@ -113,6 +113,8 @@ export interface GameState {
   /** Global rewarded-ad limit (systems/rewarded.ts): for each ad watched within the last BAL.adWindow game seconds,
    *  the seconds until it leaves that window, oldest first. */
   adWin: number[];
+  /** Compute surge (systems/computeSurge.ts): game seconds left of faster compute growth; 0 when off. */
+  surgeT: number;
 }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
@@ -169,6 +171,7 @@ export const createState = (): GameState => ({
   curing: [],
   techs: [],
   adWin: [],
+  surgeT: 0,
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);
