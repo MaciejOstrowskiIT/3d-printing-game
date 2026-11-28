@@ -3,7 +3,7 @@ import { droneCost, fabCost, spaceRate } from '../../../core/formulas';
 import { useS } from '../../store';
 import { fmt, nf, t } from '../../i18n';
 import { BuyButton, CardHead, Item, Meter, Tile } from '../common';
-import { BoostRow } from './investments';
+import { RewardedRows } from './rewarded';
 
 export function Space() {
   const v = useS(s => ({
@@ -20,7 +20,7 @@ export function Space() {
         <Tile label={t('storage')} value={fmt(v.ft, 2) + ' t'} />
         <Tile label={t('mining')} value={t('perS', fmt(v.rate))} />
       </div>
-      <BoostRow />
+      <RewardedRows />
       <Item name={t('droneItem')} sub={t('droneSub', fmt(v.drones), fmt(v.dRate, 1))}>
         <BuyButton action="drone" cost={v.dCost} have={v.inv} label={t('figs', fmt(v.dCost))} unit={n => t('figs', fmt(n))} />
       </Item>

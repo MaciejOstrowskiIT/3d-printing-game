@@ -101,7 +101,7 @@ Saves and preferences go through the platform and are read only after `platform.
 
 **CrazyGames saves** use the SDK data module, so progress follows the player's CrazyGames account across devices (guests keep it in localStorage; the portal reloads the game after a login). On first run an existing localStorage save is copied into the module, so returning players keep their progress. If the module is unavailable, the adapter falls back to localStorage. **In the CrazyGames submission form, set progress saving to "Yes, using the Data Module from the CrazyGames SDK"**, otherwise the module is disabled.
 
-Rewarded placements: **Overtime** (2× production for 5 minutes, then a 10-minute cooldown), **Instant delivery** (finishes the accepted special order, 15-minute cooldown) and **Skip breakdown** (repairs every printer, 10-minute cooldown; both in `systems/rewarded.ts`). Cooldowns are stored in the save as game seconds (ticks and verified offline catch-up), so changing the device clock does not shorten them. All are hidden where ads are not available. To test the flow without a portal, run `npm run dev` or open the build with `#mockads` in the URL.
+Rewarded placements: **Overtime** (2× production for 5 minutes, 15-minute cooldown from activation), **Instant delivery** (finishes the accepted special order, 15-minute cooldown), **Skip breakdown** (repairs every printer, 10-minute cooldown) and **×2** on the away report (doubles offline earnings), one file each in `systems/rewarded/`. A global limit across all of them allows at most one ad per 3 minutes and 6 per hour of game time (see [Adding a rewarded placement](#adding-a-rewarded-placement)). Cooldowns are stored in the save as game seconds (ticks and verified offline catch-up), so changing the device clock does not shorten them. All are hidden where ads are not available. To test the flow without a portal, run `npm run dev` or open the build with `#mockads` in the URL.
 
 ## Deployment
 
@@ -163,8 +163,44 @@ Content lives in `src/content/` as plain lists. Each list has one place that rea
 | Achievements | `content/achievements.ts` | `tests/achievements.test.ts` (bot coverage and manual challenges) |
 | Patents | `content/patents.ts` | `tests/prestige.test.ts` |
 | Research tree | `content/tree.ts` | `tests/systems.test.ts` |
+| Rewarded ad placements | `systems/rewarded/<id>.ts` (one file each) | `tests/rewarded.test.tsx` (registry, texts, global limit); `tests/balance.sim.test.ts` (ad-watching bot) |
 
 To add a print model, append an entry to `MODELS`: print time (`seconds`), `value` (pay per printer-second), `market` (how many buyers), `material` (filament per printer-second), `design` price, `unlockAt` and a `shape` (layer widths for the printer animation and the card silhouette). Ids go into saves, so never rename or remove one. Add `printerType: 'resin'` (or `'industrial'`) to make a model on that printer type instead of FDM (its widest layer must lie between the type's `minWidth` and `buildWidth`). The economy stays in figurines (one printer-second of work), so goals, stock and the space phase are unaffected by the selected model; see the comment at the top of `content/models.ts`.
+
+#### Adding a rewarded placement
+
+Every rewarded ad ("watch an ad for X") is one file in `src/systems/rewarded/`. `systems/rewarded.ts` collects them
+(`import.meta.glob`), so a new placement edits no shared list. The registry also enforces the **global limit**: at
+most one ad per `BAL.adMinGap` (3 min) and `BAL.adPerWindow` (6) per `BAL.adWindow` (1 h) of game time, across all
+placements, stored in `GameState.adWin`.
+
+1. **Reward.** Write the reward function next to the mechanic it touches (e.g. `systems/printerTypes.ts`), or in the
+   placement file if it is small. It returns `false` when nothing happened.
+2. **Placement file** `src/systems/rewarded/<id>.ts`, default-exporting a `RewardedPlacement`:
+   ```ts
+   const cure: RewardedPlacement = {
+     id: 'cure',                                            // action `ad:cure`, analytics placement name; never rename
+     cooldown: { key: 'cure', seconds: () => BAL.adCureCooldown }, // kept in s.adCd[key]; share a key to share a cooldown
+     ready: s => s.curing.length > 0,                       // useful now (not counting cooldown and global limit)
+     grant: (s, ctx) => finishCuring(s, ctx),               // runs only after a completed ad
+   };
+   export default cure;
+   ```
+   Optional fields: `slot: 'workshop'` + `order` + `text` to get a row next to Overtime automatically (texts
+   `<text>Item`, `<text>Sub`, and `<text>On` with `active`); `active(s)` for a timed effect ("2× active · m:ss");
+   `shown(s)` to override when it is visible (default: ready or cooling down); `ownCooldown(s)` when the cooldown
+   lives in its own state field; `quietFail` to skip the "no ad was available" log line.
+3. **Cooldown** in `content/balance.ts`, in game seconds (never the device clock). A new `adCd` key needs no
+   migration: a missing key means no cooldown, and `validRewarded` accepts values up to the registered `seconds`.
+   New state for the effect itself (a timer, a counter) goes at the end of `GameState` with a default and a check.
+4. **UI.** Placements with a `slot` appear on their own. Anywhere else render
+   `<RewardedButton id="cure">{label}</RewardedButton>` (`ui/components/RewardedOffer.tsx`): it hides when
+   `platform.rewardedAvailable` is false, plays the ad through `watchRewarded(id)` (`ui/store.ts`), disables itself
+   on cooldown and shows "next ad in m:ss" while the global limit holds. Texts in PL and EN.
+5. **Tests.** Test the reward and its cooldown with `act('ad:<id>')`. The ad-watching bot (`BotOptions.ads` in
+   `tests/bot.ts`) watches every registered placement as soon as it is allowed, so `tests/balance.sim.test.ts`
+   covers the new one automatically: it must stay at most 15% faster than the plain bot (`npm run pacing` shows both).
+   If it is not, lengthen the cooldown or shrink the reward rather than loosening the test.
 
 ### Rules
 
@@ -192,6 +228,6 @@ To add a print model, append an entry to `MODELS`: print time (`seconds`), `valu
 
 ## Balance
 
-The bot in `tests/bot.ts` finishes the game in about 78–89 minutes (liftoff after 42–52 min). A human plays slower, roughly 2–3 hours. `balance.sim.test.ts` keeps these times within the agreed range.
+The bot in `tests/bot.ts` finishes the game in about 78–89 minutes (liftoff after 42–52 min). A human plays slower, roughly 2–3 hours. `balance.sim.test.ts` keeps these times within the agreed range. With `{ ads: true }` the bot also watches every rewarded ad the global limit allows; it may finish at most 15% sooner (about 13–14% today at the shipped pace).
 
 **Game length knob:** `BAL.pace` in `content/balance.ts` stretches the whole game (1 = the numbers above, 5 = shipped, ~5× longer; the bot then needs ~7 h, a realistic line another 10× on top). It divides every flow rate: printers, clicks, demand, compute and space. Costs and goals stay put, so they feel proportionally higher. Real-time timers (events, offers, spool drift, boost) are untouched. Unit tests run at pace 1 (`tests/setup.ts`); the balance sim runs at `BAL.pace` and scales its thresholds.

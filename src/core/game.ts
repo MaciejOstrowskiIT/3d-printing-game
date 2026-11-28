@@ -4,8 +4,8 @@ import { BAL } from '../content/balance';
 import { achievementsSystem } from '../systems/achievements';
 import { dismissHint, hintsSystem } from '../systems/hints';
 import { automationSystem } from '../systems/automation';
-import { activateBoost, boostSystem } from '../systems/boost';
-import { instantDelivery, rewardedSystem, skipBreakdown } from '../systems/rewarded';
+import { boostSystem } from '../systems/boost';
+import { grantRewarded, rewardedSystem } from '../systems/rewarded';
 import { breakdownsSystem, repair } from '../systems/breakdowns';
 import { energySystem } from '../systems/energy';
 import { selectMaterial } from '../systems/materials';
@@ -18,7 +18,7 @@ import { deliverDaily, newDay } from '../systems/dailyOrder';
 import { dismissMessage, storySystem } from '../systems/story';
 import { filamentSystem, idleForFilament, toggleAutoMaterial } from '../systems/filament';
 import { buyQuantum, quantumSystem, upgradeQuantum } from '../systems/quantum';
-import { claimOfflineBonus, grantOfflineBonus, offlineBonusSystem } from '../systems/offlineBonus';
+import { grantOfflineBonus, offlineBonusSystem } from '../systems/offlineBonus';
 import { buildAwaySummary, type AwaySummary } from '../systems/awaySummary';
 import { buyClickTool, buyDesign, printManual, selectModel } from '../systems/models';
 import { buyPrinter, hireTechnician, printerTypesSystem } from '../systems/printerTypes';
@@ -65,7 +65,10 @@ export type Action =
   | `spool:${string}`
   | 'pminus' | 'pplus' | `price:${string}:${PriceEdit}:${number}` | 'oacc' | 'odec' | 'fix' | 'mevyes' | 'mevno' | 'tool'
   | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'qbuy' | 'qup'
-  | `t:${string}` | `col:${number}` | `material:${string}` | `price-up:${string}` | `price-down:${string}` | `fleet:${string}:${number}` | `printer:${string}` | `tech:${string}` | `mdl:${string}` | `stl:${string}` | `day:${number}` | `am:${string}:${0 | 1}` | `pat:${string}`;
+  | `ad:${string}` | `t:${string}` | `col:${number}` | `material:${string}` | `price-up:${string}` | `price-down:${string}` | `fleet:${string}:${number}` | `printer:${string}` | `tech:${string}` | `mdl:${string}` | `stl:${string}` | `day:${number}` | `am:${string}:${0 | 1}` | `pat:${string}`;
+
+/** Older action names of rewarded placements, kept so `act('boost')` and friends keep working. */
+const LEGACY_AD = { boost: 'boost', adorder: 'order', adrepair: 'repair', offx2: 'offline' } as const;
 
 export interface Game {
   readonly s: GameState;
@@ -136,9 +139,9 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'mevyes') { const ok = acceptMarketEvent(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'mevno') { declineMarketEvent(s, ctx); return true; }
       if (a === 'fix') { repair(s, ctx); sfx(ctx, 'buy'); return true; }
-      if (a === 'boost') return activateBoost(s, ctx);
-      if (a === 'adorder') return instantDelivery(s, ctx);
-      if (a === 'adrepair') return skipBreakdown(s, ctx);
+      // Rewarded placements (systems/rewarded.ts); the first four are the older action names of built-in placements.
+      if (a === 'boost' || a === 'adorder' || a === 'adrepair' || a === 'offx2') return grantRewarded(s, ctx, LEGACY_AD[a]);
+      if (a.startsWith('ad:')) return grantRewarded(s, ctx, a.slice(3));
       if (a === 'prestige' || a === 'prestigeR') { const next = prestige(s, ctx, a === 'prestigeR'); if (next) s = next; return !!next; }
       if (a.startsWith('pat:')) { const ok = buyPatent(s, a.slice(4)); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'adfail') { log(s, ctx, 'boostFail'); return true; }
@@ -147,7 +150,6 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'qbuy' || a === 'qup') { const ok = a === 'qbuy' ? buyQuantum(s, ctx) : upgradeQuantum(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'automat') return toggleAutoMaterial(s);
       if (a.startsWith('day:')) return newDay(s, ctx, Number(a.slice(4)));
-      if (a === 'offx2') { const ok = claimOfflineBonus(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'proc1') { assignPoint(s, 'proc'); return true; }
       if (a === 'procmax') { assignPoint(s, 'proc', true); return true; }
       if (a === 'mem1') { assignPoint(s, 'mem'); return true; }

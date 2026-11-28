@@ -42,7 +42,7 @@ const DICTS: Record<Lang, Dict> = { pl, en };
 export const dict = () => DICTS[prefs.value.lang];
 export const li = () => (prefs.value.lang === 'pl' ? 0 : 1);
 
-type Key = { [K in keyof Dict]: Dict[K] extends string ? K : never }[keyof Dict];
+export type Key = { [K in keyof Dict]: Dict[K] extends string ? K : never }[keyof Dict];
 const fill = (s: string, a: (string | number)[]) => a.reduce<string>((r, v, i) => r.replace('{' + i + '}', String(v)), s);
 export const t = (k: Key, ...a: (string | number)[]) => fill(dict()[k], a);
 

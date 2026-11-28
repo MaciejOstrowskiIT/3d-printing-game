@@ -18,10 +18,13 @@ import { typeMissing, typeModels, typeVisible } from '../src/systems/printerType
 import { bestModel, designCost, designVisible } from '../src/systems/models';
 import { autoPrice, savingForLiftoff } from '../src/systems/automation';
 import { stockPrice } from '../src/systems/inventory';
+import { placementReady, PLACEMENTS } from '../src/systems/rewarded';
 
 export { bestModel } from '../src/systems/models';
 
-export interface BotOptions { quantum?: boolean }
+/** `quantum`: switch on and upgrade the quantum computer. `ads`: watch every rewarded ad as soon as it is allowed (every
+ *  registered placement in systems/rewarded/, in registry order, within the global limit), as if each ad completed. */
+export interface BotOptions { quantum?: boolean; ads?: boolean }
 
 export interface BotResult { ended: boolean; minutes: number; goalMinutes: number[]; ordersDone: number; ordersFailed: number }
 
@@ -34,6 +37,7 @@ export function botDecision(game: Pick<Game, 's' | 'act'>, t: number, opts: BotO
     else if (s.ops >= quantumUpgradeCost(s) * 2) game.act('qup');
   }
   if (s.msg) game.act('msgok'); // reads story messages in any phase
+  if (opts.ads) for (const p of PLACEMENTS) if (placementReady(game.s, p)) game.act(`ad:${p.id}`);
   if (s.ph === 1) {
     if (s.auto < 15) for (let i = 0; i < 4; i++) game.act('print');
     if (s.fil < gpu(s) * Math.max(10, rate1(s) * 15) && s.zl >= spoolPrice(s)) game.act('spool');

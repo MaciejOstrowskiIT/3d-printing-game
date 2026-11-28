@@ -1,28 +1,10 @@
 import { MATERIAL, MATERIALS } from '../../../content/materials';
 import { autoCost, clickCost, clickPower, material, farmCost, mktCost, spoolPrice } from '../../../core/formulas';
-import { boostUnlocked } from '../../../systems/boost';
-import { platform } from '../../platform';
-import { act, adPending, useS, watchAdForBoost } from '../../store';
-import { clock, dur, fmt, li, mass, money, nf, t } from '../../i18n';
+import { act, useS } from '../../store';
+import { dur, fmt, li, mass, money, nf, t } from '../../i18n';
 import { BuyButton, CardHead, Item } from '../common';
 import { filamentNotice } from './events';
 import { RewardedRows } from './rewarded';
-
-/** Rewarded "overtime" boost. Shown only where the platform can serve rewarded ads. */
-export function BoostRow() {
-  const v = useS(s => ({ show: boostUnlocked(s), on: s.boostT > 0, left: s.boostT, cd: s.boostCd }));
-  if (!platform.rewardedAvailable || !v.show) return null;
-  const pending = adPending.value;
-  const sub = v.on ? t('boostOn', clock(v.left)) : v.cd > 0 ? t('boostCd', clock(v.cd)) : t('boostSub');
-  return (
-    <div class={'item boost' + (v.on ? ' active' : '')}>
-      <div class="it"><b>{t('boostItem')}</b><small>{sub}</small></div>
-      <button class="buy ok" disabled={v.on || v.cd > 0 || pending} onClick={() => void watchAdForBoost()}>
-        {pending ? t('boostWait') : t('boostBtn')}
-      </button>
-    </div>
-  );
-}
 
 /** Filament about to run out, or out: how long it lasts, and a one-click switch to a material still in stock. */
 export function FilamentAlert() {
@@ -45,7 +27,6 @@ export function Investments() {
   return (
     <section class="card workshop-production v-p">
       <CardHead title={t(v.goal >= 2 ? 'investTitle' : 'production')} />
-      <BoostRow />
       <RewardedRows />
       <Item className="spool-row" name={t(v.bulk ? 'spool5Item' : 'spoolItem')} sub={v.showFeedstock ? v.feedstock + ' · ' + spoolSub : spoolSub}>
         <BuyButton action="spool" cost={v.spool} have={v.zl} label={money(v.spool)} />

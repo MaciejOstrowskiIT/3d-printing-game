@@ -4,6 +4,7 @@ import { adState } from '../platform/Platform';
 import { createGame, type Action } from '../core/game';
 import { migrate, serialize } from '../core/save';
 import type { GameState } from '../core/state';
+import { PLACEMENT } from '../systems/rewarded';
 import { play } from './audio';
 import { prefs } from './i18n';
 import { platform } from './platform';
@@ -153,12 +154,14 @@ export async function watchAd(placement: string, reward: Action, failed?: Action
   }
 }
 
-export const watchAdForBoost = () => watchAd('boost', 'boost', 'adfail');
+/** Shows a rewarded ad for a registered placement (systems/rewarded.ts) and grants it with `ad:<id>` when watched. */
+export const watchRewarded = (id: string) => watchAd(id, `ad:${id}`, PLACEMENT[id]?.quietFail ? undefined : 'adfail');
+export const watchAdForBoost = () => watchRewarded('boost');
 /** "Instant delivery" of the accepted special order, and "Skip breakdown". */
-export const watchAdForOrder = () => watchAd('order', 'adorder', 'adfail');
-export const watchAdForRepair = () => watchAd('repair', 'adrepair', 'adfail');
+export const watchAdForOrder = () => watchRewarded('order');
+export const watchAdForRepair = () => watchRewarded('repair');
 /** "Watch an ad: ×2" on the away report. */
-export const watchAdForOfflineBonus = () => watchAd('offline', 'offx2');
+export const watchAdForOfflineBonus = () => watchRewarded('offline');
 
 /** Core event listeners: sound, printer animation and analytics. */
 /** Called with the share of a piece each manual click printed (1 = a whole piece). */

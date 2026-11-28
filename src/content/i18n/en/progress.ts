@@ -26,6 +26,7 @@ export const progressTexts = {
   boostWait: 'Loading ad…',
   boostOn: '2× active · {0}',
   boostCd: 'again in {0}',
+  adGate: 'next ad in {0}',
   prReal: 'Challenge: realistic line',
   prRealDesc: 'A hard challenge. Printing takes {0}× longer (printers and clicks) and printers run even slower; filament costs {3}×, printers and farms {4}×, demand is {5}% lower and breakdowns are {6}× more frequent. Offline progress up to {1} h. Finishing such a line earns {2}× the patents.',
   prBtnR: 'New realistic line (+{0} pat.)',

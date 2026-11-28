@@ -204,6 +204,18 @@ By goal (all seeds together):
 
 </details>
 
+## Bot that watches every rewarded ad
+
+The same bot, also watching every rewarded ad as soon as the global limit and the placement allow it (`BotOptions.ads`). `tests/balance.sim.test.ts` keeps it at most 15% faster than the plain bot.
+
+| Seed | Plain: game length | Plain: liftoff | Ads: game length | Ads: liftoff | Ads / plain |
+|---|---|---|---|---|---|
+| 1 | 418.7 | 278.2 | 358.7 | 258.3 | 0.86 |
+| 7 | 420.9 | 280.4 | 365.2 | 262.9 | 0.87 |
+| 42 | 420.6 | 280.1 | 364.0 | 261.0 | 0.87 |
+| 13 | 419.9 | 279.4 | 364.3 | 261.2 | 0.87 |
+| 99 | 420.2 | 279.6 | 364.7 | 261.6 | 0.87 |
+
 ## Money per second over time
 
 Average money earned per second in 30-minute windows of game time (`runEarned`). After liftoff the space phase earns no money, so the rate drops to 0.
