@@ -115,6 +115,9 @@ export interface GameState {
   adWin: number[];
   /** Compute surge (systems/computeSurge.ts): game seconds left of faster compute growth; 0 when off. */
   surgeT: number;
+  /** Patent bonus (systems/patentBonus.ts): the rewarded ad for +BAL.adPatentBonus patents was watched on this line,
+   *  so starting the next one pays the bonus. A new line starts without it. */
+  patB: boolean;
 }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
@@ -172,6 +175,7 @@ export const createState = (): GameState => ({
   techs: [],
   adWin: [],
   surgeT: 0,
+  patB: false,
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);

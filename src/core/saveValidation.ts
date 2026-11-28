@@ -17,6 +17,7 @@ import { validHints } from '../systems/hints';
 import { validWorkshopStats } from '../systems/workshopStats';
 import { validRunStats } from '../systems/runStats';
 import { validSurge } from '../systems/computeSurge';
+import { validPatentBonus } from '../systems/patentBonus';
 import type { GameState } from './state';
 
 const record = (v: unknown): v is Record<string, unknown> =>
@@ -77,6 +78,7 @@ export function validSave(s: GameState, defaults: GameState) {
   if (!validMarketState(s) || !validModelState(s) || !validInventory(s) || !validPrinterTypes(s) || !validFleet(s) || !validMaterialState(s) || !validOfflineBonus(s) || ![1, BAL.realisticSlow].includes(s.slow) || !validDailyState(s) || !validStoryState(s) || s.play < 0) return false;
   if (!validWorkshopStats(s) || !validQuantum(s) || !validRewarded(s) || !validRunStats(s)) return false;
   if (!validSurge(s)) return false;
+  if (!validPatentBonus(s)) return false;
   if (s.stockPremium < 0 || s.stockPremium > BAL.precisionPremium + 1e-9) return false;
   return s.boostT >= 0 && s.boostT <= BAL.boostSeconds &&
     s.boostCd >= s.boostT && s.boostCd <= BAL.boostCooldown;

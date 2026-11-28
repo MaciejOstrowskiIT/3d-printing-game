@@ -10,8 +10,15 @@ function basePatents(s: GameState): number {
   return x <= 0 ? 0 : Math.floor(BAL.prestigeScale * x ** 1.5);
 }
 
-/** Patents for resetting now; a realistic line pays realisticPatentMult times more. */
-export const patentsFor = (s: GameState) => basePatents(s) * ((s.slow || 1) > 1 ? BAL.realisticPatentMult : 1);
+/** Patents the line itself pays; a realistic line pays realisticPatentMult times more. */
+const linePatents = (s: GameState) => basePatents(s) * ((s.slow || 1) > 1 ? BAL.realisticPatentMult : 1);
+
+/** Extra patents the rewarded patent bonus adds to a new line (systems/patentBonus.ts): BAL.adPatentBonus of what the
+ *  line pays, rounded down, whether or not it has been claimed yet. */
+export const patentBonus = (s: GameState) => Math.floor(linePatents(s) * BAL.adPatentBonus);
+
+/** Patents for resetting now, with the patent bonus once it has been claimed on this line. */
+export const patentsFor = (s: GameState) => linePatents(s) + (s.patB ? patentBonus(s) : 0);
 
 /** Total figurines needed for the next patent at reset. */
 export function nextPatentAt(s: GameState): number {

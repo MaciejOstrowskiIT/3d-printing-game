@@ -47,6 +47,7 @@ export const logTexts = {
   trend: 'Trend shift: {0} is in fashion now.',
   ach: 'Achievement: {0}.',
   prestige: 'New production line! Patents earned: {0}.',
+  patBonus: 'Patent bonus! The new line will pay {0}% more patents.',
   boostOn: 'Overtime! Production is doubled for 5 minutes.',
   surgeOn: 'Compute surge! Compute grows 50% faster for 3 minutes.',
   boostFail: 'No ad was available. Try again in a moment.',

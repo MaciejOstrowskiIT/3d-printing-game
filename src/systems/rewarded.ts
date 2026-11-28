@@ -36,6 +36,10 @@ export interface RewardedPlacement {
   shown?(s: GameState): boolean;
   /** A refused or failed ad logs nothing (e.g. inside a dialog). Default: logs "no ad was available". */
   quietFail?: boolean;
+  /** `false`: the global limit does not hold this placement back (the ad still counts against it). Only for a reward
+   *  that cannot be chained and is offered where game time stands still, like the once-per-line patent bonus on the
+   *  end screen; otherwise an ad watched just before would keep it locked there. */
+  limit?: false;
   /** Grants the reward. Returns false when nothing happened (then no cooldown starts and the ad does not count). */
   grant(s: GameState, ctx: Ctx): boolean;
 }
@@ -56,13 +60,16 @@ export function adGateLeft(s: GameState): number {
   return Math.max(gap, full);
 }
 
+/** Seconds until the global limit allows this placement (0 for placements with `limit: false`). */
+export const placementGateLeft = (s: GameState, p: RewardedPlacement) => (p.limit === false ? 0 : adGateLeft(s));
+
 /** Seconds until the placement's own cooldown ends. */
 export const cooldownLeft = (s: GameState, p: RewardedPlacement) =>
   p.ownCooldown ? p.ownCooldown(s) : p.cooldown ? s.adCd[p.cooldown.key] ?? 0 : 0;
 
 /** The placement can be watched now: useful, off cooldown, and allowed by the global limit. */
 export const placementReady = (s: GameState, p: RewardedPlacement) =>
-  p.ready(s) && cooldownLeft(s, p) <= 0 && adGateLeft(s) <= 0;
+  p.ready(s) && cooldownLeft(s, p) <= 0 && placementGateLeft(s, p) <= 0;
 
 export const placementShown = (s: GameState, p: RewardedPlacement) =>
   p.shown ? p.shown(s) : p.ready(s) || cooldownLeft(s, p) > 0;
@@ -73,6 +80,7 @@ export function grantRewarded(s: GameState, ctx: Ctx, id: string): boolean {
   if (!p || !placementReady(s, p) || !p.grant(s, ctx)) return false;
   if (p.cooldown) s.adCd[p.cooldown.key] = p.cooldown.seconds();
   s.adWin.push(BAL.adWindow);
+  if (s.adWin.length > BAL.adPerWindow) s.adWin.shift(); // only after a `limit: false` placement
   return true;
 }
 
