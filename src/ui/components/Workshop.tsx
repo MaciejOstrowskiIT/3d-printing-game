@@ -14,7 +14,7 @@ import { Investments } from './workshop/investments';
 import { Materials } from './workshop/materials';
 import { PrintQuality } from './workshop/printQuality';
 import { PrinterTypes } from './workshop/printerTypes';
-import { Orders } from './workshop/orders';
+import { OrdersSlot } from './workshop/orders';
 import { ProductionLine } from './workshop/productionLine';
 import { Sales } from './workshop/sales';
 import { Space } from './workshop/space';
@@ -55,7 +55,7 @@ export function Workshop() {
   const support = research || v.support;
   return (
     <div class="workshop-layout" data-view={mobileView.value}>
-      <Orders />
+      <OrdersSlot />
       <div class="workshop-board">
         <div class="workshop-core">
           <ProductionLine />

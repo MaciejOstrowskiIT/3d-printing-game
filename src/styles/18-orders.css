@@ -40,6 +40,9 @@
 
 /* Phone: one line per order, icon buttons (their text stays the accessible name). */
 @media(max-width:820px){
+  /* The card's own slot above the side panel and the HUD (OrdersSlot top), right under the top edge. */
+  .orders-top{padding:max(10px,env(safe-area-inset-top)) 14px 0}
+  .orders-top .orders-card{margin:0;scroll-margin-block:0}
   .orders-card{margin-bottom:10px}
   .orders-card .ch{block-size:34px;padding:0 12px}
   .orders-card h2{font-size:17px}

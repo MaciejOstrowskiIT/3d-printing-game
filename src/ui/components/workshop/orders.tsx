@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { BAL } from '../../../content/balance';
 import type { GameState } from '../../../core/state';
 import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
@@ -13,6 +13,24 @@ import { RewardedButton } from '../RewardedOffer';
 
 /** Special orders start at goal 3 (systems/orders.ts) and the order of the day at `BAL.dailyFromGoal`. */
 export const ordersShown = (s: GameState) => s.ph === 1 && s.goal >= Math.min(3, BAL.dailyFromGoal);
+
+/** Wide screens (desktop, tablet) show the card at the top of the Workshop; on a phone it sits above the whole page.
+ *  Same breakpoint as the phone rules in the stylesheets (max-width: 820px). */
+const WIDE = '(min-width: 821px)';
+const wide = () => typeof matchMedia !== 'function' || matchMedia(WIDE).matches;
+/** Whether the screen is wide; follows the window as it is resized or rotated. */
+export function useWide() {
+  const [on, setOn] = useState(wide);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const list = matchMedia(WIDE);
+    const update = () => setOn(list.matches);
+    update();
+    list.addEventListener?.('change', update);
+    return () => list.removeEventListener?.('change', update);
+  }, []);
+  return on;
+}
 
 /** An offer this close to running out gets the urgent highlight. */
 export const URGENT_SECONDS = 15;
@@ -153,6 +171,15 @@ export function Orders() {
       </div>
     </section>
   );
+}
+
+/** The card's place: inside the Workshop on a wide screen, or (`top`) above the side panel and the HUD on a phone,
+ *  where only the Production view shows it. Exactly one of the two renders, so there is one card in the page. */
+export function OrdersSlot({ top = false }: { top?: boolean }) {
+  const isWide = useWide();
+  const workshop = useS(s => s.tab === 'w' && ordersShown(s));
+  if (top) return !isWide && workshop && mobileView.value === 'p' ? <div class="orders-top"><Orders /></div> : null;
+  return isWide ? <Orders /> : null;
 }
 
 /** Short entries in the notification panel for the open orders; the order itself lives in the Orders card. */
