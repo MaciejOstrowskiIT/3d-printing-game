@@ -26,6 +26,8 @@ export const logTexts = {
   ptTech: 'Technik zatrudniony. Awarie zdarzają się o {0}% rzadziej.',
   farm: 'Farma nr {0} podłączona.',
   rack: 'Szafa serwerowa nr {0} zamontowana. Moc rośnie szybciej.',
+  surveyBoost: 'Badanie pasa nr {0}: drony i fabryki pracują wydajniej.',
+  surveyHaul: 'Badanie pasa nr {0}: urobek przetworzony od razu.',
   node: 'Odblokowano: {0}.',
   board: 'Zarząd kupił: {0}.',
   rep1: 'Reputacja rośnie: +1 punkt do rozdania w zakładce Rozwój.',
