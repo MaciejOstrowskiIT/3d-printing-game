@@ -78,6 +78,7 @@ export const workshopTexts = {
   dStreak: 'dzień serii: {0}',
   dDesc: 'Zamówienie od {0}: {1} figurek za {2}. To jedyne zamówienie na dziś. Masz czas do końca dnia.',
   dBtn: 'Wyślij ({0})',
+  dRescue: 'Uratuj serię (reklama)',
   dDoneTxt: 'Wysłane. Kolejne zamówienie będzie dostępne jutro. Realizuj zamówienia dzień po dniu, aby przedłużyć serię i zwiększyć nagrodę.',
   dNeed: 'na stanie {0} / {1}',
   msgOk: 'OK',

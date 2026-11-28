@@ -78,6 +78,7 @@ export const workshopTexts = {
   dStreak: 'streak day {0}',
   dDesc: 'An order from {0}: {1} figurines for {2}. This is today’s only order. Ship it by the end of the day.',
   dBtn: 'Ship ({0})',
+  dRescue: 'Save the streak (ad)',
   dDoneTxt: 'Shipped. The next order is available tomorrow. Ship on consecutive days to keep your streak going and earn more.',
   dNeed: 'in stock {0} / {1}',
   msgOk: 'OK',
