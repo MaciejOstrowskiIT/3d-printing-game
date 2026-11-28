@@ -19,6 +19,8 @@ export const progressTexts = {
   boostItem: 'Nadgodziny',
   adOrderItem: 'Natychmiastowa dostawa',
   adOrderSub: 'Zrealizuj przyjęte zamówienie od razu za obejrzenie reklamy',
+  adOrderExtensionItem: 'Wydłuż termin zamówienia',
+  adOrderExtensionSub: 'Dodaj 50% do czasu pozostałego na zamówienie. Wspólny limit z natychmiastową dostawą.',
   adRepairItem: 'Pomiń awarię',
   adRepairSub: 'Napraw wszystkie drukarki od razu za obejrzenie reklamy',
   boostSub: '2× produkcji przez 5 minut za obejrzenie reklamy',

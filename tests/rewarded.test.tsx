@@ -40,6 +40,34 @@ describe('Instant delivery', () => {
   });
 });
 
+describe('Order deadline extension', () => {
+  it('adds half the remaining time and blocks Instant delivery on the shared cooldown', () => {
+    const g = shop({ ord: { ...order } });
+    const time = order.left * BAL.adOrderExtension;
+    expect(g.act('ad:orderExtension')).toBe(true);
+    expect(g.s.ord).toEqual({ ...order, left: order.left + time, time: order.time + time });
+    expect(g.s.adCd.order).toBe(BAL.adOrderCooldown);
+    g.tick(BAL.adMinGap);
+    g.s.ord = { ...order };
+    expect(g.act('ad:order')).toBe(false);
+    expect(g.act('ad:orderExtension')).toBe(false);
+  });
+
+  it('needs a live accepted order and also observes the cooldown started by Instant delivery', () => {
+    expect(shop().act('ad:orderExtension')).toBe(false);
+    expect(shop({ ord: { ...order, acc: false } }).act('ad:orderExtension')).toBe(false);
+    expect(shop({ ord: { ...order, left: 0 } }).act('ad:orderExtension')).toBe(false);
+    const g = shop({ ord: { ...order } });
+    expect(g.act('ad:order')).toBe(true);
+    g.tick(BAL.adMinGap);
+    g.s.ord = { ...order };
+    expect(g.act('ad:orderExtension')).toBe(false);
+    g.tick(BAL.adOrderCooldown - BAL.adMinGap);
+    g.s.ord = { ...order };
+    expect(g.act('ad:orderExtension')).toBe(true);
+  });
+});
+
 describe('Skip breakdown', () => {
   it('repairs every printer at once and starts its own cooldown', () => {
     const g = shop({ brk: 0.3, brkC: 1 });

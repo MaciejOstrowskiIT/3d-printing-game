@@ -87,6 +87,7 @@ export const BAL = {
   boostCooldown: 900,       // seconds from activation until the next ad can be watched (600 before the global ad limit; 900 keeps the ad-watching bot within 15% of the plain one)
   // more rewarded placements (systems/rewarded.ts): cooldown after watching, in game seconds
   adOrderCooldown: 900,     // instant delivery of the accepted special order
+  adOrderExtension: 0.5,   // fraction of the remaining time added
   adRepairCooldown: 600,    // skip a breakdown (repair every printer at once)
   adSurgeSeconds: 180,      // compute surge in Research (systems/computeSurge.ts): compute grows adSurgeMultiplier× this long
   adSurgeMultiplier: 1.5,   // 2x for 3 min made the ad-watching bot 16% faster than the plain one; 1.5x keeps it at 13-14.5%
