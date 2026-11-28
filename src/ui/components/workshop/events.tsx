@@ -84,7 +84,7 @@ function DailyOrderCard() {
   const client = dict().clients[d.c] ?? '';
   const streakShown = d.done ? d.streak : d.streak + 1;
   return (
-    <div class={'ev daily' + (d.done ? ' done' : '')}>
+    <div class={'ev daily' + (d.done && !d.rescue ? ' done' : '')}>
       <div class="evt">
         <b>{t('dTitle')} <span class="dstreak">{t('dStreak', streakShown)}</span></b>
         <p>{d.done ? t('dDoneTxt') : t('dDesc', client, fmt(d.n), money(d.pay))}</p>
