@@ -9,11 +9,11 @@ A **dead zone** is a gap between purchases longer than 3 min before liftoff (goa
 
 | Seed | Finished | Game length | Liftoff | Purchases before liftoff | Median gap | Longest gap | Dead zones |
 |---|---|---|---|---|---|---|---|
-| 1 | yes | 368.3 | 229.5 | 221 | 0.9 | 4.1 (at 105.5, goal 11) | 4 |
-| 7 | yes | 368.9 | 230.2 | 223 | 0.9 | 3.5 (at 99.0, goal 11) | 2 |
-| 42 | yes | 367.6 | 228.8 | 226 | 0.9 | 3.2 (at 157.2, goal 11) | 3 |
-| 13 | yes | 369.0 | 230.1 | 223 | 0.9 | 3.6 (at 161.6, goal 11) | 6 |
-| 99 | yes | 372.9 | 233.9 | 224 | 1.0 | 3.7 (at 102.1, goal 11) | 3 |
+| 1 | yes | 339.0 | 228.5 | 219 | 0.9 | 4.1 (at 105.5, goal 11) | 4 |
+| 7 | yes | 340.5 | 230.2 | 223 | 0.9 | 3.5 (at 99.0, goal 11) | 2 |
+| 42 | yes | 339.1 | 228.5 | 224 | 0.9 | 3.2 (at 157.2, goal 11) | 3 |
+| 13 | yes | 339.9 | 229.4 | 223 | 0.9 | 3.6 (at 161.6, goal 11) | 6 |
+| 99 | yes | 341.6 | 231.1 | 219 | 1.0 | 3.7 (at 102.1, goal 11) | 3 |
 
 ## Time per goal
 
@@ -33,11 +33,11 @@ Minutes spent on each goal (from reaching the previous one), per seed, and the m
 | 10. Pricing algorithm | 46.6 | 46.9 | 46.5 | 46.1 | 47.5 | 46.6 | 91.5 |
 | 11. First printer farm | 79.5 | 80.2 | 79.5 | 79.9 | 80.4 | 79.9 | 171.6 |
 | 12. Power the farms: 3 panels | 2.2 | 3.8 | 0.8 | 0.8 | 1.5 | 1.5 | 172.7 |
-| 13. Autonomous board | 56.8 | 54.6 | 57.5 | 57.8 | 59.1 | 57.5 | 230.1 |
-| 14. Leave Earth | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 230.1 |
-| 15. Self-replication | 1.6 | 1.5 | 1.4 | 1.4 | 1.3 | 1.4 | 231.6 |
-| 16. Process 1% of the belt | 35.4 | 35.6 | 35.7 | 35.7 | 36.1 | 35.7 | 267.2 |
-| 17. Process the whole belt | 87.8 | 87.8 | 87.8 | 87.8 | 87.7 | 87.8 | 355.0 |
+| 13. Autonomous board | 55.8 | 54.6 | 57.2 | 57.0 | 56.3 | 56.3 | 229.4 |
+| 14. Leave Earth | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 229.4 |
+| 15. Self-replication | 1.4 | 1.3 | 1.4 | 1.3 | 1.3 | 1.3 | 230.7 |
+| 16. Process 1% of the belt | 30.3 | 30.2 | 30.4 | 30.3 | 30.3 | 30.3 | 261.1 |
+| 17. Process the whole belt | 78.8 | 78.8 | 78.8 | 78.8 | 78.8 | 78.8 | 339.9 |
 
 ## Dead zones (gaps over 3 min before liftoff)
 
@@ -81,11 +81,11 @@ The same bot, also watching every rewarded ad as soon as the global limit and th
 
 | Seed | Plain: game length | Plain: liftoff | Ads: game length | Ads: liftoff | Ads / plain |
 |---|---|---|---|---|---|
-| 1 | 368.3 | 229.5 | 324.1 | 214.0 | 0.88 |
-| 7 | 368.9 | 230.2 | 323.1 | 213.1 | 0.88 |
-| 42 | 367.6 | 228.8 | 326.9 | 216.6 | 0.89 |
-| 13 | 369.0 | 230.1 | 324.2 | 213.2 | 0.88 |
-| 99 | 372.9 | 233.9 | 329.1 | 219.7 | 0.88 |
+| 1 | 339.0 | 228.5 | 306.2 | 213.7 | 0.90 |
+| 7 | 340.5 | 230.2 | 305.6 | 212.6 | 0.90 |
+| 42 | 339.1 | 228.5 | 306.5 | 215.2 | 0.90 |
+| 13 | 339.9 | 229.4 | 305.9 | 213.1 | 0.90 |
+| 99 | 341.6 | 231.1 | 306.3 | 213.9 | 0.90 |
 
 ## Money per second over time
 
@@ -100,11 +100,10 @@ Average money earned per second in 30-minute windows of game time (`runEarned`).
 | 120–150 | 441.4 | 424.5 | 487.7 | 431.5 | 442.8 | 441.4 |
 | 150–180 | 1.0K | 984.5 | 1.1K | 990.6 | 910.8 | 990.6 |
 | 180–210 | 2.7K | 2.3K | 2.6K | 2.7K | 2.3K | 2.6K |
-| 210–240 | 8.3K | 12.3K | 10.3K | 9.3K | 12.0K | 10.3K |
+| 210–240 | 7.7K | 12.3K | 9.4K | 9.2K | 8.8K | 9.2K |
 | 240–270 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 | 270–300 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 | 300–330 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-| 330–360 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 
 
 <!-- NOTES: hand-written, kept by `npm run pacing` -->
