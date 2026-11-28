@@ -104,8 +104,11 @@ export const repNext = (s: GameState) => repBase(s) * (s.rep + 1) ** 2;
 export const repPrev = (s: GameState) => (s.rep ? repBase(s) * s.rep ** 2 : 0);
 export const freePts = (s: GameState) => s.rep - (s.proc + s.mem - 2);
 export const opsCap = (s: GameState) => s.mem * BAL.opsPerMemory * mod(s, 'opsCap');
-/** Compute per second without the compute surge (systems/computeSurge.ts). */
-export const opsBaseRate = (s: GameState) => s.proc * BAL.opsPerProcessor * (1 + 0.25 * patLvl(s, 'compute')) * mod(s, 'ops') * SPEED;
+/** Compute per second of one processor, with patents and research. */
+export const processorOps = (s: GameState) => BAL.opsPerProcessor * (1 + 0.25 * patLvl(s, 'compute')) * mod(s, 'ops') * SPEED;
+/** Compute per second without the compute surge (systems/computeSurge.ts). Each server rack (systems/serverRacks.ts)
+ *  counts as BAL.rackProcessors of a processor. */
+export const opsBaseRate = (s: GameState) => (s.proc + s.racks * BAL.rackProcessors) * processorOps(s);
 export const surgeMul = (s: GameState) => (s.surgeT > 0 ? BAL.adSurgeMultiplier : 1);
 /** Compute per second right now, with a running compute surge. */
 export const opsRate = (s: GameState) => opsBaseRate(s) * surgeMul(s);

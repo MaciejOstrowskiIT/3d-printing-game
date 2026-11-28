@@ -121,6 +121,8 @@ export interface GameState {
   /** Quality polish (systems/qualityPolish.ts): finished pieces still to earn the precision premium at full speed,
    *  granted by a rewarded ad; 0 when none are left. */
   polish: number;
+  /** Server racks bought with money (systems/serverRacks.ts): each adds compute like part of a processor. */
+  racks: number;
 }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
@@ -180,6 +182,7 @@ export const createState = (): GameState => ({
   surgeT: 0,
   patB: false,
   polish: 0,
+  racks: 0,
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);

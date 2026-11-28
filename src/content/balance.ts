@@ -49,6 +49,11 @@ export const BAL = {
   opsPerProcessor: 10,
   opsPerMemory: 1000,
   repThreshold: 500,        // next point at repThreshold * (rep+1)^2 figurines
+  // server racks (systems/serverRacks.ts): money into compute, the mid-game sink while research waits on compute
+  rackFromGoal: 8,          // offered once goal 8 (First automation) is done
+  rackCost: 2000,
+  rackCostGrowth: 1.1,
+  rackProcessors: 0.1,      // compute of one rack, in processors
 
   // orders
   orderFirstAt: 45,

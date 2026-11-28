@@ -19,6 +19,7 @@ import { validRunStats } from '../systems/runStats';
 import { validSurge } from '../systems/computeSurge';
 import { validPatentBonus } from '../systems/patentBonus';
 import { validPolish } from '../systems/qualityPolish';
+import { validRacks } from '../systems/serverRacks';
 import type { GameState } from './state';
 
 const record = (v: unknown): v is Record<string, unknown> =>
@@ -81,6 +82,7 @@ export function validSave(s: GameState, defaults: GameState) {
   if (!validSurge(s)) return false;
   if (!validPatentBonus(s)) return false;
   if (!validPolish(s)) return false;
+  if (!validRacks(s)) return false;
   if (s.stockPremium < 0 || s.stockPremium > BAL.precisionPremium + 1e-9) return false;
   return s.boostT >= 0 && s.boostT <= BAL.boostSeconds &&
     s.boostCd >= s.boostT && s.boostCd <= BAL.boostCooldown;

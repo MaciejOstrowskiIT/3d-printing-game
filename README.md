@@ -217,7 +217,7 @@ placements, stored in `GameState.adWin`.
 - Filament colours and a trending colour (+30% customers).
 - Special orders, printer breakdowns, power for farms.
 - Printer types: next to the FDM line, resin printers print small, detailed models (miniature, pendant) from resin at half speed for double value; every piece waits for a wash and cure before it reaches stock. Industrial printers (after the farm research brings power, and a hired technician who makes breakdowns rarer) print only large models (garden statue, life-size dragon) from PETG at triple speed; they draw power with the farms and cost the most.
-- Computer: reputation points, processors, memory, compute.
+- Computer: reputation points, processors, memory, compute. Server racks (from goal 9, `systems/serverRacks.ts`) turn money into compute speed, the mid-game money sink while research waits on compute.
 - Research tree: Production, Sales, Automation, Space and more, plus an optional Quantum branch (10 nodes, paid only in quantum points from the quantum computer). Nothing in it is needed to finish the game; `balance.sim.test.ts` checks that a bot using it stays in the same pacing range.
 - 17 goals guiding the player through the whole game.
 - Space phase: drones, orbital factories, asteroid belt.
