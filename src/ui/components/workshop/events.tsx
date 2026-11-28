@@ -1,3 +1,4 @@
+import { MarketReliefButton } from './marketRelief';
 import { BAL } from '../../../content/balance';
 import { gpu, material } from '../../../core/formulas';
 import { has, type GameState } from '../../../core/state';
@@ -29,8 +30,9 @@ function MarketOffer() {
         <p>{e.desc[li()].replace('{0}', cost)} {t('mevExp', Math.ceil(m.offer))}</p>
         <Meter tone="or" pct={(100 * m.offer) / BAL.marketEventOffer} />
       </div>
-      <div class="evb">
+      <div class="evb market-actions">
         <button class="btn-main" disabled={!m.ok} onClick={() => act('mevyes')}>{e.offer.btn[li()]}</button>
+        <MarketReliefButton />
         <button onClick={() => act('mevno')}>{t('decline')}</button>
       </div>
     </div>

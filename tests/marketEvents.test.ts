@@ -24,6 +24,36 @@ function offer(s: GameState, id: string) {
 }
 
 describe('market events', () => {
+  it('halves the live countered penalty without charging, and still allows the paid counter', () => {
+    const s = midGame();
+    offer(s, 'dumping');
+    s.mfx.push({ id: 'holiday', t: 20 });
+    const game = createGame({ state: s });
+    const zl = s.zl, time = s.mfx[0].t;
+    expect(game.act('ad:marketRelief')).toBe(true);
+    expect(s.mfx).toEqual([{ id: 'dumping', t: time / 2 }, { id: 'holiday', t: 20 }]);
+    expect(s.zl).toBe(zl);
+    expect(s.adCd.marketRelief).toBe(BAL.adMarketCooldown);
+    expect(game.act('mevyes')).toBe(true);
+    expect(s.mfx).toEqual([{ id: 'holiday', t: 20 }]);
+    game.tick(BAL.adMinGap);
+    offer(s, 'dumping');
+    expect(game.act('ad:marketRelief')).toBe(false);
+  });
+
+  it('requires an open paid counter and its corresponding active effect', () => {
+    const s = midGame();
+    const game = createGame({ state: s });
+    offer(s, 'influencer');
+    expect(game.act('ad:marketRelief')).toBe(false);
+    offer(s, 'dumping');
+    s.mev!.offer = 0;
+    expect(game.act('ad:marketRelief')).toBe(false);
+    s.mev!.offer = 1;
+    s.mfx = [];
+    expect(game.act('ad:marketRelief')).toBe(false);
+  });
+
   it('has unique IDs and localized text for each event and offer', () => {
     expect(new Set(MARKET_EVENTS.map(event => event.id)).size).toBe(MARKET_EVENTS.length);
     for (const event of MARKET_EVENTS) {

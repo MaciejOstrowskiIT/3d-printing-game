@@ -5,6 +5,7 @@ export const eventsTexts = {
   brkTitle: 'Breakdown!',
   repair: 'Repair',
   mevExp: 'Decide within {0} s.',
+  mevAdShorten: 'Halve time left (ad)',
   fxLeft: '{0} left',
   fxTitle: 'Market',
 };
