@@ -11,6 +11,7 @@ import { has, type GameState } from '../core/state';
 import { completeOrder } from './orders';
 import { stockedAlternative } from './filament';
 import { addMaterial, materialStock } from './materials';
+import { polishPremium } from './qualityPolish';
 
 /** New figurines count as printed at once. Pieces whose printer type needs post-processing (wash and cure) wait in
  *  `s.curing` first (systems/printerTypes.ts); the rest are delivered right away. */
@@ -83,7 +84,8 @@ export function printWork(s: GameState, ctx: Ctx, requested: number, m = model(s
   const printed = Math.floor((total + 1e-9) / m.seconds) * m.seconds;
   lot.progress = Math.max(0, total - printed);
   if (printed) {
-    const blended = (previous * lot.progressPremium + (printed - previous) * premium) / printed;
+    const mixed = (previous * lot.progressPremium + (printed - previous) * premium) / printed;
+    const blended = polishPremium(s, Math.round(printed / m.seconds), mixed);
     lot.progressPremium = premium;
     lot.progressCost = lot.progress * quotedCost;
     make(s, ctx, printed, blended, previousCost === null ? null : previousCost + (printed - previous) * quotedCost, m);

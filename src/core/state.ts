@@ -118,6 +118,9 @@ export interface GameState {
   /** Patent bonus (systems/patentBonus.ts): the rewarded ad for +BAL.adPatentBonus patents was watched on this line,
    *  so starting the next one pays the bonus. A new line starts without it. */
   patB: boolean;
+  /** Quality polish (systems/qualityPolish.ts): finished pieces still to earn the precision premium at full speed,
+   *  granted by a rewarded ad; 0 when none are left. */
+  polish: number;
 }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
@@ -176,6 +179,7 @@ export const createState = (): GameState => ({
   adWin: [],
   surgeT: 0,
   patB: false,
+  polish: 0,
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);
