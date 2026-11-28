@@ -23,10 +23,8 @@ async function load(page: Page, state: GameState) {
   await page.evaluate(save => window.__drk!.load(save), state);
 }
 
-const box = (page: Page) => page.locator('.orders-card').evaluate(e => {
-  const r = e.getBoundingClientRect();
-  return { top: Math.round(r.top + window.scrollY), height: Math.round(r.height) };
-});
+/** The card's height. Its position is not compared: loading a save can change the phone side panel above it. */
+const box = (page: Page) => page.locator('.orders-card').evaluate(e => ({ height: Math.round(e.getBoundingClientRect().height) }));
 
 for (const { locale, accept, hint } of [
   { locale: 'pl-PL', accept: 'Przyjmij', hint: 'Nowe figurki trafiają najpierw do zamówienia' },
