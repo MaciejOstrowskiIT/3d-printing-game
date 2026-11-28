@@ -27,6 +27,20 @@ export const canAfford = (s: GameState) => {
   return s.zl >= s.mev.cost;
 };
 
+/** The active negative effect whose paid counter offer is still open. */
+export function marketCounterEffect(s: GameState) {
+  const offer = s.mev;
+  if (s.ph !== 1 || !offer || offer.offer <= 0 || !MARKET_EVENT[offer.id]?.counter) return;
+  return s.mfx.find(f => f.id === offer.id && f.t > 0);
+}
+
+export function shortenMarketEffect(s: GameState): boolean {
+  const effect = marketCounterEffect(s);
+  if (!effect) return false;
+  effect.t *= BAL.adMarketRemaining;
+  return true;
+}
+
 /** Save validation for the market fields: known ids, sane timers, a positive price.
  *  Meant for core/saveValidation (cheat-proofing); a bad pending offer could otherwise pay out on accept. */
 export function validMarketState(s: GameState): boolean {

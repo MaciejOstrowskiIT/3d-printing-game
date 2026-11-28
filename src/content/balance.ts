@@ -104,6 +104,8 @@ export const BAL = {
   marketEventFirst: 60,
   marketEventEvery: [90, 150],
   marketEventOffer: 25,       // seconds to decide on an offer
+  adMarketRemaining: 0.5,     // fraction of a negative event's remaining time after an ad
+  adMarketCooldown: 600,      // game seconds
   marketMulRange: [0.5, 4],   // stacked effects are clamped to this demand/price multiplier range
   marketMinMoney: 50,         // smallest price of a money offer
   clearanceDiscount: 0.5,
