@@ -20,6 +20,8 @@ export const hudTexts = {
   popStock: 'Na stanie według projektów',
   popFil: 'Filament według rodzajów',
   popFilActive: 'w drukarce',
+  popFreeFilament: 'Darmowa dostawa filamentu',
+  popFreeFilamentPack: '{0} · {1}',
   popStockNone: 'Brak figurek na stanie.',
   linePlaytime: 'Czas linii',
   totalPlaytime: 'Łączny czas gry',

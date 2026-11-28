@@ -20,6 +20,8 @@ export const hudTexts = {
   popStock: 'In stock by project',
   popFil: 'Filament by type',
   popFilActive: 'in the printer',
+  popFreeFilament: 'Free filament delivery',
+  popFreeFilamentPack: '{0} of {1}',
   popStockNone: 'Nothing in stock.',
   linePlaytime: 'Line time',
   totalPlaytime: 'Total playtime',
