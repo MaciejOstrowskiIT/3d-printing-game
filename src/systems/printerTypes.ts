@@ -63,6 +63,20 @@ export function buyPrinter(s: GameState, ctx: Ctx, id: string): boolean {
 export const curingPieces = (s: GameState, id: string) =>
   s.curing.reduce((sum, b) => b.id === id ? sum + b.w : sum, 0) / (MODEL[id]?.seconds ?? 1);
 
+function deliverCuredBatches(s: GameState, ctx: Ctx, finishAll = false) {
+  while (s.curing.length && (finishAll || s.curing[0].t <= 0)) {
+    const b = s.curing.shift()!;
+    if (MODEL[b.id]) deliver(s, ctx, b.w, b.p, b.c, MODEL[b.id]);
+  }
+}
+
+/** Completes the entire wash and cure queue in its normal delivery order. */
+export function finishCuring(s: GameState, ctx: Ctx): boolean {
+  if (s.ph !== 1 || !s.curing.length) return false;
+  deliverCuredBatches(s, ctx, true);
+  return true;
+}
+
 export function printerTypesSystem(s: GameState, dt: number, ctx: Ctx) {
   if (s.ph !== 1) return;
   for (const type of EXTRA_PRINTER_TYPES) {
@@ -76,10 +90,7 @@ export function printerTypesSystem(s: GameState, dt: number, ctx: Ctx) {
   }
   // Post-processing: a batch reaches stock (or the accepted order) once its timer runs out.
   for (const b of s.curing) b.t -= dt;
-  while (s.curing.length && s.curing[0].t <= 0) {
-    const b = s.curing.shift()!;
-    if (MODEL[b.id]) deliver(s, ctx, b.w, b.p, b.c, MODEL[b.id]);
-  }
+  deliverCuredBatches(s, ctx);
 }
 
 /** Save validation for the printer pools, the technicians and the post-processing queue (for core/saveValidation). */
