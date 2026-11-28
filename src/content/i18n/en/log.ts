@@ -50,6 +50,7 @@ export const logTexts = {
   patBonus: 'Patent bonus! The new line will pay {0}% more patents.',
   boostOn: 'Overtime! Production is doubled for 5 minutes.',
   surgeOn: 'Compute surge! Compute grows 50% faster for 3 minutes.',
+  rushOn: 'Rush of customers! Demand is up 50% for 2 minutes.',
   boostFail: 'No ad was available. Try again in a moment.',
   credit: 'The supplier gave you a spool on credit. Sales will pay it off.',
   fresh: 'Fresh start. Back to the garage.',

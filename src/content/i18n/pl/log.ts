@@ -50,6 +50,7 @@ export const logTexts = {
   patBonus: 'Premia patentowa! Nowa linia da {0}% więcej patentów.',
   boostOn: 'Nadgodziny! Przez 5 minut produkcja jest podwójna.',
   surgeOn: 'Zryw obliczeniowy! Przez 3 minuty moc rośnie o 50% szybciej.',
+  rushOn: 'Napływ klientów! Przez 2 minuty popyt jest o 50% wyższy.',
   boostFail: 'Reklama nie była dostępna. Spróbuj za chwilę.',
   credit: 'Hurtownia dała szpulę na kredyt. Spłacisz ją ze sprzedaży.',
   fresh: 'Nowy start. Znowu garaż i jedna drukarka.',
