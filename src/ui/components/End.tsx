@@ -1,6 +1,7 @@
 import { fmt, t } from '../i18n';
 import { runSummary } from '../../systems/runSummary';
 import { resetGame, useS } from '../store';
+import { PatentBonusOffer } from './PatentBonus';
 import { PrestigeButton } from './Prestige';
 import { GoalsTimeline, PatentPreview, RunStats, ShareSummary } from './RunSummary';
 
@@ -20,6 +21,7 @@ export function End() {
         <section class="run-block run-cta">
           <h3>{t('sumNext')}</h3>
           <PatentPreview />
+          <PatentBonusOffer />
           <div class="end-actions">
             <PrestigeButton class="btn-main big" />
             <PrestigeButton class="big" realistic />

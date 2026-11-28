@@ -7,6 +7,7 @@ import { runSummary } from '../../systems/runSummary';
 import { fmt, li, t } from '../i18n';
 import { act, useS } from '../store';
 import { CardHead, showValue } from './common';
+import { PatentBonusOffer } from './PatentBonus';
 import { PatentPreview, RunStats } from './RunSummary';
 
 /** Two-click confirmation for the reset button. */
@@ -34,6 +35,7 @@ export function PrestigeCard() {
       <p class="hint">{t('prMore', fmt(v.next))}</p>
       <RunStats r={v.run} />
       <PatentPreview />
+      <PatentBonusOffer />
       <div class="ctl"><PrestigeButton /></div>
       <div class="real-offer">
         <b>{t('prReal')}</b>

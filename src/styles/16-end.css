@@ -32,3 +32,9 @@
 .run-share-row button{margin:0}
 .run-share-row .hint{margin:0}
 .card.prestige .run-stats{margin-top:12px}
+/* Patent bonus offer (ui/components/PatentBonus.tsx) under the patent preview, on the end screen and in the prestige card */
+.pat-bonus{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0}
+.pat-bonus button{margin:0}
+.pat-bonus .hint{margin:0}
+.pat-bonus.on{font-weight:600;color:light-dark(#8a5d00,#e0a82e)}
+.end .pat-bonus.on{color:#f0b43c}

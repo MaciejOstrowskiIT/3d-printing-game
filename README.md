@@ -101,7 +101,7 @@ Saves and preferences go through the platform and are read only after `platform.
 
 **CrazyGames saves** use the SDK data module, so progress follows the player's CrazyGames account across devices (guests keep it in localStorage; the portal reloads the game after a login). On first run an existing localStorage save is copied into the module, so returning players keep their progress. If the module is unavailable, the adapter falls back to localStorage. **In the CrazyGames submission form, set progress saving to "Yes, using the Data Module from the CrazyGames SDK"**, otherwise the module is disabled.
 
-Rewarded placements: **Overtime** (2× production for 5 minutes, 15-minute cooldown from activation), **Instant delivery** (finishes the accepted special order, 15-minute cooldown), **Skip breakdown** (repairs every printer, 10-minute cooldown), **Compute surge** in the Research tab (+50% compute growth for 3 minutes, 15-minute cooldown) and **×2** on the away report (doubles offline earnings), one file each in `systems/rewarded/`. A global limit across all of them allows at most one ad per 3 minutes and 6 per hour of game time (see [Adding a rewarded placement](#adding-a-rewarded-placement)). Cooldowns are stored in the save as game seconds (ticks and verified offline catch-up), so changing the device clock does not shorten them. All are hidden where ads are not available. To test the flow without a portal, run `npm run dev` or open the build with `#mockads` in the URL.
+Rewarded placements: **Overtime** (2× production for 5 minutes, 15-minute cooldown from activation), **Instant delivery** (finishes the accepted special order, 15-minute cooldown), **Skip breakdown** (repairs every printer, 10-minute cooldown), **Compute surge** in the Research tab (+50% compute growth for 3 minutes, 15-minute cooldown), **×2** on the away report (doubles offline earnings) and **Patent bonus** on the end screen and in the prestige card (+25% patents for the new line, once per line; not held back by the global limit, since game time stands still on the end screen), one file each in `systems/rewarded/`. A global limit across all of them allows at most one ad per 3 minutes and 6 per hour of game time (see [Adding a rewarded placement](#adding-a-rewarded-placement)). Cooldowns are stored in the save as game seconds (ticks and verified offline catch-up), so changing the device clock does not shorten them. All are hidden where ads are not available. To test the flow without a portal, run `npm run dev` or open the build with `#mockads` in the URL.
 
 ## Deployment
 
@@ -189,7 +189,8 @@ placements, stored in `GameState.adWin`.
    Optional fields: `slot: 'workshop'` + `order` + `text` to get a row next to Overtime automatically (texts
    `<text>Item`, `<text>Sub`, and `<text>On` with `active`); `active(s)` for a timed effect ("2× active · m:ss");
    `shown(s)` to override when it is visible (default: ready or cooling down); `ownCooldown(s)` when the cooldown
-   lives in its own state field; `quietFail` to skip the "no ad was available" log line.
+   lives in its own state field; `quietFail` to skip the "no ad was available" log line; `limit: false` for a reward that
+   cannot be chained and is offered where game time stands still (it still counts against the limit).
 3. **Cooldown** in `content/balance.ts`, in game seconds (never the device clock). A new `adCd` key needs no
    migration: a missing key means no cooldown, and `validRewarded` accepts values up to the registered `seconds`.
    New state for the effect itself (a timer, a counter) goes at the end of `GameState` with a default and a check.

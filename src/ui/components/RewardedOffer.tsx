@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { GameState } from '../../core/state';
-import { adGateLeft, cooldownLeft, PLACEMENT, placementReady, placementShown, PLACEMENTS, type RewardedPlacement } from '../../systems/rewarded';
+import { cooldownLeft, PLACEMENT, placementGateLeft, placementReady, placementShown, PLACEMENTS, type RewardedPlacement } from '../../systems/rewarded';
 import { clock, t, type Key } from '../i18n';
 import { platform } from '../platform';
 import { adPending, useS, watchRewarded } from '../store';
@@ -9,7 +9,7 @@ import { adPending, useS, watchRewarded } from '../store';
  *  ads, and the reward runs only after the platform reports a completed ad (`watchRewarded`). */
 
 const view = (p: RewardedPlacement) => (s: GameState) => ({
-  shown: placementShown(s, p), ready: placementReady(s, p), cd: cooldownLeft(s, p), gate: adGateLeft(s), active: p.active?.(s) ?? 0,
+  shown: placementShown(s, p), ready: placementReady(s, p), cd: cooldownLeft(s, p), gate: placementGateLeft(s, p), active: p.active?.(s) ?? 0,
 });
 
 type OfferView = ReturnType<ReturnType<typeof view>>;
