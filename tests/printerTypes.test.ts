@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { MATERIAL } from '../src/content/materials';
 import { MODEL, MODELS } from '../src/content/models';
 import { EXTRA_PRINTER_TYPES, FDM, PRINTER_TYPE, PRINTER_TYPES, typeOf } from '../src/content/printerTypes';
@@ -157,6 +158,25 @@ describe('resin printers', () => {
     expect(piecesInStock(s, 'pendant')).toBe(1);
     expect(s).toEqual(natural);
     expect(finishCuring(s, ctx)).toBe(false);
+  });
+
+  it('locks another instant cure for ten minutes of game time', () => {
+    const game = workshop();
+    const { s } = game;
+    const model = MODEL.miniature;
+    expect(game.act('ad:cure')).toBe(false);
+    make(s, ctx, model.seconds, 0, null, model);
+    expect(game.act('ad:cure')).toBe(true);
+    expect(s.curing).toEqual([]);
+    expect(s.adCd.cure).toBe(BAL.adCureCooldown);
+
+    game.tick(BAL.adMinGap);
+    make(s, ctx, model.seconds, 0, null, model);
+    expect(game.act('ad:cure')).toBe(false);
+    expect(s.curing).toHaveLength(1);
+    game.tick(BAL.adCureCooldown - BAL.adMinGap);
+    make(s, ctx, model.seconds, 0, null, model);
+    expect(game.act('ad:cure')).toBe(true);
   });
 
   it('stop without resin while the FDM line keeps printing', () => {

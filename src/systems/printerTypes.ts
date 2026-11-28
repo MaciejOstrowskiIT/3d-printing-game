@@ -72,10 +72,12 @@ function deliverCuredBatches(s: GameState, ctx: Ctx, finishAll = false) {
 
 /** Completes the entire wash and cure queue in its normal delivery order. */
 export function finishCuring(s: GameState, ctx: Ctx): boolean {
-  if (s.ph !== 1 || !s.curing.length) return false;
+  if (!instantCureReady(s)) return false;
   deliverCuredBatches(s, ctx, true);
   return true;
 }
+
+export const instantCureReady = (s: GameState) => s.ph === 1 && s.curing.length > 0;
 
 export function printerTypesSystem(s: GameState, dt: number, ctx: Ctx) {
   if (s.ph !== 1) return;

@@ -8,6 +8,7 @@ import { curingPieces, typeMissing, typeModels, typeVisible } from '../../../sys
 import { useS } from '../../store';
 import { dur, fmt, li, mass, money, nf, nodeName, t } from '../../i18n';
 import { BuyButton, CardHead, Item } from '../common';
+import { ResinCureButton } from './resinCure';
 
 /** Research node that brings the power supply (farms and panels); types that draw power wait for it. */
 const POWER_NODE = 'farma';
@@ -62,7 +63,9 @@ function PrinterTypeCard({ type }: { type: PrinterType }) {
         </Item>
       )}
       {v.owned > 0 && type.cure > 0 && (
-        <Item name={t('ptCuring')} sub={t('ptCuringSub', fmt(v.curing), fmt(type.cure))}><span /></Item>
+        <Item name={t('ptCuring')} sub={t('ptCuringSub', fmt(v.curing), fmt(type.cure))} className="boost">
+          {type.id === 'resin' && <ResinCureButton />}
+        </Item>
       )}
     </section>
   );
