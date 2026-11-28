@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/game';
-import { act } from '../store';
-import { money, t } from '../i18n';
+import { act, game } from '../store';
+import { money, reducedMotion, t } from '../i18n';
 
 /** Holding the button repeats the action (printing, price changes). Keyboard activation works as a plain click. */
 export function useHold(action: Action) {
@@ -33,12 +33,23 @@ export function BuyButton({ cost, have, label, action, unit = money, modifiedAct
   cost: number; have: number; label: string; action: Action; unit?: (n: number) => string;
   modifiedAction?: (event: MouseEvent) => Action | undefined;
 }) {
+  const [flash, setFlash] = useState(0);
   const ok = have >= cost;
   const pct = Math.max(0, Math.min(100, (100 * have) / cost)).toFixed(1) + '%';
+  const buy = (event: MouseEvent) => {
+    const selected = modifiedAction?.(event) ?? action;
+    if (reducedMotion()) { act(selected); return; }
+    // The purchase sound is synchronous. Listen only while this button dispatches its action.
+    const off = game.on(event => {
+      if (event.type === 'sfx' && event.name === 'buy') setFlash(n => n + 1);
+    });
+    try { act(selected); } finally { off(); }
+  };
   return (
-    <button class={'buy' + (ok ? ' ok' : '')} disabled={!ok} style={{ '--pp': pct }} onClick={event => act(modifiedAction?.(event) ?? action)}>
+    <button class={'buy' + (ok ? ' ok' : '')} disabled={!ok} style={{ '--pp': pct }} onClick={buy}>
       <span>{label}</span>
       {!ok && <small>{t('missing', unit(cost - Math.max(0, have)))}</small>}
+      {flash > 0 && <span key={flash} class="buy-flash" aria-hidden="true" />}
     </button>
   );
 }

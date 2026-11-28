@@ -73,7 +73,7 @@ export function goalsSystem(s: GameState, _dt: number, ctx: Ctx) {
     const [a, b] = GOALS[s.goal].p(s);
     if (a < b) break;
     log(s, ctx, 'goal', GOALS[s.goal].t[0] + '|' + GOALS[s.goal].t[1]);
-    ctx.emit({ type: 'goal', index: s.goal });
+    ctx.emit({ type: 'goal', index: s.goal, ...(ctx.offline && { offline: true }) });
     recordGoal(s);
     s.goal++;
     sfx(ctx, 'goal');

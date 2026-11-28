@@ -24,6 +24,10 @@ body.space .pic #roomSvg.inset{background:#0d0c1f}
 .pbtn kbd{font:500 12.5px Barlow,sans-serif;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:5px;padding:1px 6px}
 body.space .side .pbtn,body.space .dock .pbtn{display:none}
 .goal{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 6px 18px #0002}
+.goal:has(>.goal-sweep){position:relative}
+.goal-sweep{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.goal-sweep::before{content:"";position:absolute;inset:0;opacity:0;background:linear-gradient(105deg,transparent 20%,var(--acc) 50%,transparent 80%);animation:goal-sweep .8s ease-out}
+@keyframes goal-sweep{0%{transform:translateX(-100%)}25%{opacity:.24}100%{transform:translateX(100%);opacity:0}}
 .goal .gt{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
 .goal h3{font-size:20px;margin:2px 0 3px;line-height:1.1}
 .goal p{margin:0 0 8px;font-size:14px;color:var(--mute)}
