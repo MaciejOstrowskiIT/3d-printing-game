@@ -1,4 +1,4 @@
-import { RewardedButton } from '../RewardedOffer';
+import { MarketReliefButton } from './marketRelief';
 import { BAL } from '../../../content/balance';
 import { gpu, material } from '../../../core/formulas';
 import { has, type GameState } from '../../../core/state';
@@ -29,7 +29,7 @@ function MarketOffer() {
       </div>
       <div class="evb market-actions">
         <button class="btn-main" disabled={!m.ok} onClick={() => act('mevyes')}>{e.offer.btn[li()]}</button>
-        <RewardedButton id="marketRelief" class="">{t('mevAdShorten')}</RewardedButton>
+        <MarketReliefButton />
         <button onClick={() => act('mevno')}>{t('decline')}</button>
       </div>
     </div>
