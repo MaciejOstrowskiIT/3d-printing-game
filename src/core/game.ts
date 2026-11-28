@@ -25,6 +25,7 @@ import { buyPrinter, hireTechnician, printerTypesSystem } from '../systems/print
 import { assignPoint, buyNode, computeSystem, goalsSystem, reputationSystem } from '../systems/research';
 import { changePrice, editPiecePrice, salesSystem, type PriceEdit } from '../systems/sales';
 import { buyDrone, buyFab, spaceSystem } from '../systems/space';
+import { buyRack } from '../systems/serverRacks';
 import { log, sfx, type Ctx, type GameEvent } from './ctx';
 import { autoCost, farmCost, mktCost, panelCost } from './formulas';
 import { buyPatent, prestige } from './prestige';
@@ -64,7 +65,7 @@ export type Action =
   | 'print' | 'spool' | 'auto' | 'farm' | 'panel' | 'mkt' | 'drone' | 'fab'
   | `spool:${string}`
   | 'pminus' | 'pplus' | `price:${string}:${PriceEdit}:${number}` | 'oacc' | 'odec' | 'fix' | 'mevyes' | 'mevno' | 'tool'
-  | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'qbuy' | 'qup'
+  | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'rack' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'qbuy' | 'qup'
   | `ad:${string}` | `t:${string}` | `col:${number}` | `material:${string}` | `price-up:${string}` | `price-down:${string}` | `fleet:${string}:${number}` | `printer:${string}` | `tech:${string}` | `mdl:${string}` | `stl:${string}` | `day:${number}` | `am:${string}:${0 | 1}` | `pat:${string}`;
 
 /** Older action names of rewarded placements, kept so `act('boost')` and friends keep working. */
@@ -150,6 +151,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'qbuy' || a === 'qup') { const ok = a === 'qbuy' ? buyQuantum(s, ctx) : upgradeQuantum(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'automat') return toggleAutoMaterial(s);
       if (a.startsWith('day:')) return newDay(s, ctx, Number(a.slice(4)));
+      if (a === 'rack') { const ok = buyRack(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'proc1') { assignPoint(s, 'proc'); return true; }
       if (a === 'procmax') { assignPoint(s, 'proc', true); return true; }
       if (a === 'mem1') { assignPoint(s, 'mem'); return true; }

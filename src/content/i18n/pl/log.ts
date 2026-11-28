@@ -25,6 +25,7 @@ export const logTexts = {
   ptFirst: 'Nowy rodzaj drukarki dołączył do linii. Drukuje: {0}.',
   ptTech: 'Technik zatrudniony. Awarie zdarzają się o {0}% rzadziej.',
   farm: 'Farma nr {0} podłączona.',
+  rack: 'Szafa serwerowa nr {0} zamontowana. Moc rośnie szybciej.',
   node: 'Odblokowano: {0}.',
   board: 'Zarząd kupił: {0}.',
   rep1: 'Reputacja rośnie: +1 punkt do rozdania w zakładce Rozwój.',

@@ -25,6 +25,7 @@ export const logTexts = {
   ptFirst: 'A new kind of printer joined the line. It prints: {0}.',
   ptTech: 'Technician hired. Breakdowns come {0}% less often.',
   farm: 'Farm #{0} online.',
+  rack: 'Server rack #{0} installed. Compute grows faster.',
   node: 'Unlocked: {0}.',
   board: 'The board bought: {0}.',
   rep1: 'Reputation up: +1 point to spend in Research.',
