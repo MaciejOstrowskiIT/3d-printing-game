@@ -55,6 +55,9 @@ h2{font-size:21px;margin:0;line-height:1.1}
 .it{flex:1}.it b{display:block;font-weight:600;line-height:1.25}.it small{color:var(--mute);font-size:13px}
 .buy{min-width:118px;padding:6px 12px;font:700 16px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;background:linear-gradient(90deg,var(--orS) var(--pp,0%),var(--card) var(--pp,0%))}
 .buy:disabled{opacity:1;color:var(--mute)}
+.buy:has(>.buy-flash){position:relative}
+.buy-flash{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:color-mix(in srgb,var(--acc) 26%,transparent);box-shadow:inset 0 0 0 2px var(--acc);animation:buy-flash .52s ease-out}
+@keyframes buy-flash{0%,32%{opacity:1}100%{opacity:0}}
 .buy.ok{background:var(--or);border-color:var(--or);color:var(--onOr)}
 .buy.ok:hover{background:var(--orD);border-color:var(--orD)}
 .colors{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--sub)}

@@ -27,6 +27,7 @@ export const researchTexts = {
   goalEnd: 'End of the road',
   goalEndT: 'Everything processed',
   goalUnlockNote: 'Goal done: {0}',
+  goalCelebration: 'Goal completed',
   goalUnlocked: 'Just unlocked',
   repNext: 'Next point at {0} figurines',
   opsRate: '+{0} compute per second',

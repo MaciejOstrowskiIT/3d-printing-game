@@ -1,19 +1,23 @@
 import { useState } from 'preact/hooks';
 import { GOALS } from '../../../content/goals';
-import { fmt, li, t } from '../../i18n';
+import { fmt, li, reducedMotion, t } from '../../i18n';
 import { useS } from '../../store';
-import { recentUnlock } from '../../goalUnlocks';
+import { celebratingGoal, recentUnlock } from '../../goalUnlocks';
 import { Meter } from '../common';
 
 export function Goal() {
   const [expanded, setExpanded] = useState(false);
   const g = useS(s => s.goal);
+  const celebrating = celebratingGoal.value;
+  const sweep = celebrating === g - 1 && !reducedMotion()
+    ? <span class="goal-sweep" aria-hidden="true" key={celebrating} />
+    : null;
   const done = recentUnlock.value;
   const unlock = done !== null ? GOALS[done]?.u?.[li()] : undefined;
   const unlockLine = unlock && <div class="goal-unlock"><b>🔓 {t('goalUnlocked')}:</b> {unlock}</div>;
   const prog = useS(s => (s.goal < GOALS.length ? GOALS[s.goal].p(s).map(Math.floor).join('/') : ''));
   if (g >= GOALS.length) {
-    return (<div class="goal"><div class="gt"><span>{t('goalEnd')}</span></div><h3>{t('goalEndT')}</h3><Meter tone="or" pct={100} />{unlockLine}</div>);
+    return (<div class="goal"><div class="gt"><span>{t('goalEnd')}</span></div><h3>{t('goalEndT')}</h3><Meter tone="or" pct={100} />{unlockLine}{sweep}</div>);
   }
   const q = GOALS[g];
   const [a, b] = prog.split('/').map(Number);
@@ -25,6 +29,7 @@ export function Goal() {
       <p id="goal-hint" class={expanded ? 'expanded' : ''}>{q.h[li()]}</p>
       <Meter tone="or" pct={(100 * a) / b} />
       {unlockLine}
+      {sweep}
     </div>
   );
 }

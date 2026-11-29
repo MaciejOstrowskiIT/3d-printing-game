@@ -7,7 +7,7 @@ export type GameEvent =
   | { type: 'log'; entry: LogEntry }
   | { type: 'sfx'; name: Sfx }
   | { type: 'printed'; manual: boolean; share?: number }
-  | { type: 'goal'; index: number }
+  | { type: 'goal'; index: number; offline?: true }
   | { type: 'node'; id: string }
   | { type: 'phase'; phase: 1 | 2 }
   | { type: 'order'; result: 'offered' | 'delivered' | 'failed' | 'expired' }

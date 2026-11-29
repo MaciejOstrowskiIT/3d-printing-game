@@ -27,6 +27,7 @@ export const researchTexts = {
   goalEnd: 'Koniec ścieżki',
   goalEndT: 'Wszystko przetworzone',
   goalUnlockNote: 'Cel ukończony: {0}',
+  goalCelebration: 'Cel ukończony',
   goalUnlocked: 'Właśnie odblokowane',
   repNext: 'Następny punkt przy {0} figurkach',
   opsRate: '+{0} mocy na sekundę',
