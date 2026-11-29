@@ -7,6 +7,7 @@ import { eff, gpu, opsCap } from '../../core/formulas';
 import { dur, fmt, mass, money, playtime, t } from '../i18n';
 import { currentSecondIncome } from '../../systems/workshopStats';
 import { notifRequest, useS } from '../store';
+import { useShown } from '../uiClock';
 import { WorkshopStats } from './WorkshopStats';
 import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
@@ -28,6 +29,8 @@ export function Hud() {
     earn: s.ph === 1 ? currentSecondIncome(s) : 0, run: s.ph === 1 ? filamentRunway(s) : Infinity, auto: autobuyOn(s),
     real: (s.slow || 1) > 1, farmOn: s.farmOn, en: Math.round(eff(s) * 100), ops: fmt(Math.floor(s.ops)) + ' / ' + fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
   }), );
+  // Chip numbers follow the display clock; which chips show and what opens stays on every tick.
+  const d = useShown(v);
   const unlocked = useResearchUnlocked();
   const hud = useRef<HTMLElement>(null);
   const [pop, setPop] = useState<{ id: PopId; left: number } | null>(null);
@@ -78,14 +81,14 @@ export function Hud() {
       {/* In space no chip opens a panel; the strip can still scroll sideways, so it takes the focus itself. */}
       <div class="chips" tabIndex={v.sp ? 0 : undefined} role={v.sp ? 'group' : undefined} aria-label={v.sp ? t('hudNav') : undefined}>
         <Chip show={!v.sp && v.g >= 1} big label={t('funds')} value={<CountUp value={v.zl} format={money} />} pop={control} popId="funds"
-          sub={<>{(v.earn > 0 ? '+' : '') + t('moneyRate', money(v.earn))}<FundsSparkline /></>}><GainFloats /></Chip>
+          sub={<>{(d.earn > 0 ? '+' : '') + t('moneyRate', money(d.earn))}<FundsSparkline /></>}><GainFloats /></Chip>
         <Chip show={v.g >= 1} label={t('stock')} value={<CountUp value={v.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock" />
-        <Chip show={!v.sp} label={t('filament')} value={v.fil} warn={v.filWarn} pop={control} popId="fil"
-          sub={Number.isFinite(v.run) && !v.auto ? t('filLeft', dur(Math.round(v.run))) : undefined}
-          meter={Number.isFinite(v.run) && !v.auto ? (100 * v.run) / 600 : undefined} />
-        <Chip show={!v.sp && v.farmOn} label={t('power')} value={v.en + '%'} warn={v.en < 100} />
-        <Chip show={unlocked} label={t('compute')} value={v.ops} />
-        <Chip show={v.sp} label={t('matter')} value={v.mat} />
+        <Chip show={!v.sp} label={t('filament')} value={d.fil} warn={v.filWarn} pop={control} popId="fil"
+          sub={Number.isFinite(d.run) && !d.auto ? t('filLeft', dur(Math.round(d.run))) : undefined}
+          meter={Number.isFinite(d.run) && !d.auto ? (100 * d.run) / 600 : undefined} />
+        <Chip show={!v.sp && v.farmOn} label={t('power')} value={d.en + '%'} warn={v.en < 100} />
+        <Chip show={unlocked} label={t('compute')} value={d.ops} />
+        <Chip show={v.sp} label={t('matter')} value={d.mat} />
         <Chip show={v.real} label={t('realBadge')} value={t('realBadgeV')} />
         <PlaytimeChip />
       </div>

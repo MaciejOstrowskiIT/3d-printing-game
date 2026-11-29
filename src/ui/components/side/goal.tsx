@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { GOALS } from '../../../content/goals';
 import { fmt, li, reducedMotion, t } from '../../i18n';
 import { useS } from '../../store';
+import { useShown } from '../../uiClock';
 import { celebratingGoal, recentUnlock } from '../../goalUnlocks';
 import { Meter } from '../common';
 
@@ -15,7 +16,8 @@ export function Goal() {
   const done = recentUnlock.value;
   const unlock = done !== null ? GOALS[done]?.u?.[li()] : undefined;
   const unlockLine = unlock && <div class="goal-unlock"><b>🔓 {t('goalUnlocked')}:</b> {unlock}</div>;
-  const prog = useS(s => (s.goal < GOALS.length ? GOALS[s.goal].p(s).map(Math.floor).join('/') : ''));
+  // Progress follows the display clock; a new goal shows its own progress at once.
+  const prog = useShown(useS(s => (s.goal < GOALS.length ? GOALS[s.goal].p(s).map(Math.floor).join('/') : '')), g);
   if (g >= GOALS.length) {
     return (<div class="goal"><div class="gt"><span>{t('goalEnd')}</span></div><h3>{t('goalEndT')}</h3><Meter tone="or" pct={100} />{unlockLine}{sweep}</div>);
   }

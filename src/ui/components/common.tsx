@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/game';
 import { act, game } from '../store';
 import { money, reducedMotion, t } from '../i18n';
+import { useShown } from '../uiClock';
 
 /** Holding the button repeats the action (printing, price changes). Keyboard activation works as a plain click. */
 export function useHold(action: Action) {
@@ -35,7 +36,11 @@ export function BuyButton({ cost, have, label, action, unit = money, modifiedAct
 }) {
   const [flash, setFlash] = useState(0);
   const ok = have >= cost;
-  const pct = Math.max(0, Math.min(100, (100 * have) / cost)).toFixed(1) + '%';
+  // Enabled on the very tick it becomes affordable; the fill and the missing amount follow the display clock (a
+  // stale shown amount that is already enough would read "missing $0", so the live one is used then).
+  const shown = useShown(have);
+  const fill = shown >= cost ? have : shown;
+  const pct = Math.max(0, Math.min(100, (100 * fill) / cost)).toFixed(1) + '%';
   const buy = (event: MouseEvent) => {
     const selected = modifiedAction?.(event) ?? action;
     if (reducedMotion()) { act(selected); return; }
@@ -48,7 +53,7 @@ export function BuyButton({ cost, have, label, action, unit = money, modifiedAct
   return (
     <button class={'buy' + (ok ? ' ok' : '')} disabled={!ok} style={{ '--pp': pct }} onClick={buy}>
       <span>{label}</span>
-      {!ok && <small>{t('missing', unit(cost - Math.max(0, have)))}</small>}
+      {!ok && <small>{t('missing', unit(cost - Math.max(0, fill)))}</small>}
       {flash > 0 && <span key={flash} class="buy-flash" aria-hidden="true" />}
     </button>
   );
@@ -63,10 +68,12 @@ export const Item = ({ name, sub, children, className }: { name: string; sub: st
 );
 
 /** Progress bar. The fill is scaled, not resized: its slide then runs on the compositor instead of laying out and
- *  repainting the page every frame (meters move on every tick). */
-export const Meter = ({ pct, tone, style }: { pct: number; tone?: 'or' | 'bad'; style?: Record<string, string> }) => (
-  <div class={'meter' + (tone ? ' ' + tone : '')} style={style}><i style={{ transform: `scaleX(${Math.max(0, Math.min(100, pct || 0)) / 100})` }} /></div>
-);
+ *  repainting the page every frame (meters move several times a second). */
+export function Meter({ pct, tone, style }: { pct: number; tone?: 'or' | 'bad'; style?: Record<string, string> }) {
+  // The fill moves on the display clock; its 0.25 s slide covers the time between two refreshes.
+  const shown = useShown(pct);
+  return <div class={'meter' + (tone ? ' ' + tone : '')} style={style}><i style={{ transform: `scaleX(${Math.max(0, Math.min(100, shown || 0)) / 100})` }} /></div>;
+}
 
 export const CardHead = ({ title, aside }: { title: string; aside?: ComponentChildren }) => (
   <div class="ch"><h2>{title}</h2>{aside !== undefined && <span>{aside}</span>}</div>

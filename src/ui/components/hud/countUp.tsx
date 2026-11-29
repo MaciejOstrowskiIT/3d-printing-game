@@ -4,20 +4,25 @@ import { fmt, money, reducedMotion } from '../../i18n';
 import { incomeSinceLoad } from '../../../systems/workshopStats';
 import { GAIN_GAP_MS, countValue, gainQueue, takeGain } from '../../gainFloats';
 import { frameGate } from '../../frameCap';
+import { useShown } from '../../uiClock';
 
-/** A number that slides to its new value instead of jumping; jumps straight there with Reduce motion. */
-export function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+/** A number that slides to its new value instead of jumping; jumps straight there with Reduce motion. It takes a new
+ *  value on the display clock (about 4 times a second), and the slide fills the time in between. */
+export function CountUp({ value: live, format }: { value: number; format: (n: number) => string }) {
+  const value = useShown(live);
   const [shown, setShown] = useState(value);
   const anim = useRef({ from: value, to: value, start: 0, frame: 0, shown: value });
   const fmtRef = useRef(format);
   fmtRef.current = format;
+  // One gate for the counter's whole life: a new value restarting the slide does not get a frame of its own.
+  const gateRef = useRef<(now: number) => boolean>();
+  const gate = (gateRef.current ??= frameGate());
   useEffect(() => {
     const a = anim.current;
     if (value === a.to) return;
     cancelAnimationFrame(a.frame);
     if (reducedMotion() || typeof requestAnimationFrame !== 'function') { a.from = a.to = a.shown = value; setShown(value); return; }
     a.from = shownNow(a); a.to = value; a.start = performance.now();
-    const gate = frameGate();
     const step = (now: number) => {
       if (!gate(now)) { a.frame = requestAnimationFrame(step); return; }
       const v = countValue(a.from, a.to, performance.now() - a.start);

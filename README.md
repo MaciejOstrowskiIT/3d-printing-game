@@ -135,6 +135,7 @@ src/
   content/     game data: balance.ts (all numbers), tree.ts, goals.ts, colors.ts, i18n/
   ui/          Preact + @preact/signals
     store.ts     game instance, 10 Hz loop, useS() state selector, saving
+    uiClock.ts   display clock: numbers on screen refresh ~4×/s (useShown); buttons and clicks follow every tick
     components/  App, Side, Hud, Workshop, Research (each composes the cards in its folder: side/, hud/, workshop/, research/), common
     scene/       isometric floor and printer animation (imperative SVG)
   platform/    Platform interface + local adapter (localStorage); Poki and CrazyGames adapters go here
