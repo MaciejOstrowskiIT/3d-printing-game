@@ -5,6 +5,7 @@ import { nextResearch, nodeStatus, nodeZl } from '../../../systems/research';
 import { fmt, li, money, t } from '../../i18n';
 import { newContent } from '../../newContent';
 import { act, game, ui, useS } from '../../store';
+import { useShown } from '../../uiClock';
 import { Meter } from '../common';
 import { NewContentText } from '../hud/newContentDot';
 import { costText } from './tree';
@@ -37,6 +38,15 @@ export function ResearchPreview() {
   const picks = slots.map(pick => pick ?? remaining.shift()!);
   useLayoutEffect(() => { previousSlots.current = picks.map(pick => pick.node.id); });
 
+  // Progress text and percentages follow the display clock; a row turning ready (its buy button) does not wait.
+  const rows = picks.map(({ node: n, status, ops, zl, need, memoryShort }) => {
+    const val = n.need ? Math.floor(n.need.value(game.s)) : 0;
+    const info = status === 'ready' ? costText(n)
+      : status === 'need' && n.need ? t('needs', n.need.label[li()], fmt(val), fmt(n.need.target))
+      : missingText(n, ops, zl, memoryShort);
+    return { n, status, memoryShort, info, pct: 100 * (status === 'need' ? need : Math.min(ops, zl)) };
+  });
+  const shown = useShown(Object.fromEntries(rows.map(r => [r.n.id, r])));
   if (!picks.length && v.fp < 1) return null;
   const fresh = newContent.value.research;
   return (
@@ -53,12 +63,10 @@ export function ResearchPreview() {
         <span class="pts"><button disabled={v.fp < 1} onClick={() => act('proc1')}>{t('rpProc')}</button><button disabled={v.fp < 1} onClick={() => act('mem1')}>{t('rpMemBtn')}</button></span>
       </div>
       <div class="rp-list">
-      {picks.map(({ node: n, status, ops, zl, need, memoryShort }) => {
-        const val = n.need ? Math.floor(n.need.value(game.s)) : 0;
-        const info = status === 'ready' ? costText(n)
-          : status === 'need' && n.need ? t('needs', n.need.label[li()], fmt(val), fmt(n.need.target))
-          : missingText(n, ops, zl, memoryShort);
-        const pct = 100 * (status === 'need' ? need : Math.min(ops, zl));
+      {rows.map(row => {
+        const { n, status } = row;
+        const old = shown[n.id];
+        const { info, pct, memoryShort } = old && old.status === status ? old : row;
         return (
           <div key={n.id} class={'rp-row ' + status}>
             <div class="it">

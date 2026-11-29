@@ -79,6 +79,8 @@ export function App() {
   const tab = useS(s => s.tab);
   const sp = useS(s => s.ph === 2);
   const lang = prefs.value.lang;
+  const theme = prefs.value.theme ?? 'system';
+  useLayoutEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   const motionReduced = reducedMotion();
   // Settings → Reduce motion (or the system setting) switches every animation off through one CSS hook.
   useEffect(() => { document.documentElement.dataset.motion = motionReduced ? 'reduced' : 'full'; }, [motionReduced]);

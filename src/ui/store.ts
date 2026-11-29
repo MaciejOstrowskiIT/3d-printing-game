@@ -10,6 +10,8 @@ import { prefs } from './i18n';
 import { platform } from './platform';
 import { setTrackContext, track } from './analytics';
 import { serverTime, WorkshopClock } from './workshopClock';
+import { ACH_TOAST_MS, addAchievementToast, expireAchievementToasts, type AchToast } from './achievementToasts';
+import { displayNow, displayTick } from './uiClock';
 
 function loadSaved() {
   try { const raw = platform.loadGame(); return raw ? migrate(JSON.parse(raw)) : undefined; } catch { return undefined; }
@@ -32,7 +34,8 @@ export function loadSavedGame() {
 
 /** State version counter, bumped after every tick and action. Components read state through useS, which depends on it. */
 export const ver = signal(0);
-const bump = () => { ver.value++; };
+/** Actions and loads show at once; plain ticks reach display numbers through the display clock (uiClock.ts). */
+const bump = (tick = false) => { ver.value++; if (tick) displayTick(); else displayNow(); };
 
 /** State selector: the component re-renders only when the returned value changes. A fresh object or array counts as
  *  unchanged when it holds the same values (see sameValue), so selectors may return `{ a, b }` without re-rendering
@@ -84,6 +87,11 @@ const save = () => {
 };
 
 export function act(a: Action) { const ok = game.act(a); bump(); return ok; }
+
+/** The name can be edited on the title screen, where the autosave loop does not run. */
+export function renameWorkshop(name: string) {
+  if (act(`rename-workshop:${name}`)) save();
+}
 /** View-only state changes (active tab, research branch). */
 export function ui(fn: (s: GameState) => void) { fn(game.s); bump(); }
 export function resetGame(logKey?: string) {
@@ -96,13 +104,12 @@ export function resetGame(logKey?: string) {
   bump();
 }
 
-/** Achievement toasts currently on screen. */
-export const toasts = signal<{ id: string; key: number }[]>([]);
+/** Achievement toasts currently on screen; a burst of achievements shares one (ui/achievementToasts.ts). */
+export const toasts = signal<AchToast[]>([]);
 let toastKey = 0;
 function pushToast(id: string) {
-  const key = ++toastKey;
-  toasts.value = [...toasts.value, { id, key }].slice(-3);
-  setTimeout(() => { toasts.value = toasts.value.filter(x => x.key !== key); }, 4200);
+  toasts.value = addAchievementToast(toasts.value, id, Date.now(), () => ++toastKey);
+  setTimeout(() => { toasts.value = expireAchievementToasts(toasts.value, Date.now()); }, ACH_TOAST_MS + 20);
 }
 
 /** A notification the player has received: kept in the notification panel until they clear it there. */
@@ -325,7 +332,7 @@ export function startLoop() {
       sinceDay += dt;
       if (sinceDay >= 30) { sinceDay = 0; reportDay(); }
     }
-    bump();
+    bump(!resuming && dt <= 2);
     if (resuming || performance.now() - lastSave >= 5000) {
       save();
       lastSave = performance.now();

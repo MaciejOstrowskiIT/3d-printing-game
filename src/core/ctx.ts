@@ -26,7 +26,7 @@ export interface Ctx {
   offline: boolean;
   emit(e: GameEvent): void;
   /** Offline catch-up only: running totals the summary reads (set by catchUp, cleared afterwards). */
-  tally?: { filament: number };
+  tally?: { filament: number; revenue: number };
 }
 
 export const rnd = (ctx: Ctx, a: number, b: number) => a + ctx.rng() * (b - a);

@@ -69,6 +69,21 @@ describe('Quality polish', () => {
     expect(g.s.polish).toBe(N - 10);
   });
 
+  it('pieces that fill an accepted special order do not use up polished pieces', () => {
+    const g = shop({ ord: { n: 20, got: 0, time: 300, left: 300, offer: 0, acc: true, c: 1, pay: 100 }, ordT: 1e9 });
+    g.act('ad:polish');
+    const N = g.s.polish;
+    printWork(g.s, ctx, 15); // all into the order
+    expect(g.s.ord!.got).toBe(15);
+    expect(g.s.polish).toBe(N);
+    expect(g.s.inv).toBe(0);
+    printWork(g.s, ctx, 10); // 5 finish the order, 5 go to stock polished
+    expect(g.s.ordDone).toBe(1);
+    expect(g.s.polish).toBe(N - 5);
+    expect(g.s.inv).toBe(5);
+    expect(g.s.stockPremium).toBeCloseTo(P);
+  });
+
   it('is offered only when quality matters', () => {
     expect(shop({ goal: BAL.qualityUnlockGoal - 1 }).act('ad:polish')).toBe(false); // quality not unlocked yet
     expect(shop({ precision: true }).act('ad:polish')).toBe(false); // already at full precision

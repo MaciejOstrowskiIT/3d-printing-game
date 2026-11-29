@@ -1,5 +1,14 @@
 import type { GameState } from '../core/state';
 
+export const AWAY_REVENUE_INTERVALS = 12;
+
+export interface AwayRevenueInterval {
+  /** End of this interval in seconds, measured from the start of the simulated absence. */
+  end: number;
+  /** Gross sales booked during this interval. */
+  revenue: number;
+}
+
 /** What happened while the player was away. Plain data, built by `catchUp`, rendered by the away dialog.
  *  Orders, market events, story messages and breakdowns do not happen offline (see their systems), so they are not
  *  counted here: the dialog just says they waited. */
@@ -17,6 +26,7 @@ export interface AwaySummary {
   sold: number;
   /** Money earned by sales while away. */
   revenue: number;
+  revenueHistory: readonly AwayRevenueInterval[];
   /** Change in funds, after filament and other spending. */
   net: number;
   /** Filament used, in grams. */
@@ -28,7 +38,7 @@ export interface AwaySummary {
 export interface AwayInput {
   seconds: number; elapsed: number;
   before: { total: number; sold: number; zl: number };
-  revenue: number; filament: number; idle: number;
+  revenue: number; revenueHistory: readonly AwayRevenueInterval[]; filament: number; idle: number;
 }
 
 export function buildAwaySummary(s: GameState, i: AwayInput): AwaySummary {
@@ -39,7 +49,8 @@ export function buildAwaySummary(s: GameState, i: AwayInput): AwaySummary {
     ph: s.ph,
     made: Math.floor(s.total - i.before.total),
     sold: s.goal >= 1 ? s.sold - i.before.sold : 0,
-    revenue: s.ph === 1 ? Math.round(i.revenue) : 0,
+    revenue: s.ph === 1 ? i.revenue : 0,
+    revenueHistory: s.ph === 1 ? i.revenueHistory : [],
     net: s.ph === 1 ? Math.round(s.zl - i.before.zl) : 0,
     filament: Math.round(i.filament),
     idle: Math.round(i.idle),

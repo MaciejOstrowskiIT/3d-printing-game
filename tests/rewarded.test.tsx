@@ -205,6 +205,22 @@ describe('global ad limit', () => {
     expect(g.act('adrepair')).toBe(true);
   });
 
+  it('the away report ×2 skips the gap but not the hourly cap, and still counts', () => {
+    const g = shop({ ord: { ...order }, offB: 500, offBT: 300 });
+    expect(g.act('adorder')).toBe(true); // an ad just before the away report
+    g.tick(10);
+    expect(adGateLeft(g.s)).toBe(BAL.adMinGap - 10);
+    expect(placementReady(g.s, PLACEMENT.offline)).toBe(true);
+    expect(g.act('offx2')).toBe(true);
+    expect(g.s.adWin).toEqual([BAL.adWindow - 10, BAL.adWindow]);
+
+    const full = shop({ adWin: [20, 30, 40, 50, 60, BAL.adWindow - 10], offB: 500, offBT: 300 });
+    expect(placementReady(full.s, PLACEMENT.offline)).toBe(false);
+    full.tick(20);
+    expect(placementReady(full.s, PLACEMENT.offline)).toBe(true);
+    expect(placementReady(full.s, PLACEMENT.repair)).toBe(false);
+  });
+
   it('a refused grant does not count', () => {
     const g = shop();
     expect(g.act('adorder')).toBe(false);

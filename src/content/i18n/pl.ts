@@ -12,6 +12,7 @@ import { statsTexts } from './pl/stats';
 import { summaryTexts } from './pl/summary';
 import { surveyTexts } from './pl/survey';
 import { workshopTexts } from './pl/workshop';
+import { workshopNameTexts } from './pl/workshopName';
 import { clients, causes } from './pl/lists';
 import { logTexts } from './pl/log';
 
@@ -31,6 +32,7 @@ export const pl = {
   ...summaryTexts,
   ...surveyTexts,
   ...workshopTexts,
+  ...workshopNameTexts,
   L: logTexts,
   clients,
   causes,

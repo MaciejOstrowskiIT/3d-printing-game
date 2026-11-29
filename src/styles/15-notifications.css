@@ -6,7 +6,7 @@
 .chip.notif b{display:flex;gap:6px;align-items:center}
 .chip.notif.some{border-color:var(--or)}
 .chip.notif.urgent{background:var(--orS);border-color:var(--or)}
-.chip.notif.urgent b{color:var(--orD)}
+.chip.notif.urgent b{color:var(--orT)}
 .hud-pop.pop-notif{width:min(440px,calc(100% - 16px))}
 .notif-panel .events{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .notif-panel .ev{box-shadow:none}

@@ -6,6 +6,7 @@ import { demand, inTrend, realizedPrice, trendOn, unitCost } from '../../../core
 import { has } from '../../../core/state';
 import { MODEL } from '../../../content/models';
 import { act, game, useS } from '../../store';
+import { useShown } from '../../uiClock';
 import { colorName, dur, fmt, li, money, t } from '../../i18n';
 import { CardHead, Tile } from '../common';
 import { PriceEditor } from '../PriceEditor';
@@ -47,8 +48,10 @@ export function Sales() {
     })),
   }));
   const id = selected && shop.owned.includes(selected) ? selected : shop.main;
-  const v = { ...shop, ...shop.channels[id] };
-  const demandTrend = useDemandTrend(game.s, v.second, v.channels, id);
+  const live = { ...shop, ...shop.channels[id] };
+  // Numbers follow the display clock; picking another model shows its numbers at once.
+  const v = useShown(live, id);
+  const demandTrend = useDemandTrend(game.s, live.second, live.channels, id);
   const raisePrice = v.fast && v.production > 0 && v.piecesPerSecond >= v.production;
   const priceAdvice = v.growth
     ? <TrendArrow direction="down" label={t('salesPriceLower')} />

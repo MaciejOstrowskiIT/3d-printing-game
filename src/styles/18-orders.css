@@ -43,6 +43,9 @@
   /* The card's own slot above the side panel and the HUD (OrdersSlot top), right under the top edge. */
   .orders-top{padding:max(10px,env(safe-area-inset-top)) 14px 0}
   .orders-top .orders-card{margin:0;scroll-margin-block:0}
+  /* The ALPHA badge (13-extras.css) would cross the card's top border: it sits in the empty right end of the header
+     and scrolls away with it. */
+  body:has(.orders-top) .alpha-badge{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 9px);right:28px}
   .orders-card{margin-bottom:10px}
   .orders-card .ch{block-size:34px;padding:0 12px}
   .orders-card h2{font-size:17px}

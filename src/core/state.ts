@@ -125,6 +125,8 @@ export interface GameState {
   racks: number;
   /** Belt surveys picked on this line (systems/beltSurvey.ts). */
   svDone: number;
+  /** The player's optional name for this workshop, shared across its production lines. */
+  workshopName: string;
 }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
@@ -186,6 +188,7 @@ export const createState = (): GameState => ({
   polish: 0,
   racks: 0,
   svDone: 0,
+  workshopName: '',
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);
