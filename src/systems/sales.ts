@@ -1,10 +1,11 @@
 import { bookCash } from './workshopStats';
 import { MODEL, MODELS } from '../content/models';
+import type { Ctx } from '../core/ctx';
 import { demand, realizedPrice } from '../core/formulas';
 import type { GameState } from '../core/state';
 import { modelStock, piecesInStock, setStockPrice, stockPrice, takePieces } from './inventory';
 
-export function salesSystem(s: GameState, dt: number) {
+export function salesSystem(s: GameState, dt: number, ctx?: Ctx) {
   if (s.pen > 0) s.pen -= dt;
   if (s.ph !== 1) return;
 
@@ -26,6 +27,7 @@ export function salesSystem(s: GameState, dt: number) {
     s.sold += count;
     const cost = takePieces(s, m.id, count);
     bookCash(s, 'sales', revenue, { modelId: m.id, pieces: count, cost });
+    if (ctx?.tally) ctx.tally.revenue += revenue;
   }
 }
 

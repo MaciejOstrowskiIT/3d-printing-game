@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS } from '../src/content/achievements';
+import { ACH, ACHIEVEMENTS } from '../src/content/achievements';
 import { BAL } from '../src/content/balance';
 import { gpu } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
@@ -20,6 +20,26 @@ const manualAchievements: Record<string, string> = {
 };
 
 describe('achievement registry', () => {
+  it('supplies icons, rarity and valid progress targets', () => {
+    for (const a of ACHIEVEMENTS) {
+      expect(a.icon.trim()).not.toBe('');
+      expect(['common', 'rare', 'secret']).toContain(a.rarity);
+      if (a.progress) {
+        expect(Number.isSafeInteger(a.progress.target)).toBe(true);
+        expect(a.progress.target).toBeGreaterThan(0);
+        expect(Number.isFinite(a.progress.value(createState()))).toBe(true);
+      }
+    }
+    expect(ACH.end.rarity).toBe('secret');
+  });
+
+  it('uses manual work for Clicker progress and its unlock check', () => {
+    const state = { ...createState(), manualWork: 640, total: 1000 };
+    expect(ACH.clicker.progress?.value(state)).toBeCloseTo(640);
+    expect(ACH.clicker.progress?.target).toBe(1000);
+    expect(ACH.clicker.check(state)).toBe(false);
+    expect(ACH.clicker.check({ ...state, manualWork: 1000 })).toBe(true);
+  });
   it('covers every achievement with a bot run or a manual challenge', () => {
     const unlocked = new Set<string>();
     for (const { seed, slow, quantum } of [

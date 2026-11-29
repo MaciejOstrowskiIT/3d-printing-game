@@ -98,6 +98,8 @@ export const workshopTexts = {
   awMadeS: 'Produced',
   awSold: 'Sold',
   awRevenue: 'Sales revenue',
+  awEarningsTitle: 'Sales revenue over time',
+  awEarningsInterval: '{0}–{1}: {2}',
   awNet: 'Funds change',
   awFil: 'Filament used',
   awIdle: 'Printers idle (no filament)',
