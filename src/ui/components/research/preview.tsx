@@ -3,8 +3,10 @@ import { TREE, type TreeNode } from '../../../content/tree';
 import { freePts } from '../../../core/formulas';
 import { nextResearch, nodeStatus, nodeZl } from '../../../systems/research';
 import { fmt, li, money, t } from '../../i18n';
+import { newContent } from '../../newContent';
 import { act, game, ui, useS } from '../../store';
 import { Meter } from '../common';
+import { NewContentText } from '../hud/newContentDot';
 import { costText } from './tree';
 
 /** What is still missing for a node, in words: compute, money, the "need" condition or memory. */
@@ -36,10 +38,14 @@ export function ResearchPreview() {
   useLayoutEffect(() => { previousSlots.current = picks.map(pick => pick.node.id); });
 
   if (!picks.length && v.fp < 1) return null;
+  const fresh = newContent.value.research;
   return (
     <section class="card wide rprev">
       <div class="head rp-head">
-        <h2>{t('rpTitle')}<span class="rp-badge" aria-hidden={!v.ready}>{t('rpReady', v.ready)}</span></h2>
+        <h2>
+          {t('rpTitle')}<span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready}>{t('rpReady', v.ready)}</span>
+          {fresh && <NewContentText />}
+        </h2>
         <button class="rp-all" onClick={() => ui(s => { s.tab = 'r'; })}>{t('rpAll')} →</button>
       </div>
       <div class="rp-points">

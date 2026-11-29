@@ -26,8 +26,8 @@
 .space-belt .item .buy{min-block-size:47px}
 /* Finished tree nodes keep their full text (description and effect stay readable); the tick marks them. */
 .tree .node.done b::before{content:'✓ ';color:var(--acc)}
-/* The research count on the tab pulses briefly when it changes (the element is re-keyed). */
-.tab .dot{animation:dotPulse .9s ease-out 3}
+/* Ready research keeps its count after the tab is opened, with a pulse only while unread. */
+.tab .dot:not(.ready-count),.new-ready{animation:dotPulse .9s ease-out 3}
 @keyframes dotPulse{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.tab .dot{animation:none}}
+@media (prefers-reduced-motion:reduce){.tab .dot:not(.ready-count),.new-ready{animation:none}}
 
