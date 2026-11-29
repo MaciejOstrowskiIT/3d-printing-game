@@ -41,10 +41,11 @@ export function activatePolish(s: GameState, ctx: Ctx): boolean {
   return true;
 }
 
-/** Premium for `pieces` pieces just finished with `premium` (systems/production.ts printWork): up to `polish` of them
- *  get the precision premium instead, and are used up. Never more than the precision premium. */
+/** Premium for `pieces` finished pieces with `premium` going to stock (systems/production.ts deliver; pieces that fill
+ *  a special order never get here): up to `polish` of them get the precision premium instead, and are used up. Never
+ *  more than the precision premium; pieces that already have it (printed in precision mode) use up nothing. */
 export function polishPremium(s: GameState, pieces: number, premium: number): number {
-  if (s.precision || s.polish <= 0 || pieces <= 0) return premium;
+  if (s.precision || s.polish <= 0 || pieces <= 0 || premium >= BAL.precisionPremium) return premium;
   const n = Math.min(pieces, s.polish);
   s.polish -= n;
   return Math.min(BAL.precisionPremium, (premium * (pieces - n) + BAL.precisionPremium * n) / pieces);

@@ -35,7 +35,8 @@ function queueCuring(s: GameState, m: PrintModel, w: number, p: number, c: numbe
   } else s.curing.push({ id: m.id, w, t: cure, p, c });
 }
 
-/** Finished figurines fill an accepted order first; the rest goes to stock. */
+/** Finished figurines fill an accepted order first; the rest goes to stock. Quality polish applies only to the pieces
+ *  that go to stock: an order pays a fixed price without the premium, so it must not use up polished pieces. */
 export function deliver(s: GameState, ctx: Ctx, n: number, premium: number, cost: number | null, m: PrintModel) {
   const lot = modelStock(s, m.id);
   const o = s.ord;
@@ -54,6 +55,7 @@ export function deliver(s: GameState, ctx: Ctx, n: number, premium: number, cost
     n -= k;
     if (o.got >= o.n) completeOrder(s, ctx);
   }
+  if (n > 0) premium = polishPremium(s, Math.round(n / m.seconds), premium);
   putPieces(s, m.id, n / m.seconds, premium, cost);
   if (n > 0) recordStockOutput(s, m.id, n / m.seconds);
 }
@@ -85,10 +87,9 @@ export function printWork(s: GameState, ctx: Ctx, requested: number, m = model(s
   lot.progress = Math.max(0, total - printed);
   if (printed) {
     const mixed = (previous * lot.progressPremium + (printed - previous) * premium) / printed;
-    const blended = polishPremium(s, Math.round(printed / m.seconds), mixed);
     lot.progressPremium = premium;
     lot.progressCost = lot.progress * quotedCost;
-    make(s, ctx, printed, blended, previousCost === null ? null : previousCost + (printed - previous) * quotedCost, m);
+    make(s, ctx, printed, mixed, previousCost === null ? null : previousCost + (printed - previous) * quotedCost, m);
   } else {
     lot.progressCost = previousCost === null ? null : previousCost + work * quotedCost;
     lot.progressPremium = (previous * lot.progressPremium + work * premium) / total;
