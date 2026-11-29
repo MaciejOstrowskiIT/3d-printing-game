@@ -6,6 +6,7 @@ import { act, dialog, mobileView, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
 import { AlphaBadge } from './AlphaBadge';
 import { AwayDialog } from './AwayDialog';
+import { MenuButton, MenuSheet } from './hud/menuSheet';
 import { NewContentDot } from './hud/newContentDot';
 import { NotificationToasts } from './hud/notifications';
 import { ReportDialog } from './ReportDialog';
@@ -29,7 +30,7 @@ const NavIcon = ({ d }: { d: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 
-/** Phone navigation: Production and Sales views of the Workshop, Print in the middle, Research. A navigation bar, not a
+/** Phone navigation: Production and Sales views of the Workshop, Print in the middle, Research, Menu. A navigation bar, not a
  *  tablist (the Print button in the middle is an action): the current view is marked with `aria-current`. */
 function Dock() {
   const v = useS(s => ({ sp: s.ph === 2, tab: s.tab, sales: s.goal >= 1 }));
@@ -54,10 +55,7 @@ function Dock() {
         <NavIcon d="M6 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M18 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M12 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M7.5 8l3.5 8M16.5 8 13 16" />
         <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} fresh={b.fresh.research} />}
       </button>
-      <button class="tab" aria-current={current(v.tab === 'a')} onClick={() => { ui(s => { s.tab = 'a'; }); window.scrollTo({ top: 0 }); }}>
-        <NavIcon d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
-        <span>{t('tabA')}</span>{b.fresh.achievements && <NewContentDot />}
-      </button>
+      <MenuButton icon />
     </nav>
   );
 }
@@ -141,6 +139,7 @@ export function App() {
       <Toasts />
       <End />
       <SaveDialog />
+      <MenuSheet />
       <SettingsDialog />
       <ReportDialog />
       <AlphaBadge />

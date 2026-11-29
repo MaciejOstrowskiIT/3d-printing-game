@@ -106,6 +106,17 @@ h2{font-size:21px;margin:0;line-height:1.1}
   .hud:has(>.hud-pop){-webkit-backdrop-filter:none;backdrop-filter:none}
   .hud>.hud-pop.hud-pop{position:fixed;top:auto;left:8px;right:8px;bottom:calc(140px + env(safe-area-inset-bottom));width:auto;max-height:min(70vh,calc(100vh - 156px - env(safe-area-inset-bottom)));max-height:min(70dvh,calc(100dvh - 156px - env(safe-area-inset-bottom)));overscroll-behavior:contain}
 }
+/* Phone menu (dock → Menu): the HUD panels' sheet look, as a modal dialog that sits right above the dock. */
+.menu-sheet.modal{padding:8px 8px calc(84px + env(safe-area-inset-bottom))}
+.menu-sheet.modal[open]{place-items:end center}
+.menu-sheet .modal-box{width:min(100%,520px);max-height:min(70vh,calc(100vh - 100px));max-height:min(70dvh,calc(100dvh - 100px));padding:14px 16px;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0004;overscroll-behavior:contain}
+.menu-sheet .ch{align-items:center;margin-bottom:8px}
+.menu-sheet h2{font-size:18px;margin:0}
+.menu-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.menu-list button{display:flex;width:100%;min-height:48px;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;background:var(--sub);text-align:left}
+.menu-list button:hover{background:var(--accS)}
+.menu-list span{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.menu-list small{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
 .pop-list{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 /* Tile head (#224): an icon, the label and a chevron for a tile that opens a panel (down) or goes to a view (right).
    On a wide screen both tile groups flow in the one chip row; the phone layout is in 12-workshop-line.css. */

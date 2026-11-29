@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { newContent } from '../../newContent';
 import { ui, useS } from '../../store';
 import { MAIN_PANEL_ID, tabId } from '../../tablist';
+import { MenuButton } from './menuSheet';
 import { NewContentDot, NewContentText } from './newContentDot';
 
 /** Whether the Research tab is unlocked yet. */
@@ -27,7 +28,7 @@ export const CountDot = ({ n, fresh }: { n: number; fresh: boolean }) =>
   </>;
 
 /** The main game tabs. In the HUD they sit in a `role="tablist"`; with `nav` they are plain navigation buttons that
- *  mark the current view with `aria-current` (the phone dock in space). */
+ *  mark the current view with `aria-current` (the phone dock in space, where Menu takes the Achievements slot). */
 export function Tabs({ class: cls, nav }: { class?: string; nav?: boolean }) {
   const tab = useS(s => s.tab);
   const unlocked = useResearchUnlocked();
@@ -45,9 +46,12 @@ export function Tabs({ class: cls, nav }: { class?: string; nav?: boolean }) {
           <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} fresh={b.fresh.research} />}
         </button>
       )}
-      <button class={'tab tabA ' + (cls ?? '')} {...props('a')} onClick={() => ui(s => { s.tab = 'a'; })}>
-        <span>{t('tabA')}</span>{b.fresh.achievements && <NewContentDot />}
-      </button>
+      {/* The phone dock (space) has Menu in the last slot; Achievements live in its sheet. */}
+      {nav ? <MenuButton /> : (
+        <button class={'tab tabA ' + (cls ?? '')} {...props('a')} onClick={() => ui(s => { s.tab = 'a'; })}>
+          <span>{t('tabA')}</span>{b.fresh.achievements && <NewContentDot />}
+        </button>
+      )}
     </>
   );
 }
