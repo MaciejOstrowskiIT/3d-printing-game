@@ -1,21 +1,12 @@
 import { BAL } from '../../content/balance';
 import { COLORS } from '../../content/colors';
 import type { GameState } from '../../core/state';
+import { cub, iso, pts } from './isometric';
+import { specialPrinterCount, specialPrinters } from './roomPrinters';
 
 /** Isometric scene. Instead of drawing every printer it changes scale: garage, workshop, factory floor, orbit.
  *  It draws at most a few dozen objects and reports the rest as a "hidden" count. Moving parts (.hd print heads,
  *  .bl lights, .orb drones) carry their timing in data attributes; scene/roomMotion.ts animates them. */
-
-const TW = 32, TH = 16, OX = 160, OY = 70;
-type P = [number, number];
-const iso = (gx: number, gy: number, z = 0): P => [OX + ((gx - gy) * TW) / 2, OY + ((gx + gy) * TH) / 2 - z];
-const pts = (a: P[]) => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-
-function cub(gx: number, gy: number, w: number, d: number, h: number, z: number, top: string, lf: string, rt: string) {
-  const A = iso(gx, gy, z + h), B = iso(gx + w, gy, z + h), C = iso(gx + w, gy + d, z + h), D = iso(gx, gy + d, z + h);
-  const B0 = iso(gx + w, gy, z), C0 = iso(gx + w, gy + d, z), D0 = iso(gx, gy + d, z);
-  return `<polygon points="${pts([D, C, C0, D0])}" fill="${lf}"/><polygon points="${pts([B, C, C0, B0])}" fill="${rt}"/><polygon points="${pts([A, B, C, D])}" fill="${top}"/>`;
-}
 
 function rng(seed: number) { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; }
 
@@ -76,7 +67,11 @@ function roomShell() {
 export type Stage = 'garage' | 'shop' | 'hall' | 'space';
 export interface RoomInfo { stage: Stage; hidden: number }
 
-export const roomSignature = (s: GameState) => [s.ph, s.auto, s.farm, s.drones, s.fabs, s.col].join('/');
+export const roomPrinterCount = (s: GameState) => BAL.basePrinters + s.auto + s.farm * BAL.farmPrinters + specialPrinterCount(s);
+
+export const roomSignature = (s: GameState) => [
+  s.ph, s.auto, s.farm, s.drones, s.fabs, s.col, s.printers.resin ?? 0, s.printers.industrial ?? 0,
+].join('/');
 
 export function buildRoom(svg: SVGSVGElement, s: GameState): RoomInfo {
   const col = COLORS[s.col]?.c ?? COLORS[0].c;
@@ -101,12 +96,13 @@ export function buildRoom(svg: SVGSVGElement, s: GameState): RoomInfo {
     return { stage: 'space', hidden: Math.max(0, s.drones - nd) + Math.max(0, s.fabs - nf) };
   }
 
-  const items: { d: number; s: string }[] = [];
-  let shown = 0;
-  const total = BAL.basePrinters + s.auto + s.farm * BAL.farmPrinters;
+  const special = specialPrinters(s);
+  const items = special.map(({ d, markup }) => ({ d, s: markup }));
+  let shown = BAL.basePrinters + special.filter(item => item.pool !== 'cure').length;
   items.push({ d: 5.2 + 5.2 + 1.6, s: printerU(5.2, 5.2, 0, 1.6, 32, 0, col) });
   const place = (cells: [number, number][], stack: number) => {
-    let left = s.auto, k = 1;
+    // Each added SVG machine takes one slot from the existing animation budget.
+    let left = Math.min(s.auto, cells.length * stack - special.length), k = 1;
     for (const [gx, gy] of cells) {
       if (left <= 0) break;
       const n = Math.min(stack, left);
@@ -131,5 +127,5 @@ export function buildRoom(svg: SVGSVGElement, s: GameState): RoomInfo {
   }
   items.sort((a, b) => a.d - b.d);
   svg.innerHTML = roomShell() + items.map(i => i.s).join('');
-  return { stage: s.farm > 0 ? 'hall' : s.auto <= 8 ? 'garage' : 'shop', hidden: Math.max(0, total - shown) };
+  return { stage: s.farm > 0 ? 'hall' : s.auto <= 8 ? 'garage' : 'shop', hidden: Math.max(0, roomPrinterCount(s) - shown) };
 }

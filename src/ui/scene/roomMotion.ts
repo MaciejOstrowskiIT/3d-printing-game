@@ -40,37 +40,55 @@ interface Head { el: Element; dx: number; dy: number; t: number }
 interface Light { el: Element; t: number }
 interface Drone { el: Element; dur: number; t: number }
 
+const POOLS = ['fdm', 'resin', 'industrial', 'cure'] as const;
+export type RoomPool = typeof POOLS[number];
+export type RoomActivity = Record<RoomPool, boolean>;
+
+interface Parts { heads: Head[]; lights: Light[]; time: number }
+
 export interface RoomMotion {
   /** Call after the scene markup was rebuilt. */
   rescan(): void;
-  /** Heads and lights run only while the workshop prints (`busy`); nothing moves while off screen or with reduced motion. */
-  set(o: { busy: boolean; onScreen: boolean; reduced: boolean }): void;
+  /** Only the active pools move, and all motion pauses off screen or with reduced motion. */
+  set(o: { activity: RoomActivity; onScreen: boolean; reduced: boolean }): void;
   destroy(): void;
 }
 
 const put = (el: Element, name: string, value: string) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
 
-export function animateRoom(svg: SVGSVGElement): RoomMotion {
-  let heads: Head[] = [], lights: Light[] = [], drones: Drone[] = [];
-  let busy = false, onScreen = true, reduced = false;
-  // Paused animations resume where they stopped, so each group keeps its own clock that only runs while it moves.
-  let workT = 0, orbT = 0, last = performance.now(), raf = 0;
-  const gate = frameGate();
-  const num = (el: Element, k: string) => Number(el.getAttribute(k)) || 0;
-
-  const draw = () => {
-    if (reduced) {
-      for (const h of heads) put(h.el, 'transform', 'translate(0 0)');
-      for (const l of lights) put(l.el, 'opacity', '1');
-      for (const d of drones) put(d.el, 'transform', 'rotate(0 160 120)');
-      return;
-    }
-    for (const h of heads) {
-      const k = headAt(workT + h.t);
+function drawParts(parts: Parts, reduced: boolean) {
+  for (const h of parts.heads) {
+    if (reduced) put(h.el, 'transform', 'translate(0 0)');
+    else {
+      const k = headAt(parts.time + h.t);
       put(h.el, 'transform', `translate(${(h.dx * k).toFixed(1)} ${(h.dy * k).toFixed(1)})`);
     }
-    for (const l of lights) put(l.el, 'opacity', blinkAt(workT + l.t));
-    for (const d of drones) put(d.el, 'transform', `rotate(${((((orbT + d.t) % d.dur) / d.dur) * 360).toFixed(1)} 160 120)`);
+  }
+  for (const l of parts.lights) put(l.el, 'opacity', reduced ? '1' : blinkAt(parts.time + l.t));
+}
+
+export function animateRoom(svg: SVGSVGElement): RoomMotion {
+  const pools = new Map<RoomPool, Parts>(POOLS.map(pool => [pool, { heads: [], lights: [], time: 0 }]));
+  let active: Parts[] = [], drones: Drone[] = [];
+  let activity: RoomActivity = { fdm: false, resin: false, industrial: false, cure: false };
+  let onScreen = true, reduced = false;
+  // Each pool resumes where it paused, independently of the others.
+  let orbT = 0, last = performance.now(), raf = 0;
+  const gate = frameGate();
+  const num = (el: Element, k: string) => Number(el.getAttribute(k)) || 0;
+  const poolOf = (el: Element) => pools.get(el.getAttribute('data-pool') as RoomPool) ?? pools.get('fdm')!;
+  const drawDrones = () => {
+    for (const d of drones) {
+      const transform = reduced
+        ? 'rotate(0 160 120)'
+        : `rotate(${((((orbT + d.t) % d.dur) / d.dur) * 360).toFixed(1)} 160 120)`;
+      put(d.el, 'transform', transform);
+    }
+  };
+
+  const redraw = () => {
+    for (const parts of pools.values()) drawParts(parts, reduced);
+    drawDrones();
   };
 
   const frame = (now: number) => {
@@ -78,30 +96,39 @@ export function animateRoom(svg: SVGSVGElement): RoomMotion {
     if (!gate(now)) return;
     const dt = Math.min(0.25, (now - last) / 1000);
     last = now;
-    if (!onScreen || reduced) return;
-    if (busy) workT += dt;
+    for (const parts of active) {
+      parts.time += dt;
+      drawParts(parts, false);
+    }
     orbT += dt;
-    draw();
+    drawDrones();
   };
-  const running = () => onScreen && !reduced && (busy || drones.length > 0) && (heads.length + lights.length + drones.length > 0);
+
   const sync = () => {
-    if (running()) {
+    active = [];
+    for (const [pool, parts] of pools) {
+      if (activity[pool] && (parts.heads.length || parts.lights.length)) active.push(parts);
+    }
+    if (onScreen && !reduced && (active.length || drones.length)) {
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     } else if (raf) { cancelAnimationFrame(raf); raf = 0; }
   };
 
   return {
     rescan() {
-      heads = [...svg.querySelectorAll('.hd')].map(el => ({ el, dx: num(el, 'data-dx'), dy: num(el, 'data-dy'), t: num(el, 'data-t') }));
-      lights = [...svg.querySelectorAll('.bl')].map(el => ({ el, t: num(el, 'data-t') }));
+      for (const parts of pools.values()) { parts.heads = []; parts.lights = []; }
+      for (const el of svg.querySelectorAll('.hd')) poolOf(el).heads.push({
+        el, dx: num(el, 'data-dx'), dy: num(el, 'data-dy'), t: num(el, 'data-t'),
+      });
+      for (const el of svg.querySelectorAll('.bl')) poolOf(el).lights.push({ el, t: num(el, 'data-t') });
       drones = [...svg.querySelectorAll('.orb')].map(el => ({ el, dur: num(el, 'data-dur') || 1, t: num(el, 'data-t') }));
-      draw();
+      redraw();
       sync();
     },
     set(o) {
       const changed = o.reduced !== reduced;
-      busy = o.busy; onScreen = o.onScreen; reduced = o.reduced;
-      if (changed) draw();
+      activity = o.activity; onScreen = o.onScreen; reduced = o.reduced;
+      if (changed) redraw();
       sync();
     },
     destroy() { cancelAnimationFrame(raf); raf = 0; },

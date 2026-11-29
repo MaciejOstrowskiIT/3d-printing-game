@@ -1,8 +1,7 @@
-import { BAL } from '../../../content/balance';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { gpu, rate1 } from '../../../core/formulas';
 import { fmt, prefs, reducedMotion, setPrefs, t } from '../../i18n';
-import { buildRoom, roomSignature, type Stage } from '../../scene/room';
+import { buildRoom, roomPrinterCount, roomSignature, type Stage } from '../../scene/room';
+import { roomActivity, specialPrinterCount } from '../../scene/roomPrinters';
 import { mountPrinter } from '../../scene/printer';
 import { animateRoom, type RoomMotion } from '../../scene/roomMotion';
 import { game, printedListeners, useS } from '../../store';
@@ -14,10 +13,10 @@ export function Picture({ onToggleExpand }: { onToggleExpand: () => void }) {
   const closeRef = useRef<SVGSVGElement>(null);
   const roomRef = useRef<SVGSVGElement>(null);
   const [info, setInfo] = useState<{ stage: Stage; hidden: number }>({ stage: 'garage', hidden: 0 });
-  const canRoom = useS(s => s.ph === 2 || s.auto > 0 || s.farm > 0);
+  const canRoom = useS(s => s.ph === 2 || s.auto > 0 || s.farm > 0 || specialPrinterCount(s) > 0);
   const sig = useS(roomSignature);
-  const busy = useS(s => s.ph === 2 || (rate1(s) > 0 && s.fil >= gpu(s)));
-  const counts = useS(s => (s.ph === 2 ? `${s.drones}/${s.fabs}` : String(BAL.basePrinters + s.auto + s.farm * BAL.farmPrinters)));
+  const activity = useS(roomActivity);
+  const counts = useS(s => s.ph === 2 ? `${s.drones}/${s.fabs}` : roomPrinterCount(s));
   const lang = prefs.value.lang;
   const view = !canRoom ? 'close' : prefs.value.view ?? 'room';
 
@@ -47,12 +46,12 @@ export function Picture({ onToggleExpand }: { onToggleExpand: () => void }) {
     return () => io.disconnect();
   }, []);
   const reduced = reducedMotion();
-  useEffect(() => { motion.current?.set({ busy, onScreen, reduced }); }, [busy, onScreen, reduced]);
+  useEffect(() => { motion.current?.set({ activity, onScreen, reduced }); }, [activity, onScreen, reduced]);
 
   const s = game.s;
   const cap = info.stage === 'space'
     ? t('capS', t('stSpace'), fmt(s.drones), fmt(s.fabs))
-    : t('capP', t(STAGE_KEY[info.stage]), fmt(BAL.basePrinters + s.auto + s.farm * BAL.farmPrinters));
+    : t('capP', t(STAGE_KEY[info.stage]), fmt(roomPrinterCount(s)));
   void counts; void lang;
 
   const click = (which: 'room' | 'close') => () => {
