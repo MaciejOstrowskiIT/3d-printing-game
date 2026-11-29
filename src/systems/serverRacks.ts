@@ -6,7 +6,7 @@ import { bookCash } from './workshopStats';
 
 /** Server racks (Research tab): money bought into compute speed. Each rack adds BAL.rackProcessors of a processor's
  *  compute growth (opsBaseRate in core/formulas.ts), so research and patents that speed up compute apply to it too;
- *  memory still caps compute. In the mid game (goals 9-11) research waits on compute while money piles up with little
+ *  memory still caps compute. In the mid game (goals 9-14) research waits on compute while money piles up with little
  *  else worth buying: racks turn that money into faster research, at a price that grows with every rack.
  *  Bought in the garage phase only (money stops mattering after liftoff); the racks keep computing afterwards.
  *  The count is `racks`. */

@@ -1,6 +1,7 @@
 import { STORY } from '../content/story';
 import { ACHIEVEMENTS } from '../content/achievements';
 import { NODE } from '../content/tree';
+import { opsCap } from './formulas';
 import { createState, SAVE_VERSION, type GameState } from './state';
 import { validSave } from './saveValidation';
 
@@ -19,6 +20,25 @@ const MIGRATIONS: Record<number, Migration> = {
       ? { [raw.fleetModel]: raw.fleetPrinters } : {};
     delete raw.fleetModel;
     delete raw.fleetPrinters;
+  },
+  // v8 split goal index 10 ("First printer farm") into four goals: 30 server racks, Input shaping, memory for the
+  // farm design's 13,500 compute, the farm. Later goals move up by 3 and so do their goalAt stamps (the new goals of a
+  // passed old goal 10 are unknown, -1). A save in the middle of the old goal lands on the first new goal it has not
+  // met yet, so loading it reports no goals. The checks are written out here, not read from GOALS, so they stay fixed.
+  7: raw => {
+    const goal = raw.goal;
+    if (typeof goal !== 'number' || !Number.isInteger(goal) || goal < 10) return;
+    if (goal > 10) {
+      raw.goal = goal + 3;
+      if (Array.isArray(raw.goalAt) && raw.goalAt.length > 10) raw.goalAt = [...raw.goalAt.slice(0, 10), -1, -1, -1, ...raw.goalAt.slice(10)];
+      return;
+    }
+    const s = { ...createState(), ...raw } as GameState;
+    if (!Array.isArray(s.done) || typeof s.racks !== 'number' || typeof s.mem !== 'number') return;
+    const met = [s.racks >= 30, s.done.includes('shaping'), opsCap(s) >= 13500];
+    let k = 0;
+    while (k < met.length && met[k]) k++;
+    raw.goal = 10 + k;
   },
 };
 
