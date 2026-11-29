@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createState } from '../src/core/state';
-import { deadZones, goalIndexAt, incomeWindows, purchaseCounters, purchaseGaps } from './pacing';
+import { GOALS } from '../src/content/goals';
+import { deadZones, goalIndexAt, incomeWindows, LIFTOFF, purchaseCounters, purchaseGaps, spaceDecisionCounters, spaceGoalStats } from './pacing';
 
 describe('pacing report helpers', () => {
   it('finds the gaps between purchases up to the cut-off, including the stretch before the first and after the last', () => {
@@ -36,5 +37,34 @@ describe('pacing report helpers', () => {
     expect(purchaseCounters(s)).toEqual(before);
     s.auto++;
     expect(purchaseCounters(s).some((n, i) => n > before[i])).toBe(true);
+  });
+
+  it('starts the gaps at a given minute when asked', () => {
+    expect(purchaseGaps([1, 6], 10, () => 0, 5)).toEqual([{ from: 5, to: 6, len: 1, goal: 0 }, { from: 6, to: 10, len: 4, goal: 0 }]);
+  });
+
+  it('counts drones and factories as own choices only until Self-replication builds them', () => {
+    const s = createState();
+    s.ph = 2;
+    const before = spaceDecisionCounters(s);
+    s.drones++;
+    expect(spaceDecisionCounters(s).some((n, i) => n > before[i])).toBe(true);
+    s.done.push('autobud');
+    const auto = spaceDecisionCounters(s);
+    s.drones++; s.fabs++;
+    expect(spaceDecisionCounters(s)).toEqual(auto);
+    s.svDone++;
+    expect(spaceDecisionCounters(s).some((n, i) => n > auto[i])).toBe(true);
+  });
+
+  it('reports each space goal with its own dead time, cut at the goal boundaries', () => {
+    // Liftoff at 10, then one goal per 10 minutes; purchases every minute in the first space goal, none in the last.
+    const goalMinutes = GOALS.map((_, k) => (k <= LIFTOFF ? 10 : 10 + 10 * (k - LIFTOFF)));
+    const purchases = Array.from({ length: 10 }, (_, i) => 10.5 + i);
+    const run = { seed: 1, ended: true, minutes: goalMinutes[GOALS.length - 1], goalMinutes, purchases, decisions: [], income: [] };
+    const stats = spaceGoalStats(run);
+    expect(stats.map(x => x.goal)).toEqual(GOALS.map((_, k) => k).filter(k => k > LIFTOFF));
+    expect(stats[0]).toMatchObject({ length: 10, purchases: 10, deadShare: 0, choiceDeadShare: 1 });
+    expect(stats[stats.length - 1]).toMatchObject({ purchases: 0, deadShare: 1, longest: 10 });
   });
 });

@@ -3,8 +3,10 @@ import { freePts } from '../../../core/formulas';
 import { has } from '../../../core/state';
 import { nodeStatus, researchUnlocked } from '../../../systems/research';
 import { t } from '../../i18n';
+import { newContent } from '../../newContent';
 import { ui, useS } from '../../store';
 import { MAIN_PANEL_ID, tabId } from '../../tablist';
+import { NewContentDot, NewContentText } from './newContentDot';
 
 /** Whether the Research tab is unlocked yet. */
 export const useResearchUnlocked = () => useS(researchUnlocked);
@@ -13,13 +15,16 @@ export const useResearchUnlocked = () => useS(researchUnlocked);
 export function useBadges() {
   const research = useS(s => TREE.filter(n => nodeStatus(s, n) === 'ready').length + Math.max(0, freePts(s)));
   const workshop = useS(s => s.tab !== 'w' && s.ph === 1 && ((!!s.ord && !s.ord.acc) || (s.brk > 0 && !(has(s, 'kamera') && s.amOn.kamera))));
-  return { research, workshop };
+  return { research, workshop, fresh: newContent.value };
 }
 
 /** Tab badges: the dot is decoration, screen readers hear the hidden text instead. */
 export const AlertDot = () => <><span class="dot" aria-hidden="true">!</span><span class="sr-only">{t('tabAlert')}</span></>;
-export const CountDot = ({ n }: { n: number }) =>
-  <><span class="dot" key={n} aria-hidden="true">{n}</span><span class="sr-only">{t('tabReady', n)}</span></>;
+export const CountDot = ({ n, fresh }: { n: number; fresh: boolean }) =>
+  <>
+    <span class={'dot ready-count' + (fresh ? ' new-ready' : '')} key={n} aria-hidden="true">{n}</span>
+    <span class="sr-only">{t('tabReady', n)}</span>{fresh && <NewContentText />}
+  </>;
 
 /** The main game tabs. In the HUD they sit in a `role="tablist"`; with `nav` they are plain navigation buttons that
  *  mark the current view with `aria-current` (the phone dock in space). */
@@ -33,15 +38,15 @@ export function Tabs({ class: cls, nav }: { class?: string; nav?: boolean }) {
   return (
     <>
       <button class={'tab tabW ' + (cls ?? '')} {...props('w')} onClick={() => ui(s => { s.tab = 'w'; })}>
-        <span>{t('tabW')}</span>{b.workshop && <AlertDot />}
+        <span>{t('tabW')}</span>{b.workshop ? <AlertDot /> : b.fresh.materials.length > 0 && <NewContentDot />}
       </button>
       {unlocked && (
         <button class={'tab tabR ' + (cls ?? '')} {...props('r')} onClick={() => ui(s => { s.tab = 'r'; })}>
-          <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} />}
+          <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} fresh={b.fresh.research} />}
         </button>
       )}
       <button class={'tab tabA ' + (cls ?? '')} {...props('a')} onClick={() => ui(s => { s.tab = 'a'; })}>
-        <span>{t('tabA')}</span>
+        <span>{t('tabA')}</span>{b.fresh.achievements && <NewContentDot />}
       </button>
     </>
   );

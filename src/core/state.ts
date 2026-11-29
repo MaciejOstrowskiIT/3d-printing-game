@@ -123,6 +123,8 @@ export interface GameState {
   polish: number;
   /** Server racks bought with money (systems/serverRacks.ts): each adds compute like part of a processor. */
   racks: number;
+  /** Belt surveys picked on this line (systems/beltSurvey.ts). */
+  svDone: number;
 }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
@@ -183,6 +185,7 @@ export const createState = (): GameState => ({
   patB: false,
   polish: 0,
   racks: 0,
+  svDone: 0,
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);

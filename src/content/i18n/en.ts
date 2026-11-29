@@ -11,6 +11,7 @@ import { researchTexts } from './en/research';
 import { sideTexts } from './en/side';
 import { statsTexts } from './en/stats';
 import { summaryTexts } from './en/summary';
+import { surveyTexts } from './en/survey';
 import { workshopTexts } from './en/workshop';
 import { clients, causes } from './en/lists';
 import { logTexts } from './en/log';
@@ -29,6 +30,7 @@ export const en: Dict = {
   ...sideTexts,
   ...statsTexts,
   ...summaryTexts,
+  ...surveyTexts,
   ...workshopTexts,
   L: logTexts,
   clients,

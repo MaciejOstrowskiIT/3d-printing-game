@@ -15,6 +15,7 @@ import { OrdersSlot } from './workshop/orders';
 import { ProductionLine } from './workshop/productionLine';
 import { Sales } from './workshop/sales';
 import { Space } from './workshop/space';
+import { BeltSurvey } from './workshop/beltSurvey';
 
 /** Research, equipment, power and automation: always visible, no collapsible wrapper. */
 function WorkshopSupport({ research, farm }: { research: boolean; farm: boolean }) {
@@ -42,6 +43,7 @@ export function Workshop() {
       <div class="grid">
         {research && <ResearchPreview />}
         <Space />
+        <BeltSurvey />
         <PrestigeCard />
         <Automation />
       </div>

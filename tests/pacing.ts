@@ -3,7 +3,7 @@
  *  Findings only, it never changes balance. Kept free of Node imports so `tsc` can check it with the rest of tests/. */
 import { BAL, setPace } from '../src/content/balance';
 import { GOALS } from '../src/content/goals';
-import type { GameState } from '../src/core/state';
+import { has, type GameState } from '../src/core/state';
 import { playthrough, type BotOptions } from './bot';
 
 export const SEEDS = [1, 7, 42, 13, 99];
@@ -17,15 +17,16 @@ export const LIFTOFF = GOALS.findIndex(g => g.t[1] === 'Leave Earth');
  *  its own (purchasing manager, Self-replication) counts too. Spools are upkeep, not progress, so they are left out. */
 export const purchaseCounters = (s: GameState): number[] => [
   s.auto, s.farm, s.panels, s.mkt, s.clk, s.mdls.length, s.done.length, s.techs.length,
-  Object.values(s.printers).reduce((a, n) => a + n, 0), s.drones, s.fabs, s.qOn ? 1 + s.qLvl : 0, s.racks,
+  Object.values(s.printers).reduce((a, n) => a + n, 0), s.drones, s.fabs, s.qOn ? 1 + s.qLvl : 0, s.racks, s.svDone,
 ];
 
 export interface Gap { from: number; to: number; len: number; goal: number }
 
-/** Gaps between consecutive purchases (minutes), from the start of the game up to `until`; `goalAt` gives the goal the
- *  player was working on at a minute. The stretch from the last purchase to `until` counts as a gap too. */
-export function purchaseGaps(purchases: number[], until: number, goalAt: (min: number) => number): Gap[] {
-  const marks = [0, ...purchases.filter(m => m < until), until];
+/** Gaps between consecutive purchases (minutes), from `from` (default: the start of the game) up to `until`; `goalAt`
+ *  gives the goal the player was working on at a minute. The stretches from `from` to the first purchase and from the
+ *  last purchase to `until` count as gaps too. */
+export function purchaseGaps(purchases: number[], until: number, goalAt: (min: number) => number, from = 0): Gap[] {
+  const marks = [from, ...purchases.filter(m => m > from && m < until), until];
   const out: Gap[] = [];
   for (let i = 1; i < marks.length; i++) {
     const from = marks[i - 1], to = marks[i];
@@ -60,22 +61,60 @@ export function incomeWindows(samples: [number, number][], windowMin = INCOME_WI
   return out;
 }
 
-export interface SeedRun { seed: number; ended: boolean; minutes: number; goalMinutes: number[]; purchases: number[]; income: number[] }
+/** Choices the player makes in the space phase, as one counter each. Drones and factories count only until
+ *  Self-replication ('autobud') builds them on its own; after that a new drone is the automation's doing. */
+export const spaceDecisionCounters = (s: GameState): number[] => {
+  const auto = has(s, 'autobud');
+  return [s.done.length, s.qOn ? 1 + s.qLvl : 0, auto ? 0 : s.drones, auto ? 0 : s.fabs, s.svDone];
+};
+
+export interface SeedRun {
+  seed: number; ended: boolean; minutes: number; goalMinutes: number[]; purchases: number[]; income: number[];
+  /** Minutes of the player's own choices after liftoff: spaceDecisionCounters going up, or the drone burst watched. */
+  decisions: number[];
+}
 
 /** One bot game at the shipped pace, with the same step and time limit as tests/balance.sim.test.ts.
- *  `opts.ads`: the bot watches every rewarded ad the global limit allows. */
+ *  `opts.ads`: the bot watches every rewarded ad the global limit allows. Watching the space placement (drone burst)
+ *  counts as a purchase: its cooldown jumping up marks the moment. */
 export function runSeed(seed: number, opts?: BotOptions): SeedRun {
   const P = BAL.pace;
   const purchases: number[] = [];
+  const decisions: number[] = [];
   const earned: [number, number][] = [];
   let prev: number[] | undefined;
+  let prevChoice: number[] | undefined;
+  let burstCd = 0;
   const r = playthrough(seed, 6 * P, Math.max(0.25, Math.min(1, P / 10)), undefined, (s, t) => {
     const now = purchaseCounters(s);
-    if (prev && now.some((n, i) => n > prev![i])) purchases.push(t / 60);
-    prev = now;
+    const choice = spaceDecisionCounters(s);
+    const burst = (s.adCd.droneBurst ?? 0) > burstCd;
+    if ((prev && now.some((n, i) => n > prev![i])) || burst) purchases.push(t / 60);
+    if (s.ph === 2 && ((prevChoice && choice.some((n, i) => n > prevChoice![i])) || burst)) decisions.push(t / 60);
+    prev = now; prevChoice = choice; burstCd = s.adCd.droneBurst ?? 0;
     earned.push([t / 60, s.runEarned]);
   }, undefined, opts);
-  return { seed, ended: r.ended, minutes: r.minutes, goalMinutes: r.goalMinutes, purchases, income: incomeWindows(earned) };
+  return { seed, ended: r.ended, minutes: r.minutes, goalMinutes: r.goalMinutes, purchases, decisions, income: incomeWindows(earned) };
+}
+
+/** Per space goal (after liftoff): goal length, purchases, dead-zone share and longest gap, for all purchases and for
+ *  the player's own choices. Gaps are cut at goal boundaries here, so each goal's share is its own dead time. */
+export interface SpaceGoalStats { goal: number; length: number; purchases: number; deadShare: number; longest: number; choices: number; choiceDeadShare: number; choiceLongest: number }
+
+export function spaceGoalStats(r: SeedRun, threshold = DEAD_ZONE_MIN): SpaceGoalStats[] {
+  const out: SpaceGoalStats[] = [];
+  for (let k = LIFTOFF + 1; k < GOALS.length; k++) {
+    const from = r.goalMinutes[k - 1], to = r.goalMinutes[k] ?? r.minutes;
+    if (from === undefined || !(to > from)) continue;
+    const stat = (marks: number[]) => {
+      const gaps = purchaseGaps(marks, to, () => k, from);
+      const dead = deadZones(gaps, threshold).reduce((a, g) => a + g.len, 0);
+      return { n: marks.filter(m => m > from && m <= to).length, share: dead / (to - from), longest: Math.max(0, ...gaps.map(g => g.len)) };
+    };
+    const all = stat(r.purchases), own = stat(r.decisions);
+    out.push({ goal: k, length: to - from, purchases: all.n, deadShare: all.share, longest: all.longest, choices: own.n, choiceDeadShare: own.share, choiceLongest: own.longest });
+  }
+  return out;
 }
 
 const median = (a: number[]) => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
@@ -97,7 +136,7 @@ export function buildReport(seeds = SEEDS): string {
     `(${runs.filter(r => r.ended).length}/${runs.length} finished the game). All times are minutes of game time.`,
     'The bot plays faster than a human (roughly 2x), so a human feels every gap about twice as long.',
     `A **purchase** is anything bought: a printer, farm, panel, campaign, click tool, design, research node, technician, drone, factory, quantum upgrade or server rack (spools are upkeep and do not count).`,
-    `A **dead zone** is a gap between purchases longer than ${DEAD_ZONE_MIN} min before liftoff (goal ${LIFTOFF + 1}, "${GOALS[LIFTOFF].t[1]}").`, '');
+    `A **dead zone** is a gap between purchases longer than ${DEAD_ZONE_MIN} min before liftoff (goal ${LIFTOFF + 1}, "${GOALS[LIFTOFF].t[1]}"); the space phase has its own section below.`, '');
 
   out.push('## Summary', '',
     '| Seed | Finished | Game length | Liftoff | Purchases before liftoff | Median gap | Longest gap | Dead zones |', '|---|---|---|---|---|---|---|---|',
@@ -133,6 +172,27 @@ export function buildReport(seeds = SEEDS): string {
   }
 
   const ads = seeds.map(seed => runSeed(seed, { ads: true }));
+  const spaceTable = (rs: SeedRun[]) => {
+    const per = rs.map(r => spaceGoalStats(r));
+    const pct = (v: number) => (Number.isFinite(v) ? `${Math.round(100 * v)}%` : 'n/a');
+    return ['| Goal | Length | Purchases | Dead-zone share | Longest gap | Own choices | Dead-zone share (choices) | Longest gap (choices) |',
+      '|---|---|---|---|---|---|---|---|',
+      ...Array.from({ length: GOALS.length - LIFTOFF - 1 }, (_, i) => {
+        const k = LIFTOFF + 1 + i;
+        const st = per.map(p => p.find(x => x.goal === k)).filter((x): x is SpaceGoalStats => !!x);
+        const m = (f: (x: SpaceGoalStats) => number) => median(st.map(f));
+        return `| ${goalName(k)} | ${fmt(m(x => x.length))} | ${m(x => x.purchases)} | ${pct(m(x => x.deadShare))} | ${fmt(m(x => x.longest))} | ` +
+          `${m(x => x.choices)} | ${pct(m(x => x.choiceDeadShare))} | ${fmt(m(x => x.choiceLongest))} |`;
+      })];
+  };
+  out.push('## Space phase (after liftoff)', '',
+    'Medians over the seeds, per goal after liftoff. Here a **purchase** is a drone, a factory, a research node (Space, ' +
+    'quantum or any other), a quantum upgrade or the space rewarded placement (drone burst, ad bot only). Self-replication ' +
+    'builds drones and factories by itself, so **own choices** leave those automatic builds out: they are nodes, quantum ' +
+    'upgrades, the drone burst, and drones and factories bought before Self-replication. ' +
+    `Gaps are cut at goal boundaries; the dead-zone share is the part of the goal spent in gaps over ${DEAD_ZONE_MIN} min.`, '',
+    ...spaceTable(runs), '', 'Bot that watches every rewarded ad:', '', ...spaceTable(ads), '');
+
   out.push('## Bot that watches every rewarded ad', '',
     'The same bot, also watching every rewarded ad as soon as the global limit and the placement allow it ' +
     '(`BotOptions.ads`). `tests/balance.sim.test.ts` keeps it at most 25% faster than the plain bot.', '',

@@ -21,6 +21,7 @@ import { stockPrice } from '../src/systems/inventory';
 import { placementReady, PLACEMENTS } from '../src/systems/rewarded';
 import { rackCost, racksUnlocked } from '../src/systems/serverRacks';
 import { assignPlannedPoints } from '../src/systems/pointPlan';
+import { surveysWaiting } from '../src/systems/beltSurvey';
 
 export { bestModel } from '../src/systems/models';
 
@@ -67,6 +68,8 @@ export function botDecision(game: Pick<Game, 's' | 'act'>, t: number, opts: BotO
     const free = s.inv - reserveWyd(s);
     if (mining(s) <= fabCap(s) * 1.2) { if (free >= droneCost(s)) game.act('drone'); }
     else if (free >= fabCost(s)) game.act('fab');
+    // Belt surveys: the lasting boost while enough belt is left for it to pay, the quick haul near the end.
+    if (surveysWaiting(s) > 0) game.act(BAL.surveyHaul > (s.mat / s.mat0) * (1 - 1 / BAL.surveyBoost) ? 'survey:haul' : 'survey:boost');
   }
   // Same plan as the in-game point advisor (autopkt).
   assignPlannedPoints(s, freePts(s));

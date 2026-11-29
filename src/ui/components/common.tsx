@@ -68,7 +68,7 @@ export const Meter = ({ pct, tone, style }: { pct: number; tone?: 'or' | 'bad'; 
   <div class={'meter' + (tone ? ' ' + tone : '')} style={style}><i style={{ transform: `scaleX(${Math.max(0, Math.min(100, pct || 0)) / 100})` }} /></div>
 );
 
-export const CardHead = ({ title, aside }: { title: string; aside?: string }) => (
+export const CardHead = ({ title, aside }: { title: string; aside?: ComponentChildren }) => (
   <div class="ch"><h2>{title}</h2>{aside !== undefined && <span>{aside}</span>}</div>
 );
 

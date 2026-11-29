@@ -61,8 +61,13 @@ test('continues the live line when a new period starts empty', async ({ page }) 
 
   await page.clock.install();
   await page.goto('/#debug');
-  await page.waitForFunction(() => Boolean(window.__drk));
-  await page.evaluate(save => window.__drk!.load(save), state);
+  await page.waitForFunction(() => Boolean(window.__drk?.advanceBot));
+  await page.evaluate(save => {
+    const debug = window.__drk!;
+    // Freeze the game loop while allowing the chart's animation clock to run independently.
+    debug.advanceBot!(0);
+    debug.load(save);
+  }, state);
   await openFundsPanel(page);
 
   const chart = page.getByRole('group', { name: 'Income and spending in 30-second intervals' });
@@ -83,7 +88,7 @@ test('continues the live line when a new period starts empty', async ({ page }) 
   const atRollover = await lineEndHeights();
   for (const [i, y] of atRollover.entries()) expect(Math.abs(y - before[i])).toBeLessThan(8);
 
-  await page.evaluate(() => window.__drk!.step(14));
+  await page.evaluate(seconds => window.__drk!.step(seconds), PERIOD_SECONDS / 2);
   const halfway = await lineEndHeights();
   for (const [i, y] of halfway.entries()) {
     expect(y).toBeGreaterThan(atRollover[i]);
