@@ -11,6 +11,7 @@ import { platform } from './platform';
 import { setTrackContext, track } from './analytics';
 import { serverTime, WorkshopClock } from './workshopClock';
 import { ACH_TOAST_MS, addAchievementToast, expireAchievementToasts, type AchToast } from './achievementToasts';
+import { displayNow, displayTick } from './uiClock';
 
 function loadSaved() {
   try { const raw = platform.loadGame(); return raw ? migrate(JSON.parse(raw)) : undefined; } catch { return undefined; }
@@ -33,7 +34,8 @@ export function loadSavedGame() {
 
 /** State version counter, bumped after every tick and action. Components read state through useS, which depends on it. */
 export const ver = signal(0);
-const bump = () => { ver.value++; };
+/** Actions and loads show at once; plain ticks reach display numbers through the display clock (uiClock.ts). */
+const bump = (tick = false) => { ver.value++; if (tick) displayTick(); else displayNow(); };
 
 /** State selector: the component re-renders only when the returned value changes. A fresh object or array counts as
  *  unchanged when it holds the same values (see sameValue), so selectors may return `{ a, b }` without re-rendering
@@ -330,7 +332,7 @@ export function startLoop() {
       sinceDay += dt;
       if (sinceDay >= 30) { sinceDay = 0; reportDay(); }
     }
-    bump();
+    bump(!resuming && dt <= 2);
     if (resuming || performance.now() - lastSave >= 5000) {
       save();
       lastSave = performance.now();

@@ -7,6 +7,7 @@ import { piecesInStock } from '../../../systems/inventory';
 import { MODEL, MODELS, type PrintModel } from '../../../content/models';
 import { designCost, designVisible } from '../../../systems/models';
 import { act, game, useS } from '../../store';
+import { useShown } from '../../uiClock';
 import { fmt, li, money, nf, t } from '../../i18n';
 import { BuyButton, CardHead, Meter } from '../common';
 import { salesPick } from './salesPick';
@@ -66,6 +67,8 @@ export function ProductionLine() {
     pool: Object.fromEntries(EXTRA_PRINTER_TYPES.map(type => [type.id, s.printers[type.id] ?? 0])),
     curing: Object.fromEntries(s.mdls.map(id => [id, Math.round(curingPieces(s, id))])),
   }));
+  // Stock, rates and curing counts change every tick: they follow the display clock, the buttons do not.
+  const d = useShown(v);
   const picked = salesPick.value;
   const owned = v.owned.split(',');
   // Main model first, then the other owned ones, then designs to buy.
@@ -92,7 +95,7 @@ export function ProductionLine() {
               <button class="mt-head" disabled={!have || !v.sales} aria-pressed={have && v.sales ? m.id === shown : undefined}
                 onClick={() => { salesPick.value = m.id; }} title={m.desc[li()]}>
                 <Shape m={m} size={34} />
-                <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', nf(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(v.stock[m.id])) : ''}</small></span>
+                <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', nf(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(d.stock[m.id] ?? v.stock[m.id])) : ''}</small></span>
               </button>
               <div class="mbars">
                 <Bar label={t('barPay')} v={modelValue(m) / max.pay} kind="pay" />
@@ -102,7 +105,7 @@ export function ProductionLine() {
               {!have
                 ? <BuyButton action={`stl:${m.id}`} cost={designCost(game.s, m)} have={v.zl} label={t('mdlBuyDesign', money(designCost(game.s, m)))} />
                 : !fdm
-                  ? <TypeFoot m={m} type={type} n={n} pool={v.pool[type.id]} idle={v.idle[type.id]} curing={v.curing[m.id]} rate={v.rate[m.id]} />
+                  ? <TypeFoot m={m} type={type} n={n} pool={v.pool[type.id]} idle={v.idle[type.id]} curing={d.curing[m.id] ?? v.curing[m.id]} rate={d.rate[m.id] ?? v.rate[m.id]} />
                 : v.split
                   ? <div class="mt-foot">
                       {main
@@ -113,7 +116,7 @@ export function ProductionLine() {
                             <button aria-label={t('lineMore', m.name[li()])} disabled={!v.free} onClick={() => act(`fleet:${m.id}:${n + 1}`)}>+</button>
                           </div>}
                       {!main && <button class="mt-mk" onClick={() => act(`mdl:${m.id}`)}>{t('lineMakeMain')}</button>}
-                      <small class="mt-rate">{main || n > 0 ? t('fleetRate', nf(60 * v.rate[m.id] / m.seconds, 1)) : '\u00a0'}</small>
+                      <small class="mt-rate">{main || n > 0 ? t('fleetRate', nf(60 * (d.rate[m.id] ?? v.rate[m.id]) / m.seconds, 1)) : '\u00a0'}</small>
                     </div>
                   : <button class={main ? 'on' : ''} disabled={main} onClick={e => { if (act(`mdl:${m.id}`) && e.detail > 0) e.currentTarget.blur(); }}>{main ? t('mdlOn') : t('mdlUse')}</button>}
               {have && (v.split || main || (!fdm && v.pool[type.id] > 0)) && <Meter pct={100 * (v.progress[m.id] ?? 0) / m.seconds} style={!main && n === 0 ? { opacity: '.35' } : undefined} />}
