@@ -5,8 +5,8 @@ import { expectHealthy, test } from './helpers';
 test('starts a fresh workshop, prints and switches game tabs', async ({ page, isMobile }) => {
   const nav = page.locator(isMobile ? '.dock' : '.hud');
   const print = isMobile
-    ? nav.getByRole('button', { name: 'Faster', exact: true })
-    : page.getByRole('button', { name: /^Speed up printing/ });
+    ? nav.getByRole('button', { name: 'Print by hand', exact: true })
+    : page.getByRole('button', { name: /^Print by hand/ });
   const printed = page.locator('.count .num');
   const press = (control: Locator) => isMobile ? control.tap() : control.click();
   const production = page.getByRole('heading', { name: 'Investments', exact: true });

@@ -6,7 +6,7 @@ import { clickPower, demand, gpu, modelDemand } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
 import { migrate } from '../src/core/save';
 import { createState, type GameState } from '../src/core/state';
-import { buyDesign, printManual, selectModel, validModelState } from '../src/systems/models';
+import { buyDesign, canPrintManual, printManual, selectModel, validModelState } from '../src/systems/models';
 
 const ctx = () => { const events: GameEvent[] = []; const c: Ctx = { rng: () => 0.5, offline: false, emit: e => events.push(e) }; return { c, events }; };
 const rich = (): GameState => ({ ...createState(), total: 1e7, zl: 1e7, fil: 1e6, goal: 5 });
@@ -86,6 +86,18 @@ describe('models', () => {
     expect(clickPower(g.s)).toBeCloseTo(1.5);
     g.act('print'); g.act('print');
     expect(g.s.total).toBe(3);
+  });
+
+  it('the Print button is enabled exactly when a press prints: before liftoff, with filament', () => {
+    const { c } = ctx();
+    const s = rich();
+    expect(canPrintManual(s)).toBe(true);
+    s.fil = 0;
+    expect(canPrintManual(s)).toBe(false);
+    expect(printManual(s, c)).toBe(false);
+    s.fil = 1e6; s.ph = 2;
+    expect(canPrintManual(s)).toBe(false);
+    expect(printManual(s, c)).toBe(false);
   });
 
   it('actions go through the game', () => {

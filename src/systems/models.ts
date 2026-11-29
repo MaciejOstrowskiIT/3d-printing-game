@@ -4,9 +4,10 @@ import { BAL } from '../content/balance';
 import { MODEL, MODELS, type PrintModel } from '../content/models';
 import { isFdm } from '../content/printerTypes';
 import { log, sfx, type Ctx } from '../core/ctx';
-import { clickCost, clickPower, demand, model, rate1, unitCost } from '../core/formulas';
+import { clickCost, clickPower, demand, feedstock, model, rate1, unitCost } from '../core/formulas';
 import type { GameState } from '../core/state';
 import { modelStock } from './inventory';
+import { materialStock } from './materials';
 import { printWork } from './production';
 import { mod } from '../core/mods';
 
@@ -55,9 +56,15 @@ export function buyClickTool(s: GameState): boolean {
   return true;
 }
 
+/** Whether a press of the Print button (or Space) does anything: only before liftoff and while the main model's
+ *  material is in stock (printWork does no work without it). The UI shows the button disabled otherwise. */
+export function canPrintManual(s: GameState): boolean {
+  return s.ph === 1 && materialStock(s, feedstock(s).id) > 0;
+}
+
 /** Manual work shares the same completion and stock rules as the fleet. */
 export function printManual(s: GameState, ctx: Ctx): boolean {
-  if (s.ph !== 1) return false;
+  if (!canPrintManual(s)) return false;
   const work = printWork(s, ctx, clickPower(s));
   if (!work) return false;
   s.manualWork += work;
