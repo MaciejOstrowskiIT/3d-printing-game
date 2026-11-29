@@ -38,10 +38,12 @@ export interface RewardedPlacement {
   shown?(s: GameState): boolean;
   /** A refused or failed ad logs nothing (e.g. inside a dialog). Default: logs "no ad was available". */
   quietFail?: boolean;
-  /** `false`: the global limit does not hold this placement back (the ad still counts against it). Only for a reward
-   *  that cannot be chained and is offered where game time stands still, like the once-per-line patent bonus on the
-   *  end screen; otherwise an ad watched just before would keep it locked there. */
-  limit?: false;
+  /** How the global limit holds this placement back (the ad always counts against it). Default: fully.
+   *  `false`: not at all. Only for a reward that cannot be chained and is offered where game time stands still, like
+   *  the once-per-line patent bonus on the end screen; otherwise an ad watched just before would keep it locked there.
+   *  `'cap'`: only the hourly cap, not the BAL.adMinGap gap. For a reward offered at a moment the player cannot wait
+   *  for, like the away report on return, which an ad watched just before leaving would otherwise grey out. */
+  limit?: false | 'cap';
   /** Grants the reward. Returns false when nothing happened (then no cooldown starts and the ad does not count). */
   grant(s: GameState, ctx: Ctx): boolean;
 }
@@ -53,17 +55,19 @@ export const PLACEMENTS: readonly RewardedPlacement[] = Object.values(modules).m
   .sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.id.localeCompare(b.id));
 export const PLACEMENT: Readonly<Record<string, RewardedPlacement>> = Object.fromEntries(PLACEMENTS.map(p => [p.id, p]));
 
-/** Seconds until the global limit allows another rewarded ad (0: allowed now). */
-export function adGateLeft(s: GameState): number {
+/** Seconds until the global limit allows another rewarded ad (0: allowed now). `gap: false` checks only the hourly
+ *  cap, not the BAL.adMinGap gap since the last ad. */
+export function adGateLeft(s: GameState, gap = true): number {
   const w = s.adWin;
   if (!w.length) return 0;
-  const gap = Math.max(0, w[w.length - 1] - (BAL.adWindow - BAL.adMinGap));
+  const wait = gap ? Math.max(0, w[w.length - 1] - (BAL.adWindow - BAL.adMinGap)) : 0;
   const full = w.length >= BAL.adPerWindow ? w[w.length - BAL.adPerWindow] : 0;
-  return Math.max(gap, full);
+  return Math.max(wait, full);
 }
 
 /** Seconds until the global limit allows this placement (0 for placements with `limit: false`). */
-export const placementGateLeft = (s: GameState, p: RewardedPlacement) => (p.limit === false ? 0 : adGateLeft(s));
+export const placementGateLeft = (s: GameState, p: RewardedPlacement) =>
+  (p.limit === false ? 0 : adGateLeft(s, p.limit !== 'cap'));
 
 /** Seconds until the placement's own cooldown ends. */
 export const cooldownLeft = (s: GameState, p: RewardedPlacement) =>
@@ -82,7 +86,7 @@ export function grantRewarded(s: GameState, ctx: Ctx, id: string): boolean {
   if (!p || !placementReady(s, p) || !p.grant(s, ctx)) return false;
   if (p.cooldown) s.adCd[p.cooldown.key] = p.cooldown.seconds();
   s.adWin.push(BAL.adWindow);
-  if (s.adWin.length > BAL.adPerWindow) s.adWin.shift(); // only after a `limit: false` placement
+  if (s.adWin.length > BAL.adPerWindow) s.adWin.shift(); // only after a placement that skips the cap (`limit: false`)
   return true;
 }
 
