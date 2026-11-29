@@ -13,6 +13,7 @@ export function End() {
     <div class="end" role="dialog" aria-modal="true" aria-labelledby="end-title">
       <div class="end-box">
         <h2 id="end-title">{t('endTitle')}</h2>
+        {r.workshopName && <p class="end-workshop-name"><bdi>{r.workshopName}</bdi></p>}
         <p>{t('endTxt', fmt(r.prints))}</p>
         <section class="run-block">
           <h3>{t('sumTitle')} · {t(r.realistic ? 'sumLineR' : 'sumLine', r.line)}</h3>
