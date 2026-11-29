@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type Theme } from '../i18n';
 import { dialog, resetGame } from '../store';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
+import { PlaytimeSetting } from './hud/playtime';
 
 const NOTATIONS: [Notation, 'setNotationShort' | 'setNotationScientific' | 'setNotationFull'][] =
   [['short', 'setNotationShort'], ['scientific', 'setNotationScientific'], ['full', 'setNotationFull']];
@@ -89,6 +90,7 @@ export function SettingsDialog() {
         </div>
 
         {open && <WorkshopNameSetting />}
+        {open && <PlaytimeSetting />}
 
         <div class="set-row set-actions">
           <button onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>

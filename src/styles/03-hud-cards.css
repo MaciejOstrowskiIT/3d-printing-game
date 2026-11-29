@@ -107,6 +107,30 @@ h2{font-size:21px;margin:0;line-height:1.1}
   .hud>.hud-pop.hud-pop{position:fixed;top:auto;left:8px;right:8px;bottom:calc(140px + env(safe-area-inset-bottom));width:auto;max-height:min(70vh,calc(100vh - 156px - env(safe-area-inset-bottom)));max-height:min(70dvh,calc(100dvh - 156px - env(safe-area-inset-bottom)));overscroll-behavior:contain}
 }
 .pop-list{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+/* Tile head (#224): an icon, the label and a chevron for a tile that opens a panel (down) or goes to a view (right).
+   On a wide screen both tile groups flow in the one chip row; the phone layout is in 12-workshop-line.css. */
+.chips-main,.chips-more{display:contents}
+.chip-head{display:flex;align-items:center;gap:4px;min-width:0}
+.chip-icon{flex:none;color:var(--mute)}
+/* The wide bar is one row already short of room: the chevron alone marks a tile that opens something there. */
+@media(min-width:821px){.chip-icon{display:none}}
+.chip-chev{flex:none;width:12px;height:12px;margin-left:auto;padding-left:2px;color:var(--mute);opacity:.8}
+.chip.has-pop:hover .chip-chev,.chip.has-pop[aria-expanded=true] .chip-chev,.chip.has-act:hover .chip-chev{color:var(--acc);opacity:1}
+.chip.has-pop[aria-expanded=true] .chip-chev{transform:rotate(180deg)}
+.chip.warn .chip-icon{color:var(--bad)}
+button.chip.has-act{font:inherit;line-height:1.2;color:inherit;text-align:left;min-height:0;cursor:pointer;align-items:stretch}
+button.chip.has-act:active:not(:disabled){transform:none}
+/* Filament panel: what is in the printer, purchases, auto-buy, materials to switch to. */
+.pop-fil-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 10px}
+.pop-fil-now b,.pop-fil-now span{font:700 20px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.pop-fil-now small{flex-basis:100%;color:var(--mute);font-size:13.5px}
+.pop-buy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pop-buy .buy{min-width:0;padding:6px 4px;font-size:15px;white-space:normal;line-height:1.15}
+.pop-buy .buy small{display:block;font:500 12px Barlow,sans-serif}
+.pop-autobuy{margin-top:10px}
+.pop-sub{font-size:15px;margin:12px 0 6px;color:var(--mute)}
+/* A shortcut out of a panel (stock → Sales). */
+.pop-go{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:10px}
 .pop-list li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 10px;background:var(--sub);border-radius:9px}
 .pop-list li.zero{color:var(--mute)}
 .pop-materials li{display:block;padding:0;background:none}

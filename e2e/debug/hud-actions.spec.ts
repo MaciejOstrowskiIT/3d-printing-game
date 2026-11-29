@@ -1,0 +1,106 @@
+import { expect, type Page } from '@playwright/test';
+import { loadStage, type Stage } from '../fixtures';
+import { expectHealthy, test } from '../helpers';
+
+// The HUD tiles are how the player acts (#224): Funds opens the chart, Filament buys and switches filament, Stock goes to
+// Sales and Compute to Research.
+
+const tile = (page: Page, label: string) => page.locator('.chips .chip', { has: page.locator('small', { hasText: new RegExp(`^${label}$`) }) });
+const state = (page: Page) => page.evaluate(() => window.__drk!.state());
+
+async function start(page: Page, stage: Stage = 'workshop') {
+  await page.goto('/#debug');
+  await loadStage(page, stage);
+}
+
+test.describe('phone', () => {
+  test.skip(({ isMobile }) => !isMobile, 'Taps are checked on the phone');
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  for (const stage of ['workshop', 'space'] as const) {
+    test(`the ${stage} HUD is one row of main tiles and a slim line, at most 110 px tall`, async ({ page }) => {
+      await start(page, stage);
+      const hud = page.locator('.hud');
+      expect(await hud.evaluate(e => e.getBoundingClientRect().height)).toBeLessThanOrEqual(110);
+      const tops = await page.locator('.chips-main > .chip').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+      expect(tops.length).toBe(3);
+      expect(new Set(tops).size).toBe(1);
+      await expect(tile(page, 'Total playtime')).toBeHidden();
+    });
+  }
+
+  test('a tap on Filament opens a panel that buys filament and turns auto-buy off and on', async ({ page }) => {
+    await start(page);
+    await tile(page, 'Filament').tap();
+    const panel = page.locator('.hud-pop.pop-fil');
+    await expect(panel.getByRole('heading', { name: 'Filament in the printer' })).toBeVisible();
+    const before = await state(page);
+    const buy = panel.locator('.pop-buy .buy').first();
+    await expect(buy).toBeEnabled();
+    await buy.tap();
+    const after = await state(page);
+    expect(after.zl).toBeLessThan(before.zl);
+    expect(after.fil).toBeGreaterThan(before.fil);
+
+    const auto = panel.getByRole('checkbox');
+    if (await auto.count()) {
+      const on = await auto.isChecked();
+      await auto.tap();
+      await expect(auto).toBeChecked({ checked: !on });
+      expect((await state(page)).amOn.autobuy).toBe(!on);
+    }
+    await expectHealthy(page);
+  });
+
+  test('the filament panel switches the material in the printer', async ({ page }) => {
+    await start(page);
+    await page.evaluate(() => window.__drk!.load({ ...window.__drk!.state(), materialStock: { ...window.__drk!.state().materialStock, petg: 5000 } }));
+    await tile(page, 'Filament').tap();
+    const petg = page.locator('.hud-pop.pop-fil .pop-materials button', { hasText: 'PETG' });
+    await petg.tap();
+    await expect.poll(async () => (await state(page)).materialId).toBe('petg');
+    await expect(petg).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a tap on Compute goes to the Research tab', async ({ page }) => {
+    await start(page);
+    await tile(page, 'Compute').tap();
+    await expect.poll(async () => (await state(page)).tab).toBe('r');
+    await expect(page.locator('.dock .tab', { hasText: 'Research' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('the stock panel goes to the Sales view', async ({ page }) => {
+    await start(page);
+    await tile(page, 'In stock').tap();
+    await page.locator('.hud-pop.pop-stock').getByRole('button', { name: 'Go to Sales' }).tap();
+    await expect(page.locator('.hud-pop')).toHaveCount(0);
+    await expect(page.locator('.workshop-layout')).toHaveAttribute('data-view', 's');
+    await expect(page.locator('.workshop-sales')).toBeVisible();
+    await expect(page.locator('.dock .tab', { hasText: 'Sales' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('total playtime is in Settings', async ({ page }) => {
+    await start(page);
+    await page.locator('.mset button').first().tap();
+    await expect(page.locator('.settings-dialog .set-playtime')).toContainText('Total playtime');
+  });
+});
+
+test.describe('desktop', () => {
+  test.skip(({ isMobile }) => isMobile, 'Hover is checked on desktop');
+
+  test('the filament hover panel buys filament and Compute opens Research', async ({ page }) => {
+    await start(page);
+    await tile(page, 'Filament').hover();
+    const panel = page.locator('.hud-pop.pop-fil');
+    const before = await state(page);
+    await panel.locator('.pop-buy .buy').first().click();
+    expect((await state(page)).fil).toBeGreaterThan(before.fil);
+    await expect(tile(page, 'Total playtime')).toBeVisible();
+
+    await page.mouse.move(5, 700);
+    await expect(panel).toHaveCount(0);
+    await tile(page, 'Compute').click();
+    await expect(page.locator('.hud [role="tab"].tabR')).toHaveAttribute('aria-selected', 'true');
+  });
+});
