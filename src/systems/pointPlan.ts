@@ -4,7 +4,9 @@ import { has, type GameState } from '../core/state';
 import { nodeStatus } from './research';
 
 /** Research node each goal waits for (index into GOALS → node id). */
-const GOAL_NODES: Record<number, string> = { 7: 'autobuy', 9: 'autocena', 10: 'farma', 12: 'zarzad', 13: 'replik' };
+const GOAL_NODES: Record<number, string> = {
+  7: 'autobuy', 9: 'autocena', 10: 'farma', 11: 'farma', 12: 'farma', 13: 'farma', 15: 'zarzad', 16: 'replik',
+};
 
 /** The current goal's node and every prerequisite not researched yet: what a player reading the goal works toward. */
 export function goalPath(s: GameState): Set<string> {

@@ -19,6 +19,9 @@ const fixtures = Object.entries(import.meta.glob<SaveFixture>('./fixtures/saves/
 
 setupAppRenderTests();
 
+/** Fixtures whose goal index moves on load: v8 split old goal index 10 into four goals (tests/goalSplit.test.ts). */
+const MIGRATED_GOAL: Record<string, number> = { 'mid-space': 19, 'v7-mid-farm': 12, 'v7-after-farm': 15 };
+
 function firstNonFinite(value: unknown, path = 'state'): string | undefined {
   if (typeof value === 'number' && !Number.isFinite(value)) return path;
   if (value && typeof value === 'object') {
@@ -48,7 +51,7 @@ describe('save compatibility', () => {
     expect(validSave(state, defaults)).toBe(true);
     expect(state.v).toBe(SAVE_VERSION);
     expect(state).toMatchObject({
-      ph: raw.ph, goal: raw.goal, total: raw.total, inv: raw.inv, sold: raw.sold, done: raw.done,
+      ph: raw.ph, goal: MIGRATED_GOAL[name] ?? raw.goal, total: raw.total, inv: raw.inv, sold: raw.sold, done: raw.done,
       auto: raw.auto, zl: raw.zl, fil: raw.fil,
     });
     if (name === 'v5') {

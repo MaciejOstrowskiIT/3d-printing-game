@@ -1,0 +1,1275 @@
+{
+  "v": 7,
+  "ph": 1,
+  "total": 413488,
+  "sold": 38210,
+  "inv": 5790,
+  "zl": 331629.8057243255,
+  "price": 5.936,
+  "fil": 10527.362556875916,
+  "g": 15,
+  "spool": 63.407126160115844,
+  "spoolG": 5000,
+  "spoolT": 10.24301655788115,
+  "spoolD": -0.02239938076384307,
+  "auto": 33,
+  "farm": 9,
+  "farmOn": true,
+  "spd": 1.875,
+  "dem": 6.240000000000001,
+  "mkt": 15,
+  "rep": 28,
+  "proc": 17,
+  "mem": 13,
+  "ops": 9167.1875,
+  "done": [
+    "profil",
+    "dysza",
+    "chlodzenie",
+    "kurier",
+    "skaner",
+    "autobuy",
+    "kamera",
+    "fw",
+    "magazyn",
+    "agencja",
+    "serwer",
+    "tiktok",
+    "parametr",
+    "recykling",
+    "mieszanki",
+    "hurt",
+    "leasing",
+    "crm",
+    "sklep",
+    "podpory",
+    "serwis",
+    "czesci",
+    "autocena",
+    "paczkomaty",
+    "automkt",
+    "autooffer",
+    "autodaily",
+    "licencje",
+    "shaping",
+    "hotend",
+    "kontrakt",
+    "pudelka",
+    "offline",
+    "farma",
+    "taryfa",
+    "negocjator",
+    "prefab",
+    "baterie",
+    "autodruk",
+    "automodel"
+  ],
+  "log": [
+    {
+      "k": "rep1",
+      "a": []
+    },
+    {
+      "k": "farm",
+      "a": [
+        9
+      ]
+    },
+    {
+      "k": "oOk",
+      "a": [
+        "$452883.5775"
+      ]
+    },
+    {
+      "k": "mev",
+      "a": [
+        "^holiday"
+      ]
+    },
+    {
+      "k": "node",
+      "a": [
+        "@automodel"
+      ]
+    }
+  ],
+  "acc": 0,
+  "sacc": 0.35334682329512157,
+  "mat": 50000000,
+  "mat0": 50000000,
+  "drones": 0,
+  "fabs": 0,
+  "ft": 0,
+  "dMul": 1,
+  "fMul": 1,
+  "end": false,
+  "amOn": {
+    "autobuy": true,
+    "kamera": true,
+    "autocena": true,
+    "automkt": true,
+    "autooffer": true,
+    "autodaily": true,
+    "autodruk": true,
+    "automodel": true
+  },
+  "amT": 0.25,
+  "goal": 12,
+  "tab": "w",
+  "br": 0,
+  "warn": false,
+  "ord": null,
+  "ordT": 73.87922107248065,
+  "ordDone": 21,
+  "ordFail": 0,
+  "pen": 0,
+  "brk": 0,
+  "brkC": 5,
+  "brkT": 57.62276213585818,
+  "fixT": 2,
+  "fails": 12,
+  "panels": 4,
+  "pwWarn": false,
+  "ts": 1760000000000,
+  "serverThrough": 0,
+  "col": 2,
+  "trend": 2,
+  "trendT": 80.65982742789657,
+  "boostT": 0,
+  "boostCd": 0,
+  "ach": [
+    "first",
+    "trendy",
+    "firstDesign",
+    "auto1",
+    "order1",
+    "k1",
+    "sales1000",
+    "clicker",
+    "toolbox",
+    "research10",
+    "rainbow",
+    "splitFleet",
+    "order10",
+    "fixer",
+    "farm1"
+  ],
+  "achT": 0.25,
+  "colorsUsed": 63,
+  "play": 2400.25,
+  "mev": null,
+  "mevT": 69.23316898428982,
+  "mfx": [
+    {
+      "id": "holiday",
+      "t": 41.25
+    }
+  ],
+  "mdl": "dragon",
+  "mdls": [
+    "fig",
+    "keychain",
+    "bust",
+    "miniature",
+    "dragon",
+    "gardenStatue",
+    "pendant"
+  ],
+  "clk": 6,
+  "mp": 0,
+  "offB": 0,
+  "offBi": 0,
+  "offBT": 0,
+  "slow": 1,
+  "dday": 0,
+  "dord": null,
+  "dstreak": 0,
+  "dbest": 0,
+  "today": 0,
+  "story": [
+    "mum",
+    "firstClient",
+    "neighbour",
+    "bulk",
+    "forum",
+    "viral",
+    "rival",
+    "pricing",
+    "grid"
+  ],
+  "msg": null,
+  "msgT": 0.25,
+  "meta": {
+    "patents": 0,
+    "earned": 0,
+    "runs": 0,
+    "pat": {}
+  },
+  "precision": false,
+  "bedCalibrated": false,
+  "dryerInstalled": false,
+  "stockPremium": 0,
+  "materialId": "pla",
+  "materialStock": {
+    "resin": 2408.267478359251,
+    "petg": 10281.62668750003
+  },
+  "lowFil": false,
+  "matHint": false,
+  "autoMat": false,
+  "modelStock": {
+    "fig": {
+      "pieces": 0,
+      "price": 10.781,
+      "premium": 0,
+      "saleCarry": 0,
+      "progress": 0,
+      "progressPremium": 0,
+      "printed": 874,
+      "progressCost": 0,
+      "knownCostPieces": 0,
+      "filamentCost": 0
+    },
+    "keychain": {
+      "pieces": 0,
+      "price": 4.044,
+      "premium": 0,
+      "saleCarry": 0.7828329674160699,
+      "progress": 0.09374999999999911,
+      "progressPremium": 0,
+      "printed": 14696,
+      "progressCost": 0.04948966523848643,
+      "knownCostPieces": 0,
+      "filamentCost": 0
+    },
+    "bust": {
+      "pieces": 0,
+      "price": 15.889,
+      "premium": 0,
+      "saleCarry": 0.22118209709838932,
+      "progress": 0.7443750000000442,
+      "progressPremium": 0,
+      "printed": 5154,
+      "progressCost": 0.47996583229116196,
+      "knownCostPieces": 0,
+      "filamentCost": 0
+    },
+    "miniature": {
+      "pieces": 5,
+      "price": 111.682,
+      "premium": 0,
+      "saleCarry": 0.26003542319921236,
+      "progress": 2.3555312500001335,
+      "progressPremium": 0,
+      "printed": 2886,
+      "progressCost": 0.6814524659637703,
+      "knownCostPieces": 5,
+      "filamentCost": 7.884103614820181
+    },
+    "dragon": {
+      "pieces": 372,
+      "price": 17.13,
+      "premium": 0,
+      "saleCarry": 0.8017005159426134,
+      "progress": 6.846625000018207,
+      "progressPremium": 0,
+      "printed": 23998,
+      "progressCost": 3.859246041469996,
+      "knownCostPieces": 372,
+      "filamentCost": 3143.994433736979
+    },
+    "pendant": {
+      "pieces": 3,
+      "price": 136.105,
+      "premium": 0,
+      "saleCarry": 0.611720039266045,
+      "progress": 9.474999999999985,
+      "progressPremium": 0,
+      "printed": 128,
+      "progressCost": 1.9910761994235933,
+      "knownCostPieces": 3,
+      "filamentCost": 5.631459719422473
+    },
+    "gardenStatue": {
+      "pieces": 5,
+      "price": 26.868,
+      "premium": 0,
+      "saleCarry": 0.5480935995020473,
+      "progress": 1.8374999999997783,
+      "progressPremium": 0,
+      "printed": 31,
+      "progressCost": 1.4359742585231428,
+      "knownCostPieces": 5,
+      "filamentCost": 119.20390813867093
+    }
+  },
+  "orderStock": {},
+  "financeTime": 2400.25,
+  "finance": [
+    {
+      "index": 71,
+      "cash": {
+        "sales": 106601.52,
+        "orders": 559986.6825,
+        "bonus": 0,
+        "filament": 15196.85219084465,
+        "equipment": 368232.3984749862,
+        "other": 167200
+      },
+      "models": {
+        "dragon": {
+          "pieces": 676,
+          "revenue": 82372.98000000001,
+          "cost": 5986.6961348026525,
+          "stocked": 1204
+        },
+        "miniature": {
+          "pieces": 82,
+          "revenue": 24228.54000000001,
+          "cost": 122.90704956840071,
+          "stocked": 76
+        }
+      }
+    },
+    {
+      "index": 72,
+      "cash": {
+        "sales": 138755.87399999995,
+        "orders": 0,
+        "bonus": 0,
+        "filament": 17801.495489174566,
+        "equipment": 164454.52500000002,
+        "other": 0
+      },
+      "models": {
+        "dragon": {
+          "pieces": 1590,
+          "revenue": 114233.49000000005,
+          "stocked": 1676,
+          "cost": 16374.352508205036
+        },
+        "miniature": {
+          "pieces": 86,
+          "revenue": 24522.38400000002,
+          "cost": 168.49794184771622,
+          "stocked": 101
+        }
+      }
+    },
+    {
+      "index": 73,
+      "cash": {
+        "sales": 150125.457,
+        "orders": 0,
+        "bonus": 0,
+        "filament": 18403.295886469627,
+        "equipment": 0,
+        "other": 0
+      },
+      "models": {
+        "dragon": {
+          "pieces": 2007,
+          "revenue": 125109.73499999997,
+          "stocked": 1935,
+          "cost": 20378.987666967496
+        },
+        "miniature": {
+          "pieces": 90,
+          "revenue": 25015.72199999996,
+          "cost": 206.26821650650004,
+          "stocked": 97
+        }
+      }
+    },
+    {
+      "index": 74,
+      "cash": {
+        "sales": 172794.4800000001,
+        "orders": 0,
+        "bonus": 0,
+        "filament": 16096.790516701654,
+        "equipment": 205139.38250000004,
+        "other": 0
+      },
+      "models": {
+        "dragon": {
+          "pieces": 2320,
+          "revenue": 145350.24000000008,
+          "stocked": 1034,
+          "cost": 19984.718694449486
+        },
+        "miniature": {
+          "pieces": 97,
+          "revenue": 27444.24000000001,
+          "cost": 217.69649290220946,
+          "stocked": 49
+        }
+      }
+    },
+    {
+      "index": 75,
+      "cash": {
+        "sales": 58647.402,
+        "orders": 760977.1124999999,
+        "bonus": 0,
+        "filament": 15813.75105887049,
+        "equipment": 613402.9826947661,
+        "other": 50400
+      },
+      "models": {
+        "dragon": {
+          "pieces": 561,
+          "revenue": 52606.04999999999,
+          "cost": 4013.800126822732,
+          "stocked": 551
+        },
+        "miniature": {
+          "pieces": 11,
+          "revenue": 6041.352000000001,
+          "stocked": 21,
+          "cost": 17.400927597652544
+        }
+      }
+    },
+    {
+      "index": 76,
+      "cash": {
+        "sales": 227643.327,
+        "orders": 0,
+        "bonus": 0,
+        "filament": 18515.17080155742,
+        "equipment": 261105.90777836603,
+        "other": 0
+      },
+      "models": {
+        "dragon": {
+          "pieces": 2046,
+          "revenue": 194260.36499999993,
+          "stocked": 2529,
+          "cost": 14456.210413914805
+        },
+        "miniature": {
+          "pieces": 55,
+          "revenue": 32072.71199999999,
+          "cost": 83.94173203298305,
+          "stocked": 97
+        },
+        "gardenStatue": {
+          "pieces": 5,
+          "revenue": 1310.25,
+          "stocked": 5,
+          "cost": 103.58614505994913
+        }
+      }
+    },
+    {
+      "index": 77,
+      "cash": {
+        "sales": 176866.754,
+        "orders": 0,
+        "bonus": 0,
+        "filament": 19353.467057155503,
+        "equipment": 0,
+        "other": 0
+      },
+      "models": {
+        "dragon": {
+          "pieces": 1751,
+          "revenue": 141462.96,
+          "stocked": 2535,
+          "cost": 13017.697963456729
+        },
+        "miniature": {
+          "pieces": 51,
+          "revenue": 23988.264,
+          "stocked": 63,
+          "cost": 73.69099980806156
+        },
+        "gardenStatue": {
+          "pieces": 6,
+          "revenue": 2525.76,
+          "stocked": 7,
+          "cost": 126.80217799815355
+        },
+        "pendant": {
+          "pieces": 24,
+          "revenue": 8889.77,
+          "stocked": 24,
+          "cost": 40.95698856774289
+        }
+      }
+    },
+    {
+      "index": 78,
+      "cash": {
+        "sales": 178626.296,
+        "orders": 0,
+        "bonus": 0,
+        "filament": 19259.045323224127,
+        "equipment": 243677.35964433986,
+        "other": 0
+      },
+      "models": {
+        "dragon": {
+          "pieces": 2510,
+          "revenue": 144957.36000000007,
+          "stocked": 1121,
+          "cost": 18888.919361364828
+        },
+        "gardenStatue": {
+          "pieces": 5,
+          "revenue": 3180,
+          "cost": 107.1954820282806,
+          "stocked": 4
+        },
+        "miniature": {
+          "pieces": 66,
+          "revenue": 23588.916,
+          "cost": 97.36319761484255,
+          "stocked": 24
+        },
+        "pendant": {
+          "pieces": 13,
+          "revenue": 6900.02,
+          "stocked": 13,
+          "cost": 24.047725344197538
+        }
+      }
+    },
+    {
+      "index": 79,
+      "cash": {
+        "sales": 241205.63299999983,
+        "orders": 452883.5775,
+        "bonus": 0,
+        "filament": 23417.735196433907,
+        "equipment": 703287.58956232,
+        "other": 0
+      },
+      "models": {
+        "dragon": {
+          "pieces": 2079,
+          "revenue": 175822.96500000003,
+          "cost": 17095.868696919006,
+          "stocked": 2413
+        },
+        "miniature": {
+          "pieces": 64,
+          "revenue": 33686.808000000005,
+          "cost": 99.2745612423489,
+          "stocked": 48
+        },
+        "pendant": {
+          "pieces": 23,
+          "revenue": 26994.859999999997,
+          "stocked": 26,
+          "cost": 43.445217646319584
+        },
+        "gardenStatue": {
+          "pieces": 5,
+          "revenue": 4701,
+          "stocked": 9,
+          "cost": 116.3916828988936
+        }
+      }
+    },
+    {
+      "index": 80,
+      "cash": {
+        "sales": 3967.8120000000004,
+        "orders": 0,
+        "bonus": 0,
+        "filament": 421.7518174019831,
+        "equipment": 0,
+        "other": 0
+      },
+      "models": {
+        "dragon": {
+          "pieces": 37,
+          "revenue": 3297.7200000000003,
+          "stocked": 47,
+          "cost": 312.70503730201585
+        },
+        "miniature": {
+          "pieces": 1,
+          "revenue": 670.092,
+          "cost": 1.576820722964036
+        },
+        "gardenStatue": {
+          "pieces": 0,
+          "revenue": 0,
+          "stocked": 1
+        }
+      }
+    }
+  ],
+  "planT": 4.25,
+  "fleet": {
+    "miniature": 9,
+    "pendant": 8,
+    "gardenStatue": 2
+  },
+  "qOn": false,
+  "qLvl": 0,
+  "qp": 0,
+  "manualWork": 3890,
+  "priorPlay": 0,
+  "autoDroneBuilt": false,
+  "priorCompletions": 0,
+  "hints": {
+    "seen": [
+      "print",
+      "sell",
+      "printer"
+    ],
+    "active": null,
+    "retired": false
+  },
+  "adCd": {
+    "order": 0,
+    "repair": 0
+  },
+  "runEarned": 6333157.783499972,
+  "modelRev": {
+    "fig": 6080.362999999987,
+    "keychain": 26805.106499999973,
+    "bust": 249906.94000000053,
+    "miniature": 745079.706000002,
+    "dragon": 2047358.8650000019,
+    "gardenStatue": 11717.01,
+    "pendant": 42784.65
+  },
+  "goalAt": [
+    2,
+    8,
+    51,
+    107,
+    107,
+    107,
+    108,
+    181,
+    505,
+    1124,
+    2059,
+    2140
+  ],
+  "printers": {
+    "resin": 17,
+    "industrial": 2
+  },
+  "curing": [
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 0.5,
+      "p": 0,
+      "c": 3.1522099681107942
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 0.5,
+      "p": 0,
+      "c": 1.8767978429448684
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 1.5,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 1.5,
+      "p": 0,
+      "c": 1.8761527275897825
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 2.5,
+      "p": 0,
+      "c": 1.8761527275897827
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 2.75,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 3.5,
+      "p": 0,
+      "c": 1.8761527275897822
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 3.75,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 4.5,
+      "p": 0,
+      "c": 1.8761527275897825
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 4.75,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 5.5,
+      "p": 0,
+      "c": 1.8761527275897825
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 6,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 6.5,
+      "p": 0,
+      "c": 1.8761527275897827
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 7,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 7.5,
+      "p": 0,
+      "c": 1.8761527275897825
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 8,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 8.5,
+      "p": 0,
+      "c": 1.8761527275897825
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 9,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 9.5,
+      "p": 0,
+      "c": 1.8761527275897825
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 10.25,
+      "p": 0,
+      "c": 3.151936582350835
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 10.5,
+      "p": 0,
+      "c": 1.8761527275897822
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 11.25,
+      "p": 0,
+      "c": 3.2423078883999157
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 11.5,
+      "p": 0,
+      "c": 1.9159879105228068
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 12.25,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 12.5,
+      "p": 0,
+      "c": 1.9618197876608021
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 13.5,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 13.5,
+      "p": 0,
+      "c": 1.9618197876608021
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 14.5,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 14.5,
+      "p": 0,
+      "c": 1.9618197876608021
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 15.5,
+      "p": 0,
+      "c": 3.2958572432701474
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 15.75,
+      "p": 0,
+      "c": 1.9618197876608021
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 16.75,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 16.75,
+      "p": 0,
+      "c": 1.9618197876608021
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 17.75,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 17.75,
+      "p": 0,
+      "c": 1.9618197876608026
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 18.75,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 18.75,
+      "p": 0,
+      "c": 1.9618197876608026
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 19.75,
+      "p": 0,
+      "c": 1.9618197876608023
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 20,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 20.75,
+      "p": 0,
+      "c": 1.9618197876608023
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 21,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 21.75,
+      "p": 0,
+      "c": 1.9618197876608023
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 22,
+      "p": 0,
+      "c": 3.295857243270147
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 22.75,
+      "p": 0,
+      "c": 1.9618197876608023
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 23,
+      "p": 0,
+      "c": 3.416454570428934
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 23.75,
+      "p": 0,
+      "c": 2.0445380501673647
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 24.25,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 24.75,
+      "p": 0,
+      "c": 2.0611810639449613
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 25.25,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 25.75,
+      "p": 0,
+      "c": 2.061181063944961
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 26.25,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 26.75,
+      "p": 0,
+      "c": 2.061181063944961
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 27.5,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 27.75,
+      "p": 0,
+      "c": 2.061181063944961
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 28.5,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 28.75,
+      "p": 0,
+      "c": 2.061181063944961
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 29.5,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 29.75,
+      "p": 0,
+      "c": 2.061181063944961
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 30.75,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 30.75,
+      "p": 0,
+      "c": 2.061181063944961
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 31.75,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 31.75,
+      "p": 0,
+      "c": 2.061181063944961
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 32.75,
+      "p": 0,
+      "c": 3.462784187427534
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 32.75,
+      "p": 0,
+      "c": 2.061181063944961
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 33.75,
+      "p": 0,
+      "c": 2.0711724658653154
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 34,
+      "p": 0,
+      "c": 3.528611125722281
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 34.75,
+      "p": 0,
+      "c": 2.113767389841564
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 35,
+      "p": 0,
+      "c": 3.551129214933827
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 35.75,
+      "p": 0,
+      "c": 2.1137673898415636
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 36,
+      "p": 0,
+      "c": 3.5511292149338267
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 36.75,
+      "p": 0,
+      "c": 2.113767389841564
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 37,
+      "p": 0,
+      "c": 3.5511292149338267
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 37.75,
+      "p": 0,
+      "c": 2.113767389841564
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 38.25,
+      "p": 0,
+      "c": 3.5511292149338267
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 38.75,
+      "p": 0,
+      "c": 2.1137673898415636
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 39.25,
+      "p": 0,
+      "c": 3.551129214933827
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 40,
+      "p": 0,
+      "c": 2.1137673898415645
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 40.25,
+      "p": 0,
+      "c": 3.551129214933827
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 41,
+      "p": 0,
+      "c": 2.1137673898415645
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 41.5,
+      "p": 0,
+      "c": 3.5511292149338267
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 42,
+      "p": 0,
+      "c": 2.1137673898415645
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 42.5,
+      "p": 0,
+      "c": 3.5511292149338267
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 43,
+      "p": 0,
+      "c": 2.113767389841564
+    },
+    {
+      "id": "miniature",
+      "w": 12,
+      "t": 43.5,
+      "p": 0,
+      "c": 3.5511292149338276
+    },
+    {
+      "id": "pendant",
+      "w": 10,
+      "t": 44,
+      "p": 0,
+      "c": 2.1137673898415645
+    },
+    {
+      "id": "miniature",
+      "w": 6,
+      "t": 44.75,
+      "p": 0,
+      "c": 1.7727219775227907
+    }
+  ],
+  "techs": [
+    "industrial"
+  ],
+  "adWin": [],
+  "surgeT": 0,
+  "patB": false,
+  "polish": 0,
+  "racks": 45,
+  "svDone": 0,
+  "workshopName": ""
+}

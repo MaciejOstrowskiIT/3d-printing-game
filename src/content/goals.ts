@@ -1,4 +1,6 @@
+import { opsCap } from '../core/formulas';
 import { has, type GameState } from '../core/state';
+import { NODE } from './tree';
 
 type L = [string, string];
 /** `u`: what completing the goal opens (a new panel, mechanic, tab...), told to the player right after it is done. */
@@ -16,7 +18,12 @@ export const GOALS: Goal[] = [
   { t: ['Pierwsza automatyzacja', 'First automation'], h: ['Automatyka → Auto-zakup filamentu. Koniec z ręcznym kupowaniem szpul.', 'Automation → Filament auto-buy. No more buying spools by hand.'], p: s => [+has(s, 'autobuy'), 1], u: ['Szafy serwerowe w zakładce Rozwój: pieniądze zamieniasz na moc obliczeniową.', 'Server racks in Research: turn money into compute.'] },
   { t: ['Wydrukuj 10 tys. figurek', 'Print 10K figurines'], h: ['Rozdawaj punkty reputacji: procesory przyspieszają moc, pamięć podnosi jej limit dla droższych węzłów.', 'Spend reputation: processors speed up compute, memory raises its cap for pricier nodes.'], p: s => [s.total, 1e4] },
   { t: ['Algorytm cenowy', 'Pricing algorithm'], h: ['Automatyka → Dynamiczne ceny. Wymaga też Własnego sklepu z gałęzi Sprzedaż.', 'Automation → Dynamic pricing. Also needs the Own online store from Sales.'], p: s => [+has(s, 'autocena'), 1] },
-  { t: ['Pierwsza farma drukarek', 'First printer farm'], h: ['Produkcja → Projekt farmy, potem zbuduj farmę w Warsztacie.', 'Production → Printer farm design, then build a farm in the Workshop.'], p: s => [s.farm, 1] },
+  // Goals 11-14 lead to the first farm (one long goal until v8): racks for compute speed, the node before the farm
+  // design, memory for its compute cost, the farm. The memory goal follows the design's cost in content/tree.ts.
+  { t: ['Serwerownia: 30 szaf', 'Server room: 30 racks'], h: ['Projekt farmy kosztuje dużo mocy obliczeniowej. Szafy serwerowe w zakładce Rozwój zamieniają wolne pieniądze na szybszą moc. Każda kolejna jest trochę droższa.', 'The farm design costs a lot of compute. Server racks in Research turn spare money into faster compute; each one costs a little more.'], p: s => [s.racks, 30] },
+  { t: ['Input shaping', 'Input shaping'], h: ['Produkcja → Input shaping (wymaga 12 drukarek): drukarki +50% szybciej. Projekt farmy opiera się na tym węźle.', 'Production → Input shaping (needs 12 printers): printers +50% faster. The farm design builds on it.'], p: s => [+has(s, 'shaping'), 1] },
+  { t: ['Pamięć na projekt farmy', 'Memory for the farm design'], h: ['Projekt farmy kosztuje 13,5 tys. mocy, a pamięć ogranicza, ile jej zgromadzisz. Dawaj punkty reputacji na pamięć.', 'The farm design costs 13.5K compute, and memory caps how much you can hold. Put reputation points into memory.'], p: s => [opsCap(s), NODE.farma.ops] },
+  { t: ['Pierwsza farma drukarek', 'First printer farm'], h: ['Produkcja → Projekt farmy, potem zbuduj farmę w Warsztacie.', 'Production → Printer farm design, then build a farm in the Workshop.'], p: s => [s.farm, 1], u: ['Slicer z AI w gałęzi Produkcja: drukarki 2× szybsze. Czekał tylko na farmę.', 'AI slicer in Production: printers 2× faster. It was only waiting for a farm.'] },
   { t: ['Zasil farmy: 3 panele', 'Power the farms: 3 panels'], h: ['Farmy biorą prąd. Bez paneli zwalniają. Kupuj je w panelu Energia.', 'Farms draw power and slow down without panels. Buy them in Power.'], p: s => [s.panels, 3] },
   { t: ['Autonomiczny zarząd', 'Autonomous board'], h: ['Domknij gałąź Automatyka. Od tej chwili firma rośnie sama.', 'Finish the Automation branch. From then on the company grows itself.'], p: s => [+has(s, 'zarzad'), 1] },
   { t: ['Wyjdź poza Ziemię', 'Leave Earth'], h: ['Ostatni węzeł Produkcji: 40 tys. mocy, 600 tys. zł i 5 farm. Menedżer zakupów wstrzyma wtedy zakupy, żeby oszczędzać.', 'The last Production node: 40K compute, 600K funds and 5 farms. The purchasing manager pauses to save up.'], p: s => [+has(s, 'replik'), 1], u: ['Kosmos: drony kopią materię, fabryki drukują z niej figurki.', 'Space: drones mine matter, factories print figurines from it.'] },

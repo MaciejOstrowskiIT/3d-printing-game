@@ -132,7 +132,7 @@ export interface GameState {
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
 export interface CuringBatch { id: string; w: number; t: number; p: number; c: number | null }
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export const createState = (): GameState => ({
   v: SAVE_VERSION,
