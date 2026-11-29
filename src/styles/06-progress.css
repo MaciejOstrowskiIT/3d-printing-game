@@ -24,10 +24,16 @@
 .toast.grouped{max-width:440px;box-sizing:border-box}
 .toast.grouped b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 @keyframes toastIn{from{transform:translateY(12px);opacity:0}}
-/* On a phone the stack hangs from the top: newest first, so the oldest toast expires at the far end and the rest
-   never jump (like the bottom-anchored desktop stack). */
-/* Phone: above the notification bell and the bottom bar, so the Orders card at the top of the page stays visible. */
-@media(max-width:820px){.toasts{left:14px;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));flex-direction:column-reverse}}
+/* Phone: above the notification bell and the bottom bar, so the Orders card at the top of the page stays visible.
+   Nothing here may move once it is on screen (e2e/layout.spec.ts, CLS): a stack anchored at one end shifts every
+   toast whenever one is added or expires. So the box has no height and every toast sits in the same spot, newest
+   on top, and each name stays on one line so a toast keeps its height when more achievements join it. */
+@media(max-width:820px){
+  .toasts{left:14px;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));display:block;height:0}
+  .toast{position:absolute;left:0;right:0;bottom:0}
+  .toast span:last-child{min-width:0}
+  .toast b,.toast.grouped b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
 /* prestige and patents */
 .pat-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));column-gap:20px}
