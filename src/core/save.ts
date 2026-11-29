@@ -20,6 +20,12 @@ const MIGRATIONS: Record<number, Migration> = {
     delete raw.fleetModel;
     delete raw.fleetPrinters;
   },
+  // v8 split goal 11 (First printer farm, index 10) into three: 30 server racks, Input shaping, First printer farm.
+  // Later goals move two places. A save working on the farm keeps the farm goal; reached goals get unknown stamps.
+  7: raw => {
+    if (typeof raw.goal === 'number' && raw.goal >= 10) raw.goal += 2;
+    if (Array.isArray(raw.goalAt) && raw.goalAt.length > 10) raw.goalAt.splice(10, 0, -1, -1);
+  },
 };
 
 /** Loads a raw save (including old versions) and returns a complete, current state. */

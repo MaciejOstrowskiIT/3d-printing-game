@@ -19,6 +19,9 @@ const fixtures = Object.entries(import.meta.glob<SaveFixture>('./fixtures/saves/
 
 setupAppRenderTests();
 
+/** v8 split the farm goal (index 10) into three, so older saves at or past it move two goals on. */
+const goalAfterMigration = (raw: SaveFixture) => (raw.v ?? 3) < 8 && raw.goal! >= 10 ? raw.goal! + 2 : raw.goal;
+
 function firstNonFinite(value: unknown, path = 'state'): string | undefined {
   if (typeof value === 'number' && !Number.isFinite(value)) return path;
   if (value && typeof value === 'object') {
@@ -48,7 +51,7 @@ describe('save compatibility', () => {
     expect(validSave(state, defaults)).toBe(true);
     expect(state.v).toBe(SAVE_VERSION);
     expect(state).toMatchObject({
-      ph: raw.ph, goal: raw.goal, total: raw.total, inv: raw.inv, sold: raw.sold, done: raw.done,
+      ph: raw.ph, goal: goalAfterMigration(raw), total: raw.total, inv: raw.inv, sold: raw.sold, done: raw.done,
       auto: raw.auto, zl: raw.zl, fil: raw.fil,
     });
     if (name === 'v5') {
@@ -82,5 +85,15 @@ describe('save compatibility', () => {
     expect(validSave(game.s, defaults)).toBe(true);
 
     renderHealthyApp(game.s, lang);
+  });
+
+  it('moves v7 goals past the split farm goal and keeps their stamps in place', () => {
+    const at = (goal: number, goalAt: number[]) => migrate({ ...createState(), v: 7, goal, goalAt });
+    expect(at(9, [1, 2, 3, 4, 5, 6, 7, 8, 9])).toMatchObject({ goal: 9, goalAt: [1, 2, 3, 4, 5, 6, 7, 8, 9] });
+    // Working on the farm: still the farm goal, now index 12.
+    expect(at(10, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toMatchObject({ goal: 12, goalAt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+    // Past the farm: the farm stamp moves to index 12, the two new goals have no stamp.
+    expect(at(12, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])).toMatchObject({ goal: 14, goalAt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, -1, -1, 11, 12] });
+    expect(at(0, [])).toMatchObject({ goal: 0, goalAt: [] });
   });
 });

@@ -3,8 +3,9 @@ import { opsCap } from '../core/formulas';
 import { has, type GameState } from '../core/state';
 import { nodeStatus } from './research';
 
-/** Research node each goal waits for (index into GOALS → node id). */
-const GOAL_NODES: Record<number, string> = { 7: 'autobuy', 9: 'autocena', 10: 'farma', 12: 'zarzad', 13: 'replik' };
+/** Research node each goal waits for (index into GOALS → node id). Goals 11-13 (server racks, Input shaping, first
+ *  farm) all work toward the farm design: Input shaping is on its path, and the racks are there to pay for it. */
+const GOAL_NODES: Record<number, string> = { 7: 'autobuy', 9: 'autocena', 10: 'farma', 11: 'farma', 12: 'farma', 14: 'zarzad', 15: 'replik' };
 
 /** The current goal's node and every prerequisite not researched yet: what a player reading the goal works toward. */
 export function goalPath(s: GameState): Set<string> {
