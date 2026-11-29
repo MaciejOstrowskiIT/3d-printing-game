@@ -81,9 +81,9 @@ export const TREE: TreeNode[] = [
   { id: 'autobud', col: 3, row: 12, automation: true, n: ['Samoreplikacja', 'Self-replication'], d: ['Drony i fabryki budują się same.', 'Drones and factories build themselves.'], ops: 15000, req: ['replik'], need: { label: ['3 drony', '3 drones'], value: s => s.drones, target: 3 }, fx: auto('autobud') },
   { id: 'roje', col: 3, row: 13, n: ['Roje dronów', 'Drone swarms'], d: ['Drony wydobywają 5× więcej.', 'Drones mine 5× more.'], ops: 20000, req: ['autobud'], need: { label: ['10 dronów', '10 drones'], value: s => s.drones, target: 10 }, fx: s => { s.dMul *= 5; } },
   { id: 'regolit', col: 3, row: 14, n: ['Druk z regolitu', 'Regolith printing'], d: ['Fabryki przerabiają 5× więcej.', 'Factories process 5× more.'], ops: 40000, req: ['roje'], need: { label: ['5 fabryk', '5 factories'], value: s => s.fabs, target: 5 }, fx: s => { s.fMul *= 5; } },
-  { id: 'nano', col: 3, row: 15, n: ['Nanodysze', 'Nano-nozzles'], d: ['Drony i fabryki 10× wydajniejsze.', 'Drones and factories 10× better.'], ops: 80000, wyd: 2e8, req: ['regolit'], fx: s => { s.dMul *= 10; s.fMul *= 10; } },
-  { id: 'sondy', col: 3, row: 16, n: ['Sondy samoreplikujące', 'Self-replicating probes'], d: ['Drony 10× wydajniejsze.', 'Drones 10× better.'], ops: 150000, wyd: 2e9, req: ['nano'], fx: s => { s.dMul *= 10; } },
-  { id: 'grawi', col: 3, row: 18, n: ['Kowadło grawitacyjne', 'Gravity anvil'], d: ['Fabryki 10× wydajniejsze.', 'Factories 10× better.'], ops: 250000, wyd: 2e10, req: ['sondy'], fx: s => { s.fMul *= 10; } },
+  { id: 'nano', col: 3, row: 15, n: ['Nanodysze', 'Nano-nozzles'], d: ['Drony i fabryki 10× wydajniejsze.', 'Drones and factories 10× better.'], ops: 80000, wyd: 6e7, req: ['regolit'], fx: s => { s.dMul *= 10; s.fMul *= 10; } },
+  { id: 'sondy', col: 3, row: 16, n: ['Sondy samoreplikujące', 'Self-replicating probes'], d: ['Drony 10× wydajniejsze.', 'Drones 10× better.'], ops: 150000, wyd: 6e8, req: ['nano'], fx: s => { s.dMul *= 10; } },
+  { id: 'grawi', col: 3, row: 18, n: ['Kowadło grawitacyjne', 'Gravity anvil'], d: ['Fabryki 10× wydajniejsze.', 'Factories 10× better.'], ops: 250000, wyd: 6e9, req: ['sondy'], fx: s => { s.fMul *= 10; } },
 
   // ---- More Production (col 0) ----
   { id: 'leasing', col: 0, row: 5, n: ['Leasing drukarek', 'Printer leasing'], d: ['Dodatkowe drukarki 15% taniej.', 'Extra printers 15% cheaper.'], ops: 1300, req: ['hurt'], need: { label: ['8 drukarek', '8 printers'], value: s => s.auto, target: 8 }, mods: { printerCost: 0.85 } },
@@ -104,7 +104,7 @@ export const TREE: TreeNode[] = [
   { id: 'automodel', col: 2, row: 11, automation: true, n: ['Planista produkcji', 'Production planner'], d: ['Co 30 s wybiera najbardziej opłacalny model.', 'Every 30 s picks the most profitable model.'], ops: 13500, req: ['autodruk', 'parametr'], reqNew: ['parametr'], need: { label: ['3 modele', '3 models'], value: s => s.mdls.length, target: 3 }, fx: auto('automodel') },
 
   // ---- More Space (col 3) ----
-  { id: 'stocznia', col: 3, row: 17, n: ['Stocznia orbitalna', 'Orbital shipyard'], d: ['Fabryki przerabiają 50% więcej.', 'Factories process 50% more.'], ops: 120000, wyd: 5e8, req: ['nano'], need: { label: ['8 fabryk', '8 factories'], value: s => s.fabs, target: 8 }, mods: { fab: 1.5 } },
+  { id: 'stocznia', col: 3, row: 17, n: ['Stocznia orbitalna', 'Orbital shipyard'], d: ['Fabryki przerabiają 50% więcej.', 'Factories process 50% more.'], ops: 120000, wyd: 1.5e8, req: ['nano'], need: { label: ['8 fabryk', '8 factories'], value: s => s.fabs, target: 8 }, mods: { fab: 1.5 } },
   { id: 'rojai', col: 3, row: 19, n: ['Rój sterowany AI', 'AI-driven swarm'], d: ['Drony wydobywają 50% więcej.', 'Drones mine 50% more.'], ops: 200000, req: ['sondy', 'chmura'], reqNew: ['chmura'], need: { label: ['100 dronów', '100 drones'], value: s => s.drones, target: 100 }, mods: { mining: 1.5 } },
   { id: 'lustra', col: 3, row: 20, n: ['Lustra słoneczne', 'Solar mirrors'], d: ['Drony i fabryki 30% wydajniejsze.', 'Drones and factories 30% better.'], ops: 400000, req: ['grawi', 'stocznia'], mods: { mining: 1.3, fab: 1.3 } },
 

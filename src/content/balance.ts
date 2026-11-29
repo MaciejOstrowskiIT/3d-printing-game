@@ -77,7 +77,7 @@ export const BAL = {
   precisionPremium: 0.4,
 
   // space
-  beltMatter: 4e7,
+  beltMatter: 5e7,
   droneCost: 2e5,
   droneCostGrowth: 1.055,
   fabCost: 2e6,
@@ -85,6 +85,10 @@ export const BAL = {
   droneMining: 0.2,         // t/s
   fabThroughput: 1,         // t/s
   figurinesPerTon: 50000,
+  // belt surveys (systems/beltSurvey.ts): a choice every 3% of the belt processed (3%, 6% ... 99%: 33 surveys)
+  surveyEvery: 0.03,
+  surveyBoost: 1.025,       // lasting pick: drones and factories this much better
+  surveyHaul: 0.008,        // quick pick: this share of the belt processed at once
   adDroneCount: 2,
   adDroneSeconds: 300,     // time temporary mining drones are active
   adDroneCooldown: 900,    // seconds from activation until the next drone burst
