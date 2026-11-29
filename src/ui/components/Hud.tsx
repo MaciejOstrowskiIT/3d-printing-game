@@ -4,7 +4,7 @@ import { autobuyOn, filamentRunway } from '../../systems/filament';
 import { MODELS } from '../../content/models';
 import { piecesInStock } from '../../systems/inventory';
 import { eff, gpu, opsCap } from '../../core/formulas';
-import { dur, fmt, mass, money, playtime, t } from '../i18n';
+import { dur, fmt, mass, money, t } from '../i18n';
 import { currentSecondIncome } from '../../systems/workshopStats';
 import { notifRequest, useS } from '../store';
 import { useShown } from '../uiClock';
@@ -13,15 +13,13 @@ import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
 import { FundsSparkline } from './hud/fundsSparkline';
 import { NoteToasts, NotificationPanel, NotificationsButton } from './hud/notifications';
-import { FilamentPanel, StockPanel } from './hud/panels';
+import { StockPanel } from './hud/panels';
+import { FilamentPanel } from './hud/filamentPanel';
+import { goToResearch } from './hud/goTo';
+import { PlaytimeChip } from './hud/playtime';
 import { Tabs, useResearchUnlocked } from './hud/tabs';
 import { onTablistKey } from '../tablist';
 import { ordersFocus } from './workshop/orders';
-
-function PlaytimeChip() {
-  const total = useS(s => Math.floor(s.priorPlay + s.play));
-  return <Chip label={t('totalPlaytime')} value={playtime(total)} />;
-}
 
 export function Hud() {
   const v = useS(s => ({
@@ -32,6 +30,7 @@ export function Hud() {
   // Chip numbers follow the display clock; which chips show and what opens stays on every tick.
   const d = useShown(v);
   const unlocked = useResearchUnlocked();
+  const compute = <Chip show={unlocked} icon="compute" label={t('compute')} value={d.ops} onAct={goToResearch} actHint={t('hudGoResearch')} />;
   const hud = useRef<HTMLElement>(null);
   const [pop, setPop] = useState<{ id: PopId; left: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -47,7 +46,7 @@ export function Hud() {
     opener.current = el;
     const bar = hud.current?.getBoundingClientRect(), chip = el.getBoundingClientRect();
     if (!bar) return;
-    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : 320, bar.width - 16);
+    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, bar.width - 16);
     setPop({ id, left: Math.max(8, Math.min(chip.left - bar.left, bar.width - width - 8)) });
   };
   const control: PopControl = {
@@ -80,17 +79,24 @@ export function Hud() {
     <nav class="hud" ref={hud} aria-label={t('hudNav')}>
       {/* In space no chip opens a panel; the strip can still scroll sideways, so it takes the focus itself. */}
       <div class="chips" tabIndex={v.sp ? 0 : undefined} role={v.sp ? 'group' : undefined} aria-label={v.sp ? t('hudNav') : undefined}>
-        <Chip show={!v.sp && v.g >= 1} big label={t('funds')} value={<CountUp value={v.zl} format={money} />} pop={control} popId="funds"
-          sub={<>{(d.earn > 0 ? '+' : '') + t('moneyRate', money(d.earn))}<FundsSparkline /></>}><GainFloats /></Chip>
-        <Chip show={v.g >= 1} label={t('stock')} value={<CountUp value={v.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock" />
-        <Chip show={!v.sp} label={t('filament')} value={d.fil} warn={v.filWarn} pop={control} popId="fil"
-          sub={Number.isFinite(d.run) && !d.auto ? t('filLeft', dur(Math.round(d.run))) : undefined}
-          meter={Number.isFinite(d.run) && !d.auto ? (100 * d.run) / 600 : undefined} />
-        <Chip show={!v.sp && v.farmOn} label={t('power')} value={d.en + '%'} warn={v.en < 100} />
-        <Chip show={unlocked} label={t('compute')} value={d.ops} />
-        <Chip show={v.sp} label={t('matter')} value={d.mat} />
-        <Chip show={v.real} label={t('realBadge')} value={t('realBadgeV')} />
-        <PlaytimeChip />
+        {/* Main tiles: one row of up to three on a phone. Secondary values sit in the slim line below them there;
+            on a wide screen both groups flow in one row. */}
+        <div class="chips-main">
+          <Chip show={!v.sp && v.g >= 1} big icon="funds" label={t('funds')} value={<CountUp value={v.zl} format={money} />} pop={control} popId="funds"
+            sub={<>{(d.earn > 0 ? '+' : '') + t('moneyRate', money(d.earn))}<FundsSparkline /></>}><GainFloats /></Chip>
+          <Chip show={!v.sp} icon="filament" label={t('filament')} value={d.fil} warn={v.filWarn} pop={control} popId="fil"
+            sub={Number.isFinite(d.run) && !d.auto ? t('filLeft', dur(Math.round(d.run))) : d.auto ? t('filAuto') : undefined}
+            meter={Number.isFinite(d.run) && !d.auto ? (100 * d.run) / 600 : undefined} />
+          <Chip show={v.g >= 1} icon="stock" label={t('stock')} value={<CountUp value={v.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock" />
+          <Chip show={v.sp} icon="matter" label={t('matter')} value={d.mat} />
+          {v.sp && compute}
+        </div>
+        <div class="chips-more">
+          {!v.sp && compute}
+          <Chip show={!v.sp && v.farmOn} icon="power" label={t('power')} value={d.en + '%'} warn={v.en < 100} />
+          <Chip show={v.real} icon="real" label={t('realBadge')} value={t('realBadgeV')} />
+          <PlaytimeChip />
+        </div>
       </div>
       <div class="hud-notif"><NotificationsButton pop={control} /></div>
       <div class="hud-tabs"><div class="tabs" role="tablist" aria-label={t('tabsNav')} onKeyDown={onTablistKey}><Tabs /></div></div>
@@ -100,7 +106,7 @@ export function Hud() {
           style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (e.pointerType === 'mouse') control.hideSoon(); }}
           onFocusOut={e => { const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
           <button class="pop-x" aria-label={t('popClose')} onClick={close}>×</button>
-          {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel /> : pop.id === 'notif' ? <NotificationPanel /> : <FilamentPanel />}
+          {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel /> : <FilamentPanel />}
         </div>
       )}
     </nav>

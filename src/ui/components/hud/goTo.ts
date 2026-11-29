@@ -1,0 +1,23 @@
+import { reducedMotion } from '../../i18n';
+import { mobileView, ui } from '../../store';
+
+/** Phones show one Workshop view at a time (Production or Sales) and every HUD panel as a sheet. */
+export const phoneLayout = () => typeof matchMedia === 'function' && matchMedia('(max-width: 820px)').matches;
+
+/** The Research tab, from the Compute tile. */
+export function goToResearch() {
+  ui(s => { s.tab = 'r'; });
+  window.scrollTo({ top: 0 });
+}
+
+/** The Sales card, from the stock panel: the Sales view on a phone, a scroll to the card on a wide screen. */
+export function goToSales() {
+  if (phoneLayout()) {
+    mobileView.value = 's';
+    ui(s => { s.tab = 'w'; });
+    window.scrollTo({ top: 0 });
+    return;
+  }
+  ui(s => { s.tab = 'w'; });
+  requestAnimationFrame(() => document.querySelector('.workshop-sales')?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }));
+}

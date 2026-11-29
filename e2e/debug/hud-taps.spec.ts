@@ -60,7 +60,8 @@ test.describe('phone', () => {
     const panel = page.locator('.hud-pop');
     await tile(page, 'Filament').tap();
     await expect(panel).toHaveClass(/\bpop-fil\b/);
-    await page.locator('.chips .chip:not(.has-pop)').last().tap();
+    // Outside the panel and the tiles (every main tile opens something now, and total playtime is not in the bar).
+    await page.locator('.count').tap();
     await expect(panel).toHaveCount(0);
 
     await tile(page, 'Funds').tap();

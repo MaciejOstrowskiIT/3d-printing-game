@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { HudIcon, type IconName } from './icons';
 
 export type PopId = 'funds' | 'stock' | 'fil' | 'notif';
 
@@ -32,13 +33,26 @@ export const popHandlers = (pop: PopControl, popId: PopId) => ({
   },
 });
 
-export const Chip = ({ label, value, warn, show = true, sub, meter, big, pop, popId, children }: { label: string; value: ComponentChildren; warn?: boolean; show?: boolean; sub?: ComponentChildren; meter?: number; big?: boolean; pop?: PopControl; popId?: PopId; children?: ComponentChildren }) =>
-  show ? (
-    <div class={'chip' + (warn ? ' warn' : '') + (big ? ' big' : '') + (pop && popId ? ' has-pop' : '')}
-      {...(pop && popId ? popHandlers(pop, popId) : {})}>
-      <small>{label}</small><b>{value}</b>
-      {sub && <small class="chip-sub">{sub}</small>}
-      {meter !== undefined && <span class="chip-meter"><i style={{ width: Math.max(0, Math.min(100, meter)) + '%' }} /></span>}
-      {children}
-    </div>
-  ) : null;
+interface ChipProps {
+  label: string; value: ComponentChildren; warn?: boolean; show?: boolean; sub?: ComponentChildren; meter?: number; big?: boolean;
+  pop?: PopControl; popId?: PopId; children?: ComponentChildren; icon?: IconName; class?: string;
+  /** A tile that goes somewhere instead of opening a panel (Compute → Research): a real button; `actHint` is read after the value. */
+  onAct?: () => void; actHint?: string;
+}
+
+/** A HUD tile: icon and label, the value, an optional sub line and meter. A chevron marks a tile that opens a panel
+ *  (down) or goes to another view (right). */
+export function Chip({ label, value, warn, show = true, sub, meter, big, pop, popId, children, icon, class: cls, onAct, actHint }: ChipProps) {
+  if (!show) return null;
+  const opens = !!(pop && popId);
+  const className = 'chip' + (warn ? ' warn' : '') + (big ? ' big' : '') + (opens ? ' has-pop' : '') + (onAct ? ' has-act' : '') + (cls ? ' ' + cls : '');
+  const body = <>
+    <span class="chip-head">{icon && <HudIcon name={icon} />}<small>{label}</small>{(opens || onAct) && <HudIcon name={onAct ? 'go' : 'more'} class="chip-chev" />}</span>
+    <b>{value}</b>
+    {sub && <small class="chip-sub">{sub}</small>}
+    {meter !== undefined && <span class="chip-meter"><i style={{ width: Math.max(0, Math.min(100, meter)) + '%' }} /></span>}
+    {children}
+  </>;
+  if (onAct) return <button type="button" class={className} onClick={onAct}>{body}{actHint && <span class="sr-only">{actHint}</span>}</button>;
+  return <div class={className} {...(opens ? popHandlers(pop!, popId!) : {})}>{body}</div>;
+}
