@@ -23,6 +23,42 @@ test.describe('axe', () => {
     await expectNoViolations(page, 'the title screen');
   });
 
+  test('theme preferences override the system, persist, and can follow it again', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/#debug');
+    const root = page.locator('html');
+    const title = page.locator('.title-screen');
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    const theme = settings.getByRole('group', { name: 'Theme' });
+    const open = () => page.getByRole('button', { name: 'Settings', exact: true }).click();
+
+    await open();
+    await expect(theme.getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'true');
+    const lightBackground = await title.evaluate(el => getComputedStyle(el).backgroundColor);
+
+    const dark = theme.getByRole('button', { name: 'Dark' });
+    await dark.press('Space');
+    await expect(dark).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveCSS('color-scheme', 'dark');
+    await expect(title).not.toHaveCSS('background-color', lightBackground);
+    await expectNoViolations(page, 'Settings in forced dark mode');
+
+    await page.reload();
+    await open();
+    await expect(dark).toHaveAttribute('aria-pressed', 'true');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await theme.getByRole('button', { name: 'Light' }).click();
+    await expect(root).toHaveCSS('color-scheme', 'light');
+    await expect(title).toHaveCSS('background-color', lightBackground);
+    await expectNoViolations(page, 'Settings in forced light mode');
+
+    await theme.getByRole('button', { name: 'System' }).click();
+    await expect(root).toHaveAttribute('data-theme', 'system');
+    await expect(title).not.toHaveCSS('background-color', lightBackground);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(title).toHaveCSS('background-color', lightBackground);
+  });
+
   for (const stage of ['garage', 'factory', 'research', 'space'] as Stage[]) {
     for (const theme of ['light', 'dark'] as const) {
       test(`${stage} save, ${theme} theme`, async ({ page }) => {
