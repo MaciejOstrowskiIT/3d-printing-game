@@ -18,3 +18,4 @@
 @import './16-end.css'; /* End screen and run summary (stats, goals timeline, share text, patent preview) */
 @import './17-a11y.css'; /* Screen-reader-only text, focus rings for non-button controls, forced colours */
 @import './18-orders.css'; /* Orders card at the top of the Workshop: special order and order of the day */
+@import './19-states.css'; /* UI states: opening animations, empty-state hints, loading placeholders */

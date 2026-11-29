@@ -15,6 +15,8 @@ export function StockPanel() {
       <ul class="pop-list">
         {list.map(({ m, n }) => <li key={m.id} class={n > 0 ? '' : 'zero'}><span>{m.name[li()]}</span><b>{fmt(Math.floor(n))}</b></li>)}
       </ul>
+      {/* Below the list, so the rows above never move when the last piece sells. */}
+      {list.every(({ n }) => n < 1) && <p class="hint empty-hint">{t('popStockNone')}</p>}
     </section>
   );
 }

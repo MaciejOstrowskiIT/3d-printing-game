@@ -16,6 +16,8 @@ export const researchTexts = {
   all: 'Max',
   tree: 'Drzewko rozwoju',
   lgReady: 'Do kupienia teraz',
+  treeReady: 'Gotowe do kupienia: {0}',
+  treeNoneReady: 'Na razie nic do kupienia: zbieraj zasoby',
   lgAvail: 'Dostępne, zbieraj zasoby',
   lgNeed: 'Wymaga postępu',
   lgDone: 'Ukończone',

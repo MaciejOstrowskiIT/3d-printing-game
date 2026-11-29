@@ -31,7 +31,7 @@ export function RewardedRow({ id }: { id: string }) {
   return (
     <div class={'item boost' + (v.active > 0 ? ' active' : '')} data-ad={p.id}>
       <div class="it"><b>{t(`${p.text}Item` as Key)}</b><small>{status(p, v)}</small></div>
-      <button class="buy ok" disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>
+      <button class={'buy ok' + (pending ? ' is-loading' : '')} aria-busy={pending} disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>
         {pending ? t('boostWait') : t('boostBtn')}
       </button>
     </div>
@@ -51,7 +51,7 @@ export function RewardedButton({ id, class: cls = 'btn-main', children }: { id: 
   if (!platform.rewardedAvailable || !v.shown) return null;
   const pending = adPending.value;
   return (
-    <button class={cls} data-ad={p.id} disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>
+    <button class={cls + (pending ? ' is-loading' : '')} aria-busy={pending} data-ad={p.id} disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>
       {pending ? t('boostWait') : v.gate > 0 && v.cd <= 0 ? t('adGate', clock(v.gate)) : children}
     </button>
   );

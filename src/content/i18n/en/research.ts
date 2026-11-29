@@ -16,6 +16,8 @@ export const researchTexts = {
   all: 'Max',
   tree: 'Research tree',
   lgReady: 'Can buy now',
+  treeReady: 'Ready to buy: {0}',
+  treeNoneReady: 'Nothing to buy yet: gather resources',
   lgAvail: 'Available, gather resources',
   lgNeed: 'Needs progress',
   lgDone: 'Done',
