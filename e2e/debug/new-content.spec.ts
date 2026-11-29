@@ -16,7 +16,8 @@ test('marks newly unlocked content until its view is opened', async ({ page, isM
   const role = isMobile ? 'button' : 'tab';
   const workshop = navigation.getByRole(role, { name: /^(Production|Workshop)/ });
   const research = navigation.getByRole(role, { name: /^Research/ });
-  const achievements = navigation.getByRole(role, { name: /^Achievements/ });
+  // On a phone Achievements live in the dock's Menu sheet; the Menu button carries their dot.
+  const achievements = navigation.getByRole(role, { name: isMobile ? /^Menu/ : /^Achievements/ });
   const step = (seconds: number) => page.evaluate(dt => window.__drk!.step(dt), seconds);
   const dot = achievements.locator('.new-content-dot');
 
@@ -24,7 +25,7 @@ test('marks newly unlocked content until its view is opened', async ({ page, isM
   await expect(workshop.locator('.new-content-dot')).toHaveCount(0);
   await step(1);
   await expect(workshop).toHaveAccessibleName(/new content/);
-  await expect(achievements).toHaveAccessibleName('Achievements (new content)');
+  await expect(achievements).toHaveAccessibleName(isMobile ? 'Menu (new content)' : 'Achievements (new content)');
   await expect(dot).toHaveCSS('animation-name', isMobile ? 'none' : 'dotPulse');
 
   await workshop.click();
@@ -42,6 +43,7 @@ test('marks newly unlocked content until its view is opened', async ({ page, isM
   await expect(research.locator('.ready-count')).toBeVisible();
 
   await achievements.click();
+  if (isMobile) await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: /^Achievements \(new content\)/ }).click();
   await expect(dot).toHaveCount(0);
   await expect(page.locator('.ach-list .got').getByText('Second printer', { exact: true })).toBeVisible();
   await expectHealthy(page);

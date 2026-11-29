@@ -10,6 +10,9 @@ import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
 beforeAll(() => { window.scrollTo = () => {}; }); // jsdom has no scrolling; the dock scrolls to the top
+// jsdom has no modal dialogs: open/close just toggle the attribute.
+HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
 afterEach(() => { clearAllNotes(); mobileView.value = 'p'; ordersFocus.value = 0; });
 
 const offer = { n: 1250, got: 0, time: 90, left: 90, offer: BAL.orderOffer, acc: false, c: 2, pay: 25000 };
@@ -124,7 +127,9 @@ describe('Orders card on a phone', () => {
     toSales(c);
     await waitFor(() => expect(c.querySelector('.orders-card')).toBeNull());
     expect(c.querySelector('.dock .tab .dot')).not.toBeNull();
-    fireEvent.click([...c.querySelectorAll('.dock button')].find(b => b.textContent === 'Achievements')!);
+    // Achievements sit in the dock's Menu sheet.
+    fireEvent.click(c.querySelector('.dock .menu-btn')!);
+    fireEvent.click([...c.querySelectorAll('.menu-sheet button')].find(b => b.textContent?.startsWith('Achievements'))!);
     await waitFor(() => expect(game.s.tab).toBe('a'));
     expect(c.querySelector('.orders-card')).toBeNull();
     expect(c.querySelector('.orders-top')).toBeNull();
