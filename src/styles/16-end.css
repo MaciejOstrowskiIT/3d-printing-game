@@ -3,6 +3,7 @@
 .end{display:flex;place-items:initial;overflow-y:auto;overscroll-behavior:contain;padding:24px 16px;background:#0d0c1ff7;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .end-box{margin:auto;width:100%;max-width:760px}
 .end-box>p{margin:6px auto 0;max-width:560px}
+.end-workshop-name{overflow-wrap:anywhere;font-weight:700}
 .end .hint{color:color-mix(in srgb,currentColor 72%,transparent)}
 .end .end-actions{margin-top:12px}
 .end .end-actions button{margin:0}

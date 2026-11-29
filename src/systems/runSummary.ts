@@ -20,6 +20,7 @@ export interface RunSummary {
   /** Production line number, 1 for the first game. */
   line: number;
   realistic: boolean;
+  workshopName: string;
   play: number;
   totalPlay: number;
   prints: number;
@@ -45,6 +46,7 @@ export function runSummary(s: GameState): RunSummary {
   });
   return {
     line: s.meta.runs + 1, realistic: (s.slow || 1) > 1,
+    workshopName: s.workshopName,
     play: s.play, totalPlay: s.priorPlay + s.play,
     prints: s.total, sold: s.sold, earned: s.runEarned,
     best, goals, patents: patentsFor(s),

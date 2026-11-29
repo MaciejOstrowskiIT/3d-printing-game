@@ -85,6 +85,11 @@ const save = () => {
 };
 
 export function act(a: Action) { const ok = game.act(a); bump(); return ok; }
+
+/** The name can be edited on the title screen, where the autosave loop does not run. */
+export function renameWorkshop(name: string) {
+  if (act(`rename-workshop:${name}`)) save();
+}
 /** View-only state changes (active tab, research branch). */
 export function ui(fn: (s: GameState) => void) { fn(game.s); bump(); }
 export function resetGame(logKey?: string) {

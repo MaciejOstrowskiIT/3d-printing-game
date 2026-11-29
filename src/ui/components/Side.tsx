@@ -17,11 +17,12 @@ function PrintedCount() {
 
 export function Side() {
   const [expand, setExpand] = useState(false);
+  const workshopName = useS(s => s.workshopName);
   return (
     <aside class={'side' + (expand ? ' expand' : '')}>
       <div class="brand">
         <Picture onToggleExpand={() => setExpand(!expand)} />
-        <h1>{t('title')}</h1>
+        <h1><bdi>{workshopName || t('title')}</bdi></h1>
         <div class="count"><PrintedCount /><small>{t('printed')}</small></div>
         <PrintProgress />
         <StationReadout />

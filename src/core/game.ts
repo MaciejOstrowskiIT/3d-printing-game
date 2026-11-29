@@ -32,6 +32,7 @@ import { autoCost, farmCost, mktCost, panelCost } from './formulas';
 import { buyPatent, prestige } from './prestige';
 import { createState, type GameState, type LogEntry } from './state';
 import { mod } from './mods';
+import { normalizeWorkshopName } from './workshopName';
 
 export type System = (s: GameState, dt: number, ctx: Ctx) => void;
 
@@ -62,6 +63,7 @@ export const SYSTEMS: System[] = [
 
 /** Player actions. The UI only sends these strings and never mutates game state itself. */
 export type Action =
+  | `rename-workshop:${string}`
   | 'calibrate' | 'dryer' | 'precision' | 'automat' | 'hint-dismiss'
   | 'print' | 'spool' | 'auto' | 'farm' | 'panel' | 'mkt' | 'drone' | 'fab'
   | `spool:${string}`
@@ -107,6 +109,12 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       for (const sys of SYSTEMS) sys(s, dt, ctx);
     },
     act(a) {
+      if (a.startsWith('rename-workshop:')) {
+        const name = normalizeWorkshopName(a.slice('rename-workshop:'.length));
+        if (name === s.workshopName) return false;
+        s.workshopName = name;
+        return true;
+      }
       if (a === 'hint-dismiss') return dismissHint(s);
       if (a === 'calibrate' || a === 'dryer' || a === 'precision') return setQualityAction(s, a);
       if (a === 'print') return printManual(s, ctx);

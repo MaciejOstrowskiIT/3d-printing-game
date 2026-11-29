@@ -59,6 +59,7 @@ export function prestige(s: GameState, ctx: Ctx, realistic = false): GameState |
   next.hints = { seen: [...s.hints.seen], active: null, retired: true };
   next.colorsUsed = s.colorsUsed;
   next.col = s.col;
+  next.workshopName = s.workshopName;
   next.slow = realistic ? BAL.realisticSlow : 1;
   applyStartBonuses(next);
   log(next, ctx, realistic ? 'prestigeR' : 'prestige', gain);

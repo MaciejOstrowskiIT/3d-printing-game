@@ -22,6 +22,7 @@ import { validPolish } from '../systems/qualityPolish';
 import { validRacks } from '../systems/serverRacks';
 import { validSurveys } from '../systems/beltSurvey';
 import type { GameState } from './state';
+import { validWorkshopName } from './workshopName';
 
 const record = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -84,7 +85,7 @@ export function validSave(s: GameState, defaults: GameState) {
   if (!validPatentBonus(s)) return false;
   if (!validPolish(s)) return false;
   if (!validRacks(s)) return false;
-  if (!validSurveys(s)) return false;
+  if (!validSurveys(s) || !validWorkshopName(s.workshopName)) return false;
   if (s.stockPremium < 0 || s.stockPremium > BAL.precisionPremium + 1e-9) return false;
   return s.boostT >= 0 && s.boostT <= BAL.boostSeconds &&
     s.boostCd >= s.boostT && s.boostCd <= BAL.boostCooldown;

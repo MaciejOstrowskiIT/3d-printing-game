@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { fmtAs, prefs, reducedMotion, setPrefs, t, type Notation } from '../i18n';
 import { dialog, resetGame } from '../store';
+import { WorkshopNameSetting } from './WorkshopNameSetting';
 
 const NOTATIONS: [Notation, 'setNotationShort' | 'setNotationScientific' | 'setNotationFull'][] =
   [['short', 'setNotationShort'], ['scientific', 'setNotationScientific'], ['full', 'setNotationFull']];
@@ -75,6 +76,8 @@ export function SettingsDialog() {
         <div class="set-row">
           <label class="set-check"><input type="checkbox" checked={p.hints !== false} onChange={e => setPrefs({ hints: e.currentTarget.checked })} />{t('setHints')}</label>
         </div>
+
+        {open && <WorkshopNameSetting />}
 
         <div class="set-row set-actions">
           <button onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>
