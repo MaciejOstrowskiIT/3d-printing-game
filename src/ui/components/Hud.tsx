@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BAL } from '../../content/balance';
 import { autobuyOn, filamentRunway } from '../../systems/filament';
 import { MODELS } from '../../content/models';
@@ -52,8 +52,8 @@ export function Hud() {
     toggle: (id, el) => (pop?.id === id ? close() : show(id, el)),
     hideSoon: () => { clearTimeout(timer.current); timer.current = setTimeout(() => setPop(null), 200); },
   };
-  // Escape closes; a tap outside the panel and its chips closes too (touch has no hover).
-  useEffect(() => {
+  // Register before the opening panel takes focus so the first Escape always closes it.
+  useLayoutEffect(() => {
     if (!pop) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     const away = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('.hud-pop, .chip.has-pop')) close(); };
