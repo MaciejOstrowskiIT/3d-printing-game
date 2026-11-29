@@ -52,7 +52,7 @@ export const logTexts = {
   prestige: 'Nowa linia produkcyjna! Zdobyte patenty: {0}.',
   patBonus: 'Premia patentowa! Nowa linia da {0}% więcej patentów.',
   boostOn: 'Nadgodziny! Przez 5 minut produkcja jest podwójna.',
-  surgeOn: 'Zryw obliczeniowy! Przez 3 minuty moc rośnie o 50% szybciej.',
+  surgeOn: 'Zryw obliczeniowy! Przez 3 minuty moc rośnie dwa razy szybciej.',
   rushOn: 'Napływ klientów! Przez 2 minuty popyt jest o 50% wyższy.',
   polishOn: 'Szlif jakości! Następne {0} szt. sprzedasz o 40% drożej, bez zwalniania druku.',
   boostFail: 'Reklama nie była dostępna. Spróbuj za chwilę.',

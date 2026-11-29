@@ -102,7 +102,7 @@ export const BAL = {
   adOrderExtension: 0.5,   // fraction of the remaining time added
   adRepairCooldown: 600,    // skip a breakdown (repair every printer at once)
   adSurgeSeconds: 180,      // compute surge in Research (systems/computeSurge.ts): compute grows adSurgeMultiplier× this long
-  adSurgeMultiplier: 1.5,   // 2x for 3 min made the ad-watching bot 16% faster than the plain one; 1.5x keeps it at 13-14.5%
+  adSurgeMultiplier: 2,     // the ad-watching bot finishes at 0.89-0.91 of the plain bot's time with 1.5x, 1.75x or 2x (budget: 0.75)
   adSurgeCooldown: 900,     // compute surge, from activation
   adRushSeconds: 120,       // customer rush (systems/rewarded/rush.ts): demand ×adRushDemand this long, inside marketMulRange
   adRushDemand: 1.5,

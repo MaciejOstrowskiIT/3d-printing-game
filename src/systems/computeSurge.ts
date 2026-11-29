@@ -6,7 +6,8 @@ import { researchUnlocked } from './research';
 
 /** "Compute surge" (rewarded ad in the Research tab): compute grows BAL.adSurgeMultiplier× for BAL.adSurgeSeconds.
  *  Overtime does not speed up research, so this gives an ad a use when money piles up but compute is short.
- *  1.5x rather than 2x keeps the ad-watching bot within 15% of the plain one (tests/balance.sim.test.ts).
+ *  The ad-watching bot's time barely changes between 1.5x and 2x (about 0.90 of the plain bot's either way), so 2x
+ *  stays well within the 25% budget (tests/balance.sim.test.ts).
  *  The timer is `surgeT` (counted down in computeSystem, systems/research.ts); the cooldown is `adCd.surge`. */
 
 /** Offered from the Research tab on (goal 5). */
