@@ -52,6 +52,7 @@ export const researchTexts = {
   rpTitle: 'Research',
   rpReady: 'ready to unlock: {0}',
   rpPoints: 'Reputation points to spend: {0}',
+  rpPointsShort: 'Reputation points: {0}',
   rpProc: '+1 processor',
   rpMemBtn: '+1 memory',
   rpBuy: 'Unlock',

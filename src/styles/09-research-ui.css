@@ -23,6 +23,36 @@
 .rprev .rp-row .buy{align-self:stretch}
 .rprev .rp-points{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--accS);font-weight:600}
 .rprev .rp-points .pts{display:flex;gap:6px}
+.rprev .rp-short{display:none}
+/* Phones: each node is one compact row (name and Unlock or %, then the effect and what is missing, a thin bar along
+   the bottom edge). Every row has the same fixed lines whatever its status, so affordability changes move nothing. */
+@media(max-width:820px){
+  .rprev{padding:8px 12px 10px}
+  .rprev .rp-long{display:none}
+  .rprev .rp-short{display:inline}
+  .rprev .rp-head{flex-wrap:nowrap;margin-bottom:6px}
+  .rprev .rp-head h2{min-width:0;font-size:18px}
+  .rprev .rp-badge{padding:1px 8px}
+  .rprev .rp-all{flex:none;min-height:28px;padding:2px 10px;font-size:13px}
+  .rprev .rp-points{flex-wrap:nowrap;margin-bottom:6px;padding:3px 3px 3px 10px;font-size:13px}
+  .rprev .rp-points>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rprev .rp-points .pts{flex:none;gap:4px}
+  .rprev .rp-points button{min-height:26px;padding:2px 8px;font-size:13px}
+  .rprev .rp-list{grid-template-columns:minmax(0,1fr);gap:4px}
+  .rprev .rp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name act" "desc info";align-items:center;gap:1px 8px;position:relative;overflow:hidden;padding:4px 8px 6px 10px;border-radius:10px}
+  .rprev .rp-row .it{display:contents}
+  .rprev .rp-row .it :is(b,small){min-block-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rprev .rp-row .it b{grid-area:name;font-size:14.5px}
+  .rprev .rp-row .it small{grid-area:desc;font-size:12.5px;line-height:16px}
+  .rprev .rp-row.ready .it small:not(.rp-info){grid-column:1/-1}
+  .rprev .rp-row .it .rp-info{grid-area:info;max-inline-size:min(11.5rem,48vw);text-align:right}
+  .rprev .rp-row.ready .rp-info{display:none}
+  .rprev .rp-row .meter{position:absolute;left:0;right:0;bottom:0;height:3px;margin:0;border-radius:0}
+  .rprev .rp-row .buy{grid-area:act;position:relative;align-self:center;min-width:0;height:26px;min-height:26px;padding:0 12px;font-size:14px}
+  /* A larger hit area than the drawn button, still inside the row. */
+  .rprev .rp-row .buy::after{content:'';position:absolute;inset:-5px -8px}
+  .rprev .rp-pct{grid-area:act;min-block-size:26px}
+}
 .space-belt .item .buy{min-block-size:47px}
 /* Belt surveys: the status keeps two lines of room, so a new survey or a longer message does not move the page. */
 .belt-survey .meter{margin:0 0 8px}
