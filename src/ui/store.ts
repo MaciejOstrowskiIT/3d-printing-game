@@ -10,6 +10,7 @@ import { prefs } from './i18n';
 import { platform } from './platform';
 import { setTrackContext, track } from './analytics';
 import { serverTime, WorkshopClock } from './workshopClock';
+import { ACH_TOAST_MS, addAchievementToast, expireAchievementToasts, type AchToast } from './achievementToasts';
 
 function loadSaved() {
   try { const raw = platform.loadGame(); return raw ? migrate(JSON.parse(raw)) : undefined; } catch { return undefined; }
@@ -96,13 +97,12 @@ export function resetGame(logKey?: string) {
   bump();
 }
 
-/** Achievement toasts currently on screen. */
-export const toasts = signal<{ id: string; key: number }[]>([]);
+/** Achievement toasts currently on screen; a burst of achievements shares one (ui/achievementToasts.ts). */
+export const toasts = signal<AchToast[]>([]);
 let toastKey = 0;
 function pushToast(id: string) {
-  const key = ++toastKey;
-  toasts.value = [...toasts.value, { id, key }].slice(-3);
-  setTimeout(() => { toasts.value = toasts.value.filter(x => x.key !== key); }, 4200);
+  toasts.value = addAchievementToast(toasts.value, id, Date.now(), () => ++toastKey);
+  setTimeout(() => { toasts.value = expireAchievementToasts(toasts.value, Date.now()); }, ACH_TOAST_MS + 20);
 }
 
 /** A notification the player has received: kept in the notification panel until they clear it there. */

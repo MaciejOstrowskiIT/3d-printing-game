@@ -24,17 +24,21 @@ export function AchievementsCard() {
   );
 }
 
+/** Achievement toasts; several that arrive together share one ("Achievements unlocked: 3" and their names). */
 export function Toasts() {
   const list = toasts.value;
   if (!list.length) return null;
   return (
     <div class="toasts" aria-live="polite">
-      {list.map(x => (
-        <div key={x.key} class="toast">
-          <span class="ach-ico" aria-hidden="true">★</span>
-          <span><small>{t('achToast')}</small><b>{ACH[x.id]?.n[li()]}</b></span>
-        </div>
-      ))}
+      {list.map(x => {
+        const names = x.ids.map(id => ACH[id]?.n[li()] ?? id).join(', ');
+        return (
+          <div key={x.key} class={'toast' + (x.ids.length > 1 ? ' grouped' : '')}>
+            <span class="ach-ico" aria-hidden="true">★</span>
+            <span><small>{x.ids.length > 1 ? t('achToastMany', x.ids.length) : t('achToast')}</small><b>{names}</b></span>
+          </div>
+        );
+      })}
     </div>
   );
 }

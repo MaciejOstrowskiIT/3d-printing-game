@@ -14,6 +14,7 @@ export const progressTexts = {
   prMore: 'The more you print, the more patents: the next one at {0} figurines.',
   achTitle: 'Achievements',
   achToast: 'Achievement unlocked',
+  achToastMany: 'Achievements unlocked: {0}',
   achHidden: '???',
   achHiddenD: 'Hidden achievement.',
   boostItem: 'Overtime',
