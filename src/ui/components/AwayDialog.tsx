@@ -3,6 +3,7 @@ import { offlineBonusReady } from '../../systems/offlineBonus';
 import { dur, fmt, mass, money, t } from '../i18n';
 import { awayReport, useS } from '../store';
 import { RewardedButton } from './RewardedOffer';
+import { AwayEarnings } from './awayEarnings';
 
 /** Rewarded ad offer: doubles what the shop earned while the player was away. */
 function OfflineBonusButton() {
@@ -38,6 +39,7 @@ export function AwayDialog() {
         <dl class="away-stats">
           {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
+        {r.ph === 1 && <AwayEarnings intervals={r.revenueHistory} />}
         {r.idle > 0 && <p class="hint">{t('offIdleTail', dur(r.idle))}</p>}
         <p class="hint">{t('awPaused')}</p>
         <div class="ctl"><OfflineBonusButton /><button class="btn-main" autofocus onClick={close}>{t('awOk')}</button></div>

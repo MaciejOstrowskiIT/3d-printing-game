@@ -19,7 +19,7 @@ import { dismissMessage, storySystem } from '../systems/story';
 import { filamentSystem, idleForFilament, toggleAutoMaterial } from '../systems/filament';
 import { buyQuantum, quantumSystem, upgradeQuantum } from '../systems/quantum';
 import { grantOfflineBonus, offlineBonusSystem } from '../systems/offlineBonus';
-import { buildAwaySummary, type AwaySummary } from '../systems/awaySummary';
+import { AWAY_REVENUE_INTERVALS, buildAwaySummary, type AwayRevenueInterval, type AwaySummary } from '../systems/awaySummary';
 import { buyClickTool, buyDesign, printManual, selectModel } from '../systems/models';
 import { buyPrinter, hireTechnician, printerTypesSystem } from '../systems/printerTypes';
 import { assignPoint, buyNode, computeSystem, goalsSystem, reputationSystem } from '../systems/research';
@@ -177,27 +177,38 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (s.end || !Number.isFinite(seconds) || seconds <= 0) return;
       const before = { total: s.total, sold: s.sold, zl: s.zl };
       const elapsed = Math.min(seconds, (s.slow > 1 ? BAL.realisticOfflineMax : BAL.offlineMaxSeconds) * mod(s, 'offline'));
+      const showSummary = elapsed >= 120;
       ctx.offline = true;
-      ctx.tally = { filament: 0 };
-      let rem = elapsed, revenue = 0, idle = 0;
+      const tally = { filament: 0, revenue: 0 };
+      ctx.tally = tally;
+      const revenueHistory: AwayRevenueInterval[] = [];
+      let nextSample = s.ph === 1 && showSummary ? Math.ceil(elapsed / AWAY_REVENUE_INTERVALS) : Infinity;
+      let rem = elapsed, bonusRevenue = 0, idle = 0, sampledRevenue = 0;
       while (rem > 0) {
         const d = Math.min(1, rem), sold = s.sold, price = s.price;
         game.tick(d);
-        revenue += (s.sold - sold) * (price + s.price) / 2;
+        // Preserve the existing rewarded-ad amount while reporting the actual sales in the dialog.
+        bonusRevenue += (s.sold - sold) * (price + s.price) / 2;
         if (idleForFilament(s)) idle += d;
         rem -= d;
+        // Round sample boundaries up to simulation ticks so collecting them never changes the tick sizes.
+        const end = elapsed - rem;
+        if (end >= nextSample) {
+          revenueHistory.push({ end, revenue: tally.revenue - sampledRevenue });
+          sampledRevenue = tally.revenue;
+          nextSample = Math.min(elapsed, Math.ceil(elapsed * (revenueHistory.length + 1) / AWAY_REVENUE_INTERVALS));
+        }
       }
       ctx.offline = false;
       clearCurrentIncome(s);
-      const filament = ctx.tally.filament;
       ctx.tally = undefined;
       const made = Math.floor(s.total - before.total);
       const sold = s.goal >= 1 ? s.sold - before.sold : 0;
-      grantOfflineBonus(s, elapsed, revenue, made);
-      if (elapsed < 120) return;
+      grantOfflineBonus(s, elapsed, bonusRevenue, made);
+      if (!showSummary) return;
       const duration = '~' + Math.round(elapsed);
       const idleNote = idle >= BAL.offlineIdleNoteSeconds ? Math.round(idle) : undefined;
-      const summary = buildAwaySummary(s, { seconds, elapsed, before, revenue, filament, idle: idleNote ?? 0 });
+      const summary = buildAwaySummary(s, { seconds, elapsed, before, ...tally, revenueHistory, idle: idleNote ?? 0 });
       if (!made && !sold) {
         if (!idleNote) return;
         log(s, ctx, 'offIdle', duration);
