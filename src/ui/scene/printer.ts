@@ -1,8 +1,10 @@
 import { COLORS } from '../../content/colors';
 import { gpu, model, rate1 } from '../../core/formulas';
 import type { GameState } from '../../core/state';
+import { rateOn } from '../../systems/fleet';
 import { frameGate } from '../frameCap';
-import { reducedMotion } from '../i18n';
+import { reducedMotion, t } from '../i18n';
+import { STACK_MAX, spoolSpin, stackSize, turboPress, turboStep, type Turbo } from './printerTurbo';
 
 /** Printer close-up SVG. Elements tagged with data-p are driven by the animation. */
 export const PRINTER_SVG = `<rect x="18" y="224" width="284" height="10" rx="4" fill="#0003"/>
@@ -10,11 +12,14 @@ export const PRINTER_SVG = `<rect x="18" y="224" width="284" height="10" rx="4" 
 <rect x="264" y="20" width="16" height="204" rx="3" fill="var(--frame)"/>
 <rect x="40" y="14" width="240" height="18" rx="4" fill="var(--frame)"/>
 <rect x="44" y="16" width="232" height="3" rx="1.5" fill="#ffffff22"/>
+<g data-p="turbo" opacity="0"><text data-p="turbotxt" x="58" y="26.6" font-size="7" font-weight="700" letter-spacing=".4" fill="#ffd27a">TURBO</text>
+<rect x="90" y="20.5" width="160" height="6" rx="3" fill="#0006"/><rect data-p="turbofill" x="90" y="20.5" width="0" height="6" rx="3" fill="#ff8a2a"/></g>
 <rect x="30" y="206" width="260" height="20" rx="5" fill="var(--frame)"/>
 <rect x="66" y="196" width="188" height="12" rx="3" fill="#c9b37a"/>
 <rect x="66" y="196" width="188" height="3" rx="1.5" fill="#fff6"/>
 <circle cx="270" cy="216" r="4" data-p="led" fill="#3cc8e4"/>
 <g data-p="vase"></g>
+<g data-p="stack"></g>
 <g data-p="gantry">
 <rect x="56" y="70" width="208" height="8" rx="3" fill="#3a3c45"/>
 <rect x="56" y="70" width="208" height="2" fill="#ffffff26"/>
@@ -40,15 +45,28 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
   svg.innerHTML = PRINTER_SVG;
   const q = (k: string) => svg.querySelector(`[data-p="${k}"]`) as SVGElement;
   const vase = q('vase'), gantry = q('gantry'), head = q('head'), filpath = q('filpath'), glow = q('glow'), spool = q('spool'), led = q('led');
+  const turbo = q('turbo'), turboFill = q('turbofill'), turboTxt = q('turbotxt'), stack = q('stack');
   const spoolBody = spool.previousElementSibling as SVGElement;
   // The piece being printed takes its layer widths from the selected model (content/models.ts).
-  let VW: number[] = [], NL = 0, layers: SVGElement[] = [], mdl = '';
-  const A = { layer: 0, x: 0, work: 0, eject: 0, hx: 200, hy: 40, rot: 0, last: performance.now(), col: -1 };
+  let VW: number[] = [], NL = 0, layers: SVGElement[] = [], minis: SVGElement[] = [], miniLayers: SVGElement[] = [], mdl = '';
+  // stack: finished prints piled beside the machine at high rates; leave: seconds left of the pile sliding away.
+  const A = { layer: 0, x: 0, work: 0, eject: 0, hx: 200, hy: 40, rot: 0, last: performance.now(), col: -1, stack: 0, leave: 0 };
+  const T: Turbo = { charge: 0 };
   const applyShape = (id: string, shape: number[]) => {
     mdl = id; VW = shape; NL = shape.length;
     vase.innerHTML = VW.map((_, i) => `<rect x="160" y="${188 - i * 8}" width="0" height="8.4" rx="2.5" stroke-width=".6"/>`).join('');
     layers = [...vase.children] as SVGElement[];
-    A.layer = 0; A.x = 0; A.work = Math.min(A.work, NL); A.col = -1;
+    // Small copies of the piece for the stack, in the free corner right of the machine (x 290..318).
+    const sc = Math.min(0.26, 26 / Math.max(...VW)), hm = NL * 8 * sc;
+    let m = '';
+    for (let k = 0; k < STACK_MAX; k++) {
+      const bottom = 231 - k * (hm + 0.8);
+      m += `<g opacity="0">${VW.map((w, i) => `<rect x="${(304 - (w * sc) / 2).toFixed(1)}" y="${(bottom - (i + 1) * 8 * sc).toFixed(1)}" width="${(w * sc).toFixed(1)}" height="${(8 * sc + 0.3).toFixed(1)}" rx=".8"/>`).join('')}</g>`;
+    }
+    stack.innerHTML = m;
+    minis = [...stack.children] as SVGElement[];
+    miniLayers = [...stack.querySelectorAll('rect')] as SVGElement[];
+    A.layer = 0; A.x = 0; A.work = Math.min(A.work, NL); A.col = -1; A.stack = 0; A.leave = 0;
   };
   let raf = 0;
   // Off screen (scrolled away on a phone) the animation pauses; it picks up where it was when it comes back.
@@ -61,6 +79,7 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
   const applyColor = (i: number) => {
     const C = COLORS[i] ?? COLORS[0];
     layers.forEach((l, k) => { put(l, 'fill', k % 2 ? C.c2 : C.c); put(l, 'stroke', C.st); });
+    miniLayers.forEach((l, k) => { put(l, 'fill', (k % NL) % 2 ? C.c2 : C.c); });
     put(spoolBody, 'fill', C.c);
     put(filpath, 'stroke', C.c);
   };
@@ -77,6 +96,11 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
     if (m.id !== mdl) applyShape(m.id, m.shape);
     if (A.col !== s.col) { A.col = s.col; applyColor(s.col); }
     put(led, 'fill', s.brk > 0 ? '#ff4d3d' : '#3cc8e4');
+    const sp = s.ph === 2;
+    // Pieces a second on this machine's model decide how big a stack of finished prints is shown (0 = one figurine).
+    const cap = stackSize(sp ? Infinity : rateOn(s, s.mdl) / Math.max(m.seconds, 1e-6));
+    const label = t('turbo');
+    if (turboTxt.textContent !== label) turboTxt.textContent = label;
 
     if (reducedMotion()) {
       // Static printer: finished piece, head parked, nothing moving.
@@ -88,10 +112,15 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
       put(head, 'transform', `translate(${(A.hx - 160).toFixed(1)} 0)`);
       put(filpath, 'd', `M270 32 C 300 40, 300 70, ${A.hx.toFixed(1)} 58`);
       put(glow, 'opacity', '0');
+      // No turbo bar; the stack stands still at its full size.
+      T.charge = 0; A.leave = 0; A.stack = cap;
+      put(turbo, 'opacity', '0');
+      stack.removeAttribute('transform'); put(stack, 'opacity', '1');
+      minis.forEach((el, k) => put(el, 'opacity', k < A.stack ? '1' : '0'));
       raf = requestAnimationFrame(frame);
       return;
     }
-    const sp = s.ph === 2, auto = sp || (s.ph === 1 && rate1(s) > 0 && s.fil >= gpu(s));
+    const auto = sp || (s.ph === 1 && rate1(s) > 0 && s.fil >= gpu(s));
     if (auto && A.work < NL) A.work = NL;
     const r = sp ? 1e6 : rate1(s);
     const v = Math.min(45, 4 + (r > 0 ? Math.log10(r + 1) * 9 : 0) + A.work * 0.35);
@@ -101,7 +130,11 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
       const k = Math.max(0, A.eject / 0.4);
       put(vase, 'transform', `translate(${(1 - k) * 70} 0)`);
       put(vase, 'opacity', k.toFixed(2));
-      if (A.eject <= 0) { A.layer = 0; A.x = 0; vase.removeAttribute('transform'); put(vase, 'opacity', '1'); }
+      if (A.eject <= 0) {
+        A.layer = 0; A.x = 0; vase.removeAttribute('transform'); put(vase, 'opacity', '1');
+        // At high rates the finished piece lands on the stack; a full stack leaves the machine.
+        if (cap > 0 && A.leave <= 0 && ++A.stack >= cap) A.leave = 0.5;
+      }
     } else if (A.work > 0) {
       printing = true;
       A.x += v * dt;
@@ -132,15 +165,31 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
     put(head, 'transform', `translate(${(A.hx - 160).toFixed(1)} 0)`);
     put(filpath, 'd', `M270 32 C 300 40, 300 ${(70 + A.hy).toFixed(1)}, ${A.hx.toFixed(1)} ${(58 + A.hy).toFixed(1)}`);
     put(glow, 'opacity', printing ? (0.5 + 0.3 * Math.sin(now / 60)).toFixed(2) : '0');
-    if (printing) A.rot = (A.rot + v * dt * 14) % 360;
+    turboStep(T, dt);
+    if (printing) A.rot = (A.rot + v * dt * 14 * spoolSpin(T.charge)) % 360;
     put(spool, 'transform', `rotate(${A.rot.toFixed(1)} 292 40)`);
+    put(turbo, 'opacity', Math.min(1, T.charge * 5).toFixed(2));
+    put(turboFill, 'width', (160 * T.charge).toFixed(1));
+    put(turboFill, 'fill', T.charge >= 0.99 ? '#ffd23a' : '#ff8a2a');
+
+    if (cap === 0 && A.leave <= 0) A.stack = 0;
+    if (A.leave > 0) {
+      A.leave -= dt;
+      const k = Math.max(0, A.leave / 0.5);
+      put(stack, 'transform', `translate(${((1 - k) * 30).toFixed(1)} 0)`);
+      put(stack, 'opacity', k.toFixed(2));
+      if (A.leave <= 0) { A.stack = 0; stack.removeAttribute('transform'); put(stack, 'opacity', '1'); }
+    }
+    minis.forEach((el, k) => put(el, 'opacity', k < A.stack ? '1' : '0'));
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
 
   return {
     /** A click queues its share of a piece (1 = a whole piece) in the animation. */
-    feed(share = 1) { A.work = Math.min(A.work + NL * share, NL * 3); },
+    feed(share = 1) { A.work = Math.min(A.work + NL * share, NL * 3); turboPress(T); },
+    /** Turbo bar charge, 0..1 (for tests). */
+    turbo() { return T.charge; },
     isBusy() { return A.work > 0; },
     destroy() { cancelAnimationFrame(raf); io?.disconnect(); },
   };

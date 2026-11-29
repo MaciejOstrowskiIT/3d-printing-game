@@ -88,14 +88,32 @@ export function App() {
   useEffect(() => { document.body.classList.toggle('space', sp); }, [sp]);
   useEffect(() => { document.documentElement.lang = lang; document.title = t('title') + (lang === 'pl' ? ' — gra' : ' — game'); }, [lang]);
   useEffect(() => {
+    // Holding Space repeats like holding the Speed up printing button (ui/components/common.tsx useHold): one press
+    // at once, then one every 170 ms after 380 ms. The key's own auto-repeat is ignored, so its rate does not matter.
+    let wait = 0, every = 0;
+    const release = () => { clearTimeout(wait); clearInterval(every); wait = every = 0; };
+    const press = () => screen.value === 'game' && !dialog.value && act('print');
     const onKey = (e: KeyboardEvent) => {
       // Space on a focused control activates that control instead (the HUD chips are role="button" elements).
       const editing = document.activeElement?.matches('button:enabled, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])');
       if (screen.value !== 'game' || dialog.value) return;
-      if (e.code === 'Space' && !e.repeat && !editing && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); act('print'); }
+      if (e.code === 'Space' && !editing && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        if (e.repeat) return;
+        release();
+        if (press()) wait = window.setTimeout(() => { every = window.setInterval(() => { if (!press()) release(); }, 170); }, 380);
+      }
     };
+    const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') release(); };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', release);
+    return () => {
+      release();
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', release);
+    };
   }, []);
 
   if (screen.value === 'title') return (<><Title /><SaveDialog /><SettingsDialog /><ReportDialog /></>);

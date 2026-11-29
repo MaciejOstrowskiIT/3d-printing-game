@@ -101,6 +101,7 @@ export function Tree() {
   const doneKey = useS(s => s.done.join(','));
   const ready = useS(s => BRANCHES.map((_, c) => TREE.filter(n => n.col === c && nodeStatus(s, n) === 'ready').length).join(','));
   const counts = ready.split(',').map(Number);
+  const readyTotal = counts.reduce((a, b) => a + b, 0);
   const allVisible = TREE.filter(n => nodeStatus(game.s, n) !== 'locked' && nodeShown(game.s, n));
   // Pages group branches (4 per page); a page shows up once one of its nodes is visible.
   const pages = TREE_PAGES.map((cols, i) => ({ i, cols: cols.filter(c => allVisible.some(n => n.col === c)) })).filter(p => p.cols.length);
@@ -138,6 +139,8 @@ export function Tree() {
         <span><i class="lg-alt" />{t('lgAlt')}</span>
       </div>
       <p class="hint tree-hint">{t('tHint')}</p>
+      {/* Always one line (either text), so the tree below never moves when something becomes ready. */}
+      <p class={'hint tree-ready' + (readyTotal ? '' : ' empty-hint')}>{readyTotal ? t('treeReady', fmt(readyTotal)) : t('treeNoneReady')}</p>
       {pages.length > 1 && (
         <div class="tpages" role="tablist" aria-label={t('tree')} onKeyDown={onTablistKey}>
           {pages.map(p => {
