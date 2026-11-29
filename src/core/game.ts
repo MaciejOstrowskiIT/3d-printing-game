@@ -26,6 +26,7 @@ import { assignPoint, buyNode, computeSystem, goalsSystem, reputationSystem } fr
 import { changePrice, editPiecePrice, salesSystem, type PriceEdit } from '../systems/sales';
 import { buyDrone, buyFab, spaceSystem } from '../systems/space';
 import { buyRack } from '../systems/serverRacks';
+import { pickSurvey } from '../systems/beltSurvey';
 import { log, sfx, type Ctx, type GameEvent } from './ctx';
 import { autoCost, farmCost, mktCost, panelCost } from './formulas';
 import { buyPatent, prestige } from './prestige';
@@ -66,7 +67,7 @@ export type Action =
   | `spool:${string}`
   | 'pminus' | 'pplus' | `price:${string}:${PriceEdit}:${number}` | 'oacc' | 'odec' | 'fix' | 'mevyes' | 'mevno' | 'tool'
   | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'rack' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'qbuy' | 'qup'
-  | `ad:${string}` | `t:${string}` | `col:${number}` | `material:${string}` | `price-up:${string}` | `price-down:${string}` | `fleet:${string}:${number}` | `printer:${string}` | `tech:${string}` | `mdl:${string}` | `stl:${string}` | `day:${number}` | `am:${string}:${0 | 1}` | `pat:${string}`;
+  | `ad:${string}` | `t:${string}` | `col:${number}` | `material:${string}` | `price-up:${string}` | `price-down:${string}` | `fleet:${string}:${number}` | `printer:${string}` | `tech:${string}` | `mdl:${string}` | `stl:${string}` | `day:${number}` | `survey:${string}` | `am:${string}:${0 | 1}` | `pat:${string}`;
 
 /** Older action names of rewarded placements, kept so `act('boost')` and friends keep working. */
 const LEGACY_AD = { boost: 'boost', adorder: 'order', adrepair: 'repair', offx2: 'offline' } as const;
@@ -154,6 +155,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'automat') return toggleAutoMaterial(s);
       if (a.startsWith('day:')) return newDay(s, ctx, Number(a.slice(4)));
       if (a === 'rack') { const ok = buyRack(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
+      if (a.startsWith('survey:')) { const ok = pickSurvey(s, ctx, a.slice('survey:'.length)); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'proc1') { assignPoint(s, 'proc'); return true; }
       if (a === 'procmax') { assignPoint(s, 'proc', true); return true; }
       if (a === 'mem1') { assignPoint(s, 'mem'); return true; }

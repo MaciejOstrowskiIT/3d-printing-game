@@ -1,10 +1,12 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { HINTS } from '../../content/hints';
 import { li, prefs, reducedMotion, t } from '../i18n';
+import { monitorNewContent } from '../newContent';
 import { act, dialog, mobileView, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
 import { AlphaBadge } from './AlphaBadge';
 import { AwayDialog } from './AwayDialog';
+import { NewContentDot } from './hud/newContentDot';
 import { NotificationToasts } from './hud/notifications';
 import { ReportDialog } from './ReportDialog';
 import { SaveDialog } from './SaveDialog';
@@ -42,7 +44,7 @@ function Dock() {
   return (
     <nav class="dock nav4" aria-label={t('tabsNav')}>
       <button class="tab" aria-current={current(on('p'))} onClick={() => go('p')}>
-        <NavIcon d="M4 4h16v16H4zM8 15h8M10 4v6h4V4" /><span>{t('navProd')}</span>{(b.workshop || offer) && <AlertDot />}
+        <NavIcon d="M4 4h16v16H4zM8 15h8M10 4v6h4V4" /><span>{t('navProd')}</span>{b.workshop || offer ? <AlertDot /> : b.fresh.materials.length > 0 && <NewContentDot />}
       </button>
       <button class="tab" aria-current={current(on('s'))} disabled={!v.sales} onClick={() => go('s')}>
         <NavIcon d="M4 20V10M10 20V4M16 20v-7M22 20H2" /><span>{t('navSales')}</span>
@@ -50,11 +52,11 @@ function Dock() {
       <PrintButton short />
       <button class="tab" aria-current={current(v.tab === 'r')} disabled={!research} onClick={() => { ui(s => { s.tab = 'r'; }); window.scrollTo({ top: 0 }); }}>
         <NavIcon d="M6 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M18 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M12 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M7.5 8l3.5 8M16.5 8 13 16" />
-        <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} />}
+        <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} fresh={b.fresh.research} />}
       </button>
       <button class="tab" aria-current={current(v.tab === 'a')} onClick={() => { ui(s => { s.tab = 'a'; }); window.scrollTo({ top: 0 }); }}>
         <NavIcon d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
-        <span>{t('tabA')}</span>
+        <span>{t('tabA')}</span>{b.fresh.achievements && <NewContentDot />}
       </button>
     </nav>
   );
@@ -73,6 +75,7 @@ function OnboardingHint() {
 }
 
 export function App() {
+  useLayoutEffect(monitorNewContent, []);
   const tab = useS(s => s.tab);
   const sp = useS(s => s.ph === 2);
   const lang = prefs.value.lang;

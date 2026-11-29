@@ -1,8 +1,11 @@
+import { useEffect, useRef } from 'preact/hooks';
 import { MATERIALS, materialDemand } from '../../../content/materials';
 import { spoolPrice } from '../../../core/formulas';
 import { act, useS } from '../../store';
 import { li, mass, money, t } from '../../i18n';
+import { markMaterialSeen, newContent } from '../../newContent';
 import { BuyButton, CardHead, Item } from '../common';
+import { NewContentDot } from '../hud/newContentDot';
 
 function AutoMaterialToggle() {
   const on = useS(s => s.autoMat);
@@ -26,10 +29,23 @@ export function Materials() {
     })),
   }));
   const canSwitch = rows.length > 1;
+  const section = useRef<HTMLElement>(null);
+  const pending = newContent.value.materials;
+  useEffect(() => {
+    if (!pending.length || !section.current || typeof IntersectionObserver !== 'function') return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio >= 0.5) markMaterialSeen((entry.target as HTMLElement).dataset.material!);
+      }
+    }, { threshold: 0.5 });
+    const actions = section.current.querySelectorAll<HTMLElement>('[data-material]');
+    for (const row of actions) if (pending.includes(row.dataset.material!)) observer.observe(row);
+    return () => observer.disconnect();
+  }, [pending]);
 
   return (
-    <section class="card wide v-p materials">
-      <CardHead title={t('materialsTitle')} />
+    <section class="card wide v-p materials" ref={section}>
+      <CardHead title={t('materialsTitle')} aside={pending.length > 0 ? <NewContentDot /> : undefined} />
       <p class="hint">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
       {canSwitch && <AutoMaterialToggle />}
@@ -38,7 +54,7 @@ export function Materials() {
           t('materialPrice', money(cost * 1000 / grams)),
           ...(canSwitch ? [t('materialMatch', Math.round((bonus - 1) * 100))] : []),
         ].join(' · ')}>
-          <div class="material-actions" role="group" aria-label={m.name[li()]}>
+          <div class="material-actions" data-material={m.id} role="group" aria-label={m.name[li()]}>
             <BuyButton action={`spool:${m.id}`} cost={cost} have={funds} label={t('materialBuy', mass(grams), money(cost))}
               modifiedAction={e => e.shiftKey ? `spool:${m.id}:100` : e.ctrlKey ? `spool:${m.id}:10` : undefined} />
             <BuyButton action={`spool:${m.id}:10`} cost={cost10} have={funds} label={t('materialBuy', mass(10_000), money(cost10))} />

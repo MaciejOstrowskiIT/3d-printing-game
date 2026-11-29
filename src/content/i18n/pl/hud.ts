@@ -43,6 +43,7 @@ export const hudTexts = {
   tabsNav: 'Widoki gry',
   hudNav: 'Stan warsztatu',
   tabAlert: '(wymaga uwagi)',
+  tabNewContent: '(nowa zawartość)',
   tabReady: '(gotowe: {0})',
   computer: 'Komputer',
 };

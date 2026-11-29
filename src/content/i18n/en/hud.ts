@@ -43,6 +43,7 @@ export const hudTexts = {
   tabsNav: 'Game views',
   hudNav: 'Workshop status',
   tabAlert: '(needs attention)',
+  tabNewContent: '(new content)',
   tabReady: '({0} ready)',
   computer: 'Computer',
 };
