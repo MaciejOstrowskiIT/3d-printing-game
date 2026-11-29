@@ -29,6 +29,7 @@ export const sideTexts = {
   kbd: 'Spacja',
   printBtnS: 'Szybciej',
   printProgress: 'Postęp wydruku',
+  turbo: 'TURBO',
   perFigS: 'Na figurkę',
   printed: 'wydrukowanych figurek',
   printBtn: 'Przyspiesz druk',
