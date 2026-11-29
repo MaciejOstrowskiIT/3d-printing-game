@@ -15,6 +15,7 @@ import { platform } from './platform';
 
 export type Lang = 'pl' | 'en';
 export type Notation = 'short' | 'scientific' | 'full';
+export type Theme = 'system' | 'light' | 'dark';
 /** Player preferences, kept in the platform preferences (not in GameState). Missing optional fields use defaults. */
 export interface Prefs {
   lang: Lang; mute: boolean; view?: 'room' | 'close';
@@ -26,11 +27,17 @@ export interface Prefs {
   motion?: boolean;
   /** Show the onboarding hints (default on). */
   hints?: boolean;
+  /** Colour scheme (default follows the system). */
+  theme?: Theme;
 }
 
 function loadPrefs(): Prefs {
   const base: Prefs = { lang: (navigator.language || 'pl').toLowerCase().startsWith('pl') ? 'pl' : 'en', mute: false };
-  try { return { ...base, ...JSON.parse(platform.loadPrefs() || '{}') }; } catch { return base; }
+  try {
+    const saved: Partial<Prefs> | null = JSON.parse(platform.loadPrefs() || '{}');
+    const theme = saved?.theme;
+    return { ...base, ...saved, theme: theme === 'light' || theme === 'dark' ? theme : 'system' };
+  } catch { return base; }
 }
 
 export const prefs = signal<Prefs>(loadPrefs());

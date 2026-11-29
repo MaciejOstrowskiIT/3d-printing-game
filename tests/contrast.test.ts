@@ -34,7 +34,7 @@ const PAIRS: [string, string[]][] = [
   ['mute', ['bg', 'card', 'sub']],
   ['acc', ['card', 'sub', 'accS']],
   ['bad', ['card', 'sub', 'badS']],
-  ['orT', ['card', 'sub', 'orS']],
+  ['orT', ['bg', 'card', 'sub', 'orS']],
 ];
 
 describe('colour contrast of text tokens', () => {

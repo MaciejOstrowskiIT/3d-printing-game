@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { fmtAs, prefs, reducedMotion, setPrefs, t, type Notation } from '../i18n';
+import { fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type Theme } from '../i18n';
 import { dialog, resetGame } from '../store';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
 
 const NOTATIONS: [Notation, 'setNotationShort' | 'setNotationScientific' | 'setNotationFull'][] =
   [['short', 'setNotationShort'], ['scientific', 'setNotationScientific'], ['full', 'setNotationFull']];
+const THEMES = [['system', 'setThemeSystem'], ['light', 'setThemeLight'], ['dark', 'setThemeDark']] as const satisfies
+  readonly [Theme, 'setThemeSystem' | 'setThemeLight' | 'setThemeDark'][];
 
 /** Player preferences and access to save and reset actions. */
 export function SettingsDialog() {
@@ -54,6 +56,15 @@ export function SettingsDialog() {
           <div class="set-choice" role="group" aria-labelledby="set-lang">
             <button aria-pressed={p.lang === 'pl'} onClick={() => setPrefs({ lang: 'pl' })}>Polski</button>
             <button aria-pressed={p.lang === 'en'} onClick={() => setPrefs({ lang: 'en' })}>English</button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <b id="set-theme">{t('setTheme')}</b>
+          <div class="set-choice" role="group" aria-labelledby="set-theme">
+            {THEMES.map(([theme, key]) => (
+              <button key={theme} aria-pressed={(p.theme ?? 'system') === theme} onClick={() => setPrefs({ theme })}>{t(key)}</button>
+            ))}
           </div>
         </div>
 
