@@ -91,7 +91,7 @@
   .hud .chips-main>.chip{position:relative;flex:1 1 0;min-width:0;height:62px;box-sizing:border-box;padding:4px 8px;justify-content:flex-start;overflow:hidden}
   .hud .chips-main>.chip.big{overflow:visible}
   /* Compute in space has the longest value ("5,742 / 8.00K"). */
-  .hud .chips-main>.chip.has-act{flex-grow:1.4}
+  .hud .chips-main>.chip.has-act{flex-grow:1.6}
   .hud .chips-main .chip small{font-size:12.5px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hud .chips-main .chip b,.hud .chips-main .chip.big b{font-size:20px;line-height:23px;overflow:hidden;text-overflow:ellipsis}
   .hud .chips-main .chip small.chip-sub{display:block;font-size:11.5px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -38,9 +38,9 @@ test.describe('phone', () => {
     const buy = panel.locator('.pop-buy .buy').first();
     await expect(buy).toBeEnabled();
     await buy.tap();
-    const after = await state(page);
-    expect(after.zl).toBeLessThan(before.zl);
-    expect(after.fil).toBeGreaterThan(before.fil);
+    // Income keeps flowing while the test runs, so the purchase is checked on the filament side: a whole spool arrived
+    // (printing uses far less in that time).
+    expect((await state(page)).fil).toBeGreaterThan(before.fil + before.spoolG / 2);
 
     const auto = panel.getByRole('checkbox');
     if (await auto.count()) {
@@ -95,7 +95,7 @@ test.describe('desktop', () => {
     const panel = page.locator('.hud-pop.pop-fil');
     const before = await state(page);
     await panel.locator('.pop-buy .buy').first().click();
-    expect((await state(page)).fil).toBeGreaterThan(before.fil);
+    expect((await state(page)).fil).toBeGreaterThan(before.fil + before.spoolG / 2);
     await expect(tile(page, 'Total playtime')).toBeVisible();
 
     await page.mouse.move(5, 700);
