@@ -53,13 +53,17 @@ export function ResearchPreview() {
     <section class="card wide rprev">
       <div class="head rp-head">
         <h2>
-          {t('rpTitle')}<span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready}>{t('rpReady', v.ready)}</span>
+          {t('rpTitle')}
+          {/* Phones show only the count, so the title and the tree link share one line. */}
+          <span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready} title={t('rpReady', v.ready)}>
+            <span class="rp-long">{t('rpReady', v.ready)}</span><span class="rp-short">{v.ready}</span>
+          </span>
           {fresh && <NewContentText />}
         </h2>
         <button class="rp-all" onClick={() => ui(s => { s.tab = 'r'; })}>{t('rpAll')} →</button>
       </div>
       <div class="rp-points">
-        <span>{t('rpPoints', fmt(v.fp))}</span>
+        <span><span class="rp-long">{t('rpPoints', fmt(v.fp))}</span><span class="rp-short">{t('rpPointsShort', fmt(v.fp))}</span></span>
         <span class="pts"><button disabled={v.fp < 1} onClick={() => act('proc1')}>{t('rpProc')}</button><button disabled={v.fp < 1} onClick={() => act('mem1')}>{t('rpMemBtn')}</button></span>
       </div>
       <div class="rp-list">
