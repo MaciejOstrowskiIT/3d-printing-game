@@ -36,7 +36,7 @@ export function NotificationPanel() {
         {list.length > 0 && <button type="button" class="notif-clear-all" onClick={clearAllNotes}>{t('notifClearAll')}</button>}
       </div>
       {list.length === 0
-        ? <p class="hint">{t('notifNone')}</p>
+        ? <p class="hint empty-hint">{t('notifNone')}</p>
         : <ul class="notif-list">
             {list.map(n => (
               <li key={n.key}>

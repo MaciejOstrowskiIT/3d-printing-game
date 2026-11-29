@@ -1,0 +1,23 @@
+/* UI states: opening animations, empty-state hints, loading placeholders.
+   Animations use only opacity and transform, so nothing around an opening panel moves (layout tests keep CLS < 0.02).
+   They run only with full motion: App sets data-motion=reduced from the Reduce motion setting or the system setting. */
+
+/* Opening: HUD panels drop in, dialogs grow in, expanded sidebar parts fade in. Each plays once, when it appears. */
+@keyframes ui-drop-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes ui-grow-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes ui-fade-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+:root[data-motion=full] .hud-pop{animation:ui-drop-in .18s ease-out}
+:root[data-motion=full] .modal[open] .modal-box{animation:ui-grow-in .18s ease-out}
+:root[data-motion=full] .goal p.expanded,
+:root[data-motion=full] .side-journal.open .log{animation:ui-fade-in .16s ease-out}
+
+/* Empty states: a one-line hint on what to do next. */
+.empty-hint{color:var(--mute);font-style:italic}
+.pop-list+.empty-hint{margin-top:8px}
+.tree-ready{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-ready:not(.empty-hint){color:var(--ink);font-weight:600}
+
+/* Loading: a button waiting for an ad keeps its size and shimmers. */
+@keyframes ui-shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
+.is-loading{cursor:progress}
+:root[data-motion=full] .is-loading{background-image:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--card) 55%,transparent) 50%,transparent 70%);background-size:200% 100%;background-repeat:no-repeat;animation:ui-shimmer 1.2s linear infinite}
