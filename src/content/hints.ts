@@ -6,7 +6,7 @@ import { TREE } from './tree';
 export const HINTS = [
   {
     id: 'print',
-    text: ['Drukarka pracuje sama. Przytrzymaj „Przyspiesz druk” albo Spację, żeby ją pogonić.', 'The printer runs on its own. Hold Speed up printing or Space to push it.'],
+    text: ['Drukarka pracuje sama. Przytrzymaj „Drukuj” albo Spację, żeby dołożyć pracy ręcznie.', 'The printer runs on its own. Hold Print or Space to add work by hand.'],
     when: (s: GameState) => s.goal === 0 && s.fil > 0,
   },
   {

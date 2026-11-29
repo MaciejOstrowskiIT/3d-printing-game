@@ -1,17 +1,50 @@
+import { useEffect, useRef } from 'preact/hooks';
 import { DEFAULT_MODEL, MODEL } from '../../../content/models';
 import { printProgress } from '../../../systems/fleet';
-import { li, t } from '../../i18n';
-import { useS } from '../../store';
+import { canPrintManual } from '../../../systems/models';
+import { li, reducedMotion, t } from '../../i18n';
+import { game, useS } from '../../store';
 import { Meter, useHold } from '../common';
 
+/** Hotend over the bed: filament in, heater block, nozzle, a fresh line of print. The nozzle part nods on each press. */
+const NozzleIcon = () => (
+  <svg class="pbtn-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g class="pbtn-head"><path d="M12 1.5V5M6.5 5h11v5h-11zM9 10h6l-2 4h-2z" /></g>
+    <path d="M5 21h14M9 17.5h6" />
+  </svg>
+);
+
+/** The main action: print by hand on the main printer (systems/models.ts printManual). Held, it repeats; Space does
+ *  the same (App.tsx). Short form for the phone dock: "Print!" with the full name as its accessible name. Disabled,
+ *  it says why (no filament) instead of just turning grey. */
 export function PrintButton({ short }: { short?: boolean }) {
-  const disabled = useS(s => s.fil <= 0);
+  const disabled = useS(s => !canPrintManual(s));
   const mdl = useS(s => s.mdl);
   const hold = useHold('print');
-  const label = mdl === DEFAULT_MODEL.id ? t('printBtn') : t('printBtnM', MODEL[mdl]?.name[li()] ?? '');
+  const ref = useRef<HTMLButtonElement>(null);
+  // A short nod of the nozzle for every press that printed (pointer, hold repeat or Space), next to the turbo bar.
+  useEffect(() => game.on(e => {
+    if (e.type !== 'printed' || !e.manual || reducedMotion()) return;
+    ref.current?.querySelector('.pbtn-head')?.animate?.(
+      [{ transform: 'none' }, { transform: 'translateY(2.5px)' }, { transform: 'none' }],
+      { duration: 160, easing: 'ease-out' },
+    );
+  }), []);
+  const model = mdl === DEFAULT_MODEL.id ? '' : MODEL[mdl]?.name[li()] ?? '';
+  const full = model ? t('printBtnMA', model) : t('printBtn');
+  if (short) {
+    return (
+      <button ref={ref} class="pbtn" disabled={disabled} aria-label={disabled ? t('printBtnEmptyA') : full} {...hold}>
+        <NozzleIcon /><span>{disabled ? t('printBtnEmpty') : t('printBtnS')}</span>
+      </button>
+    );
+  }
   return (
-    <button class="pbtn" disabled={disabled} {...hold}>
-      {short ? t('printBtnS') : <><span>{label}</span><kbd>{t('kbd')}</kbd></>}
+    <button ref={ref} class="pbtn" disabled={disabled} {...hold}>
+      <NozzleIcon />
+      {disabled
+        ? <span>{t('printBtnEmptyA')}</span>
+        : <><span>{model ? t('printBtnM', model) : t('printBtn')}</span><kbd>{t('kbd')}</kbd></>}
     </button>
   );
 }

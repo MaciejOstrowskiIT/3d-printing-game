@@ -88,7 +88,7 @@ export function App() {
   useEffect(() => { document.body.classList.toggle('space', sp); }, [sp]);
   useEffect(() => { document.documentElement.lang = lang; document.title = t('title') + (lang === 'pl' ? ' — gra' : ' — game'); }, [lang]);
   useEffect(() => {
-    // Holding Space repeats like holding the Speed up printing button (ui/components/common.tsx useHold): one press
+    // Holding Space repeats like holding the Print button (ui/components/common.tsx useHold): one press
     // at once, then one every 170 ms after 380 ms. The key's own auto-repeat is ignored, so its rate does not matter.
     let wait = 0, every = 0;
     const release = () => { clearTimeout(wait); clearInterval(every); wait = every = 0; };

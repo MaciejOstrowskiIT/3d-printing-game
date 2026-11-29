@@ -1,4 +1,4 @@
-/** Display-only pacing for the printer close-up (scene/printer.ts): the turbo bar that builds while Speed up printing
+/** Display-only pacing for the printer close-up (scene/printer.ts): the turbo bar that builds while the Print button
  *  is held, the spool spin-up that goes with it, and the stack of finished prints shown at high production rates.
  *  None of this changes the game rules: a press still adds its fixed share of work (systems/models.ts). */
 

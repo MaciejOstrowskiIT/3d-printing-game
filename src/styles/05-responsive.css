@@ -35,7 +35,8 @@
   .dock .tab:is([aria-selected=true],[aria-current=page]){background:var(--sub);box-shadow:none;color:var(--ink)}
   .dock .pbtn{width:132px;min-height:58px;border-radius:16px;margin-top:-22px;box-shadow:0 6px 18px #0004;font-size:16px;background:var(--or);border-color:var(--or)}
   .dock .pbtn:hover:not(:disabled){background:var(--orD);border-color:var(--orD)}
-  .dock .pbtn:disabled{background:#8a8a93;border-color:#8a8a93;opacity:1}
+  /* Disabled only when a press does nothing (no filament): a hollow, muted button that says why, never a grey "Print!". */
+  .dock .pbtn:disabled{background:var(--sub);border-color:var(--line);color:var(--mute);opacity:1;box-shadow:none}
   .mset{display:grid;margin-top:20px}
   .mset button{min-height:36px;font-size:13.5px}
 }
