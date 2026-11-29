@@ -14,6 +14,7 @@ export const progressTexts = {
   prMore: 'Im więcej wydrukujesz, tym więcej patentów: kolejny przy {0} figurek.',
   achTitle: 'Osiągnięcia',
   achToast: 'Osiągnięcie odblokowane',
+  achToastMany: 'Odblokowane osiągnięcia: {0}',
   achHidden: '???',
   achHiddenD: 'Ukryte osiągnięcie.',
   boostItem: 'Nadgodziny',
