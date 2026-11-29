@@ -1,9 +1,10 @@
 # Notes for coding agents
 
-More than one agent works on this repo in parallel (Claude, Codex). Read this before you start, and check
+More than one agent works on this repo in parallel (Claude, Codex, Gemini). Read this before you start, and check
 what is in flight on GitHub (see "In flight" below).
 
-Planned work: GitHub Issues (see `ROADMAP.md` for the labels and direction). Pick an unassigned `next-up` issue,
+Planned work: GitHub Issues (see `ROADMAP.md` for the labels and direction). Pick an unassigned `next-up` issue
+with your agent label (`agent:claude`, `agent:codex`, `agent:gemini`; no agent label = anyone),
 assign yourself, and open the PR with `Closes #<issue>`.
 
 ## Rules

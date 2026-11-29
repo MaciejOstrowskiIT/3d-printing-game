@@ -4,7 +4,7 @@ The task board lives in **GitHub Issues**, not in this file (status edits here c
 
 - Open work: <https://github.com/MaciejOstrowskiIT/3d-printing-game/issues>
 - Pick one: label `next-up` (ready), lanes `lane:qa` and `lane:gameplay`, size `effort:S|M|L`.
-  Claim it by assigning yourself or adding `agent:claude` / `agent:codex`. Open the PR with `Closes #<issue>`.
+  Claim it by assigning yourself or adding `agent:claude` / `agent:codex` / `agent:gemini`. Open the PR with `Closes #<issue>`.
 - Needs Maciej (infra, portal accounts, playtests): label `owner:maciej`.
 - Not scheduled: label `backlog`.
 - In review = an open PR; done = a merged PR that closed its issue.
