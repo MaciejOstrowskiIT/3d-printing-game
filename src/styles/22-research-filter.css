@@ -1,0 +1,7 @@
+/* Research tree filters and search (ui/components/research/tree.tsx) */
+.tfilter{display:grid;gap:6px;margin-bottom:10px}
+.tfilter .seg{margin-bottom:0}
+.tfilter .seg button{min-height:44px}
+.tsearch{min-width:0;width:100%;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 16px Barlow,sans-serif}
+.tree-none{margin:4px 0 8px}
+@media (min-width:821px){.tfilter{grid-template-columns:auto minmax(180px,320px);align-items:center;justify-content:space-between}.tfilter .seg button,.tsearch{min-height:36px}}

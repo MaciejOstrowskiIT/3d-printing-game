@@ -6,6 +6,7 @@ import { fmt, li, money, prefs, reducedMotion, t } from '../../i18n';
 import { act, game, ui, useS } from '../../store';
 import { CardHead } from '../common';
 import { onTablistKey } from '../../tablist';
+import { useWide } from '../workshop/orders';
 
 export function costText(n: TreeNode) {
   const c = n.ops ? [t('cOps', fmt(n.ops))] : [];
@@ -96,7 +97,23 @@ function useTreeLines(treeRef: { current: HTMLDivElement | null }, svgRef: { cur
   }, []);
 }
 
+type TreeFilter = 'now' | 'all' | 'done';
+const FILTERS: [TreeFilter, 'trfNow' | 'trfAll' | 'trfDone'][] = [['now', 'trfNow'], ['all', 'trfAll'], ['done', 'trfDone']];
+
+/** Does a node pass the filter ("now" = can buy now, "done" = unlocked) and the search (name or effect, current language)? */
+export function treeMatch(status: string, n: TreeNode, filter: TreeFilter, query: string, lang: 0 | 1) {
+  if (filter === 'now' && status !== 'ready') return false;
+  if (filter === 'done' && status !== 'done') return false;
+  const q = query.trim().toLowerCase();
+  return !q || (n.n[lang] + ' ' + n.d[lang]).toLowerCase().includes(q);
+}
+
 export function Tree() {
+  const isWide = useWide();
+  // Phones start on what can be bought now; wide screens show everything, as before.
+  const [filterPick, setFilter] = useState<TreeFilter | null>(null);
+  const filter = filterPick ?? (isWide ? 'all' : 'now');
+  const [query, setQuery] = useState('');
   const selectedBranch = useS(s => s.br);
   const doneKey = useS(s => s.done.join(','));
   const ready = useS(s => BRANCHES.map((_, c) => TREE.filter(n => n.col === c && nodeStatus(s, n) === 'ready').length).join(','));
@@ -107,8 +124,17 @@ export function Tree() {
   const pages = TREE_PAGES.map((cols, i) => ({ i, cols: cols.filter(c => allVisible.some(n => n.col === c)) })).filter(p => p.cols.length);
   const page = pages.find(p => p.cols.includes(selectedBranch)) ?? pages[0];
   const branches = page?.cols ?? [];
-  const visibleNodes = allVisible.filter(n => branches.includes(n.col));
+  const pageNodes = allVisible.filter(n => branches.includes(n.col));
+  const lang = li();
+  const matches = (n: TreeNode) => treeMatch(nodeStatus(game.s, n), n, filter, query, lang);
+  const visibleNodes = pageNodes.filter(matches);
+  const matchCount = (c: number) => visibleNodes.filter(n => n.col === c).length;
   const br = branches.includes(selectedBranch) ? selectedBranch : branches[0];
+  // The open branch has no match (the default filter, or a search): open the first branch that has one.
+  const firstWithMatch = branches.find(c => matchCount(c) > 0);
+  useEffect(() => {
+    if (firstWithMatch !== undefined && matchCount(br) === 0) ui(s => { s.br = firstWithMatch; });
+  }, [filter, query, firstWithMatch, br, doneKey]);
   // Rows with nothing visible yet collapse, so the tree has no empty gaps (row 1 holds the branch headers).
   const rows = [...new Set(visibleNodes.map(n => n.row))].sort((a, b) => a - b);
   const treeRef = useRef<HTMLDivElement>(null), svgRef = useRef<SVGSVGElement>(null);
@@ -153,11 +179,19 @@ export function Tree() {
           })}
         </div>
       )}
+      <div class="tfilter">
+        <div class="seg" role="group" aria-label={t('trfLabel')}>
+          {FILTERS.map(([id, key]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(key)}</button>)}
+        </div>
+        <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
+          onInput={e => setQuery(e.currentTarget.value)} />
+      </div>
       <div class="brsel">
         {branches.map(i => (
           <button key={i} aria-pressed={i === br} onClick={() => ui(s => { s.br = i; })}>{BRANCHES[i][li()][0]}{counts[i] ? ` (${counts[i]})` : ''}</button>
         ))}
       </div>
+      {visibleNodes.length === 0 && <p class="hint tree-none">{t('trfNone')}</p>}
       <div class="tscroll">
         <div class="tree" ref={treeRef} style={{ '--branch-count': branches.length }} onKeyDown={e => { if (e.key === 'Escape') setPin(null); }}>
           <svg ref={svgRef} />
