@@ -6,7 +6,9 @@ import space from '../../promo/states/space.json' with { type: 'json' };
 const sampleMs = 4000;
 // Leave headroom for runner variance and another few cards, while catching a return to per-tick rendering.
 const renderBudget = { workshop: 850, space: 500 };
-const tickBudgetMs = 8;
+// The p95 of ~40 ticks is the second slowest one, so a shared CI runner can trip a tight limit with one stall (8.1 ms
+// seen on CI where the same build measures ~1.3 ms locally at 6x). 12 ms still catches a real per-tick cost regression.
+const tickBudgetMs = 12;
 
 test.describe('mobile performance', () => {
   // Both QA projects share Chromium. Use the mobile project with the requested iPhone SE dimensions.
