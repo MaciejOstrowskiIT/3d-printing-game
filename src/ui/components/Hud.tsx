@@ -6,8 +6,7 @@ import { piecesInStock } from '../../systems/inventory';
 import { eff, gpu, opsCap } from '../../core/formulas';
 import { dur, fmt, mass, money, t } from '../i18n';
 import { currentSecondIncome } from '../../systems/workshopStats';
-import { notifRequest, useS } from '../store';
-import { useShown } from '../uiClock';
+import { notifRequest, useDisplayS, useS } from '../store';
 import { WorkshopStats } from './WorkshopStats';
 import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
@@ -23,12 +22,16 @@ import { ordersFocus } from './workshop/orders';
 
 export function Hud() {
   const v = useS(s => ({
-    sp: s.ph === 2, g: s.goal, zl: s.zl, inv: s.ph === 2 ? Math.floor(s.inv) : MODELS.reduce((sum, m) => sum + piecesInStock(s, m.id), 0), fil: mass(s.fil), filWarn: s.ph === 1 && (s.fil < gpu(s) || (filamentRunway(s) < BAL.filamentWarnSeconds && !autobuyOn(s) && s.total > 0)),
-    earn: s.ph === 1 ? currentSecondIncome(s) : 0, run: s.ph === 1 ? filamentRunway(s) : Infinity, auto: autobuyOn(s),
-    real: (s.slow || 1) > 1, farmOn: s.farmOn, en: Math.round(eff(s) * 100), ops: fmt(Math.floor(s.ops)) + ' / ' + fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
-  }), );
-  // Chip numbers follow the display clock; which chips show and what opens stays on every tick.
-  const d = useShown(v);
+    sp: s.ph === 2, g: s.goal,
+    filWarn: s.ph === 1 && (s.fil < gpu(s) || (filamentRunway(s) < BAL.filamentWarnSeconds && !autobuyOn(s) && s.total > 0)),
+    auto: autobuyOn(s), real: (s.slow || 1) > 1, farmOn: s.farmOn, weakPower: Math.round(eff(s) * 100) < 100,
+  }));
+  // Keep warnings and chip availability live. Counters only need the display clock.
+  const d = useDisplayS(s => ({
+    zl: s.zl, inv: s.ph === 2 ? Math.floor(s.inv) : MODELS.reduce((sum, m) => sum + piecesInStock(s, m.id), 0),
+    fil: mass(s.fil), earn: s.ph === 1 ? currentSecondIncome(s) : 0, run: s.ph === 1 ? filamentRunway(s) : Infinity,
+    en: Math.round(eff(s) * 100), ops: fmt(Math.floor(s.ops)) + ' / ' + fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
+  }));
   const unlocked = useResearchUnlocked();
   const compute = <Chip show={unlocked} icon="compute" label={t('compute')} value={d.ops} onAct={goToResearch} actHint={t('hudGoResearch')} />;
   const hud = useRef<HTMLElement>(null);
@@ -82,18 +85,18 @@ export function Hud() {
         {/* Main tiles: one row of up to three on a phone. Secondary values sit in the slim line below them there;
             on a wide screen both groups flow in one row. */}
         <div class="chips-main">
-          <Chip show={!v.sp && v.g >= 1} big icon="funds" label={t('funds')} value={<CountUp value={v.zl} format={money} />} pop={control} popId="funds"
+          <Chip show={!v.sp && v.g >= 1} big icon="funds" label={t('funds')} value={<CountUp value={d.zl} format={money} />} pop={control} popId="funds"
             sub={<>{(d.earn > 0 ? '+' : '') + t('moneyRate', money(d.earn))}<FundsSparkline /></>}><GainFloats /></Chip>
           <Chip show={!v.sp} icon="filament" label={t('filament')} value={d.fil} warn={v.filWarn} pop={control} popId="fil"
-            sub={Number.isFinite(d.run) && !d.auto ? t('filLeft', dur(Math.round(d.run))) : d.auto ? t('filAuto') : undefined}
-            meter={Number.isFinite(d.run) && !d.auto ? (100 * d.run) / 600 : undefined} />
-          <Chip show={v.g >= 1} icon="stock" label={t('stock')} value={<CountUp value={v.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock" />
+            sub={Number.isFinite(d.run) && !v.auto ? t('filLeft', dur(Math.round(d.run))) : v.auto ? t('filAuto') : undefined}
+            meter={Number.isFinite(d.run) && !v.auto ? (100 * d.run) / 600 : undefined} />
+          <Chip show={v.g >= 1} icon="stock" label={t('stock')} value={<CountUp value={d.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock" />
           <Chip show={v.sp} icon="matter" label={t('matter')} value={d.mat} />
           {v.sp && compute}
         </div>
         <div class="chips-more">
           {!v.sp && compute}
-          <Chip show={!v.sp && v.farmOn} icon="power" label={t('power')} value={d.en + '%'} warn={v.en < 100} />
+          <Chip show={!v.sp && v.farmOn} icon="power" label={t('power')} value={d.en + '%'} warn={v.weakPower} />
           <Chip show={v.real} icon="real" label={t('realBadge')} value={t('realBadgeV')} />
           <PlaytimeChip />
         </div>

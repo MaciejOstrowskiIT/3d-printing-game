@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/game';
-import { act, game } from '../store';
+import { act, game, useDisplayS, useS } from '../store';
 import { money, reducedMotion, t } from '../i18n';
 import { useShown } from '../uiClock';
 
@@ -30,10 +30,12 @@ export function useHold(action: Action) {
 
 /** Purchase button: an outline that fills up as you save, with how much is missing; solid once you can afford it.
  *  `unit` formats the missing amount (money by default, figurines in space). */
-export function BuyButton({ cost, have, label, action, unit = money, modifiedAction }: {
+interface BuyButtonProps {
   cost: number; have: number; label: string; action: Action; unit?: (n: number) => string;
   modifiedAction?: (event: MouseEvent) => Action | undefined;
-}) {
+}
+
+export function BuyButton({ cost, have, label, action, unit = money, modifiedAction }: BuyButtonProps) {
   const [flash, setFlash] = useState(0);
   const ok = have >= cost;
   // Enabled on the very tick it becomes affordable; the fill and the missing amount follow the display clock (a
@@ -57,6 +59,16 @@ export function BuyButton({ cost, have, label, action, unit = money, modifiedAct
       {flash > 0 && <span key={flash} class="buy-flash" aria-hidden="true" />}
     </button>
   );
+}
+
+/** The parent can stay stable while only its purchase buttons react to changing balances. */
+export function WalletBuyButton({ wallet, ...props }: Omit<BuyButtonProps, 'have'> & { wallet: 'zl' | 'inv' }) {
+  useS(s => s[wallet] >= props.cost);
+  const shown = useDisplayS(s => Math.min(s[wallet], props.cost));
+  const live = game.s[wallet];
+  // A threshold crossing takes effect immediately, even if the displayed balance is still stale.
+  const have = (live >= props.cost) === (shown >= props.cost) ? shown : live;
+  return <BuyButton {...props} have={have} />;
 }
 
 export const Tile = ({ label, value, warn }: { label: string; value: string; warn?: boolean }) => (

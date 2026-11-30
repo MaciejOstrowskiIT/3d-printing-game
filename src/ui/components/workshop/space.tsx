@@ -1,18 +1,19 @@
 import { BAL } from '../../../content/balance';
 import { droneCost, fabCost, spaceRate } from '../../../core/formulas';
-import { useS } from '../../store';
-import { useShown } from '../../uiClock';
+import { useDisplayS, useS } from '../../store';
 import { fmt, nf, t } from '../../i18n';
-import { BuyButton, CardHead, Item, Meter, Tile } from '../common';
+import { CardHead, Item, Meter, Tile, WalletBuyButton } from '../common';
 import { RewardedRows } from './rewarded';
+
+const figures = (n: number) => t('figs', fmt(n));
 
 export function Space() {
   const v = useS(s => ({
-    mat: s.mat, mat0: s.mat0, ft: s.ft, rate: spaceRate(s), inv: s.inv, drones: s.drones, fabs: s.fabs,
+    drones: s.drones, fabs: s.fabs,
     dRate: BAL.droneMining * s.dMul, fRate: BAL.fabThroughput * s.fMul, dCost: droneCost(s), fCost: fabCost(s),
   }));
   // Belt numbers follow the display clock; the buy buttons get the live figurine count.
-  const d = useShown(v);
+  const d = useDisplayS(s => ({ mat: s.mat, mat0: s.mat0, ft: s.ft, rate: spaceRate(s) }));
   const pct = 100 * (1 - d.mat / d.mat0);
   return (
     <section class="card space-belt">
@@ -25,10 +26,10 @@ export function Space() {
       </div>
       <RewardedRows />
       <Item name={t('droneItem')} sub={t('droneSub', fmt(v.drones), fmt(v.dRate, 1))}>
-        <BuyButton action="drone" cost={v.dCost} have={v.inv} label={t('figs', fmt(v.dCost))} unit={n => t('figs', fmt(n))} />
+        <WalletBuyButton wallet="inv" action="drone" cost={v.dCost} label={t('figs', fmt(v.dCost))} unit={figures} />
       </Item>
       <Item name={t('fabItem')} sub={t('fabSub', fmt(v.fabs), fmt(v.fRate, 1))}>
-        <BuyButton action="fab" cost={v.fCost} have={v.inv} label={t('figs', fmt(v.fCost))} unit={n => t('figs', fmt(n))} />
+        <WalletBuyButton wallet="inv" action="fab" cost={v.fCost} label={t('figs', fmt(v.fCost))} unit={figures} />
       </Item>
       <p class="hint">{t('spaceHint')}</p>
     </section>
