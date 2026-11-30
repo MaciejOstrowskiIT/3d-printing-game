@@ -50,7 +50,7 @@ export const hudTexts = {
   filament: 'Filament',
   power: 'Power',
   compute: 'Compute',
-  matter: 'Belt matter',
+  matter: 'Matter',
   tabW: 'Workshop',
   tabR: 'Research',
   tabA: 'Achievements',
