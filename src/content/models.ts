@@ -81,6 +81,18 @@ export const MODELS: PrintModel[] = [
     shape: [150, 150, 136, 64, 58, 72, 82, 78, 70, 62, 68, 58, 42, 28],
   },
   {
+    id: 'colorMascot', seconds: 8, value: 1.08, market: 0.08, material: 1.35, design: 40000, unlockAt: 150000, printerType: 'multicolor',
+    name: ['Kolorowa maskotka', 'Multi-colour mascot'],
+    desc: ['Wielobarwny wydruk bez ręcznego malowania. Klienci płacą więcej, choć zmieniacz marnuje część filamentu.', 'Multi-colour print with no hand painting. Buyers pay more, though swaps waste some filament.'],
+    shape: [54, 62, 68, 66, 56, 48, 52, 46, 36],
+  },
+  {
+    id: 'speedFigurine', seconds: 0.8, value: 0.9, market: 0.95, material: 0.85, design: 55000, unlockAt: 150000, printerType: 'corexy',
+    name: ['Figurka ekspresowa', 'Speed figurine'],
+    desc: ['Prosta figurka projektowana pod wysokie przyspieszenia CoreXY. Tania, ale schodzi błyskawicznie.', 'A simple figurine tuned for high CoreXY accelerations. Cheap, yet flies off the shelf.'],
+    shape: [36, 46, 54, 58, 54, 48, 42, 36, 40, 46],
+  },
+  {
     id: 'diceTower', seconds: 12, value: 1.25, market: 0.06, material: 0.3, design: 75000, unlockAt: 150000, printerType: 'resin',
     name: ['Wieża do kości', 'Dice tower'],
     desc: ['Detaliczna wieża z żywicy dla graczy RPG. Wysoka marża i świetny popyt na wyprzedażach.', 'A detailed resin tower for tabletop RPGs. High margin and strong demand during sales.'],

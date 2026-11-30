@@ -1,4 +1,5 @@
 import { BAL } from '../content/balance';
+import { EXTRA_PRINTER_TYPES } from '../content/printerTypes';
 import { log, pick, sfx, type Ctx } from '../core/ctx';
 import { has, type GameState } from '../core/state';
 import { mod } from '../core/mods';
@@ -8,9 +9,12 @@ const SPAGHETTI = 5;
 const WET_FILAMENT = 6;
 const BASE_CAUSES = 5;
 
+const printerBreakdownMul = (s: GameState) =>
+  EXTRA_PRINTER_TYPES.reduce((m, t) => m * ((s.printers?.[t.id] ?? 0) > 0 ? (t.breakdownMul ?? 1) : 1), 1);
+
 /** Seconds until the next breakdown: research, a realistic line and hired technicians change how often they come. */
 const nextBreakdown = (s: GameState, ctx: Ctx) =>
-  pick(ctx, BAL.breakdownEvery) / (mod(s, 'breakdown') * ((s.slow || 1) > 1 ? BAL.realisticBreakdownMul : 1) * technicianMul(s));
+  pick(ctx, BAL.breakdownEvery) / (mod(s, 'breakdown') * ((s.slow || 1) > 1 ? BAL.realisticBreakdownMul : 1) * technicianMul(s) * printerBreakdownMul(s));
 
 /** Breakdown frequency multiplier of the hired technicians (industrial printers, systems/printerTypes.ts). */
 export const technicianMul = (s: GameState) => BAL.technicianBreakdown ** (s.techs?.length ?? 0);
