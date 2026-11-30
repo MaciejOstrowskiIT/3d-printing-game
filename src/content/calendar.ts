@@ -39,9 +39,9 @@ function blackWeek({ y, m, d }: CalDate) {
 
 export const CALENDAR: CalendarEvent[] = [
   {
-    id: 'blackweek', active: blackWeek, demand: 1.5,
+    id: 'blackweek', active: blackWeek, demand: 1.5, models: { lampShade: 1.4, diceTower: 1.4 },
     name: ['Black Week', 'Black Week'],
-    desc: ['Tydzień promocji: popyt ×1,5.', 'A week of deals: demand ×1.5.'],
+    desc: ['Tydzień promocji: popyt ×1,5, abażury i wieże do kości ×1,4.', 'A week of deals: demand ×1.5, lampshades and dice towers ×1.4.'],
   },
   {
     id: 'xmas', active: range(12, 1, 12, 23), demand: 1.4, colors: [2, 4, 5], colorMul: 1.25,
