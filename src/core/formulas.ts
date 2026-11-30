@@ -1,4 +1,5 @@
 import { premiumFor, stockPrice } from '../systems/inventory';
+import { clientDemandMul } from '../systems/clients';
 import { BAL, SPEED } from '../content/balance';
 import { mod } from './mods';
 import { DEFAULT_MATERIAL, MATERIAL, materialDemand } from '../content/materials';
@@ -91,6 +92,7 @@ export const demand = (s: GameState, m = model(s), price = s.price) =>
   (1 + 0.15 * patLvl(s, 'brand')) *
   marketMul(s, 'demand', m.id) *
   modelDemand(m) * materialDemand(feedstock(s, m), m.id) *
+  clientDemandMul(s) *
   mod(s, 'demand') * hard(s, BAL.realisticDemandMul) * SPEED;
 
 export const boostMul = (s: GameState) => (s.boostT > 0 ? BAL.boostMultiplier : 1);

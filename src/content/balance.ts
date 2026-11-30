@@ -65,6 +65,10 @@ export const BAL = {
   orderFirstAt: 45,
   orderEvery: [60, 120],
   orderOffer: 30,
+  clientMaxRep: 5,
+  clientRepPayStep: 0.08,
+  clientRepSizeStep: 0.08,
+  clientMaxDemandBonus: 0.03,
   orderPayMultiplier: 3,
   b2bBonus: 1.5,
 

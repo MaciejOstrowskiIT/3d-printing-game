@@ -116,6 +116,8 @@ export const workshopTexts = {
   weeklyBonus: 'Premia za komplet 3: {0}',
   weeklyBonusDone: 'Premia za 3 wypłacona: {0}',
   weeklyDone: 'Gotowe',
+  clientRep: '★ {0}/{1}',
+  clientNoteOk: 'OK',
   oOffer: '{0} figurek w {1} s, płaci {2}.',
   timeLeft: 'Pozostały czas',
   oProg: 'Zrealizowano {0} z {1}, zapłata {2}.',

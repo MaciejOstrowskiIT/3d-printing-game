@@ -1,13 +1,12 @@
 import { MODEL } from '../content/models';
 import { bookCash } from './workshopStats';
 import { putPieces } from './inventory';
+import { clientPayMul, clientSizeMul, onClientOrderComplete, onClientOrderFail, pickClientIndex } from './clients';
 import { BAL, SPEED } from '../content/balance';
 import { log, pick, sfx, type Ctx } from '../core/ctx';
 import { boostMul, rateBase } from '../core/formulas';
 import { has, type GameState } from '../core/state';
 import { mod } from '../core/mods';
-
-const CLIENTS = 7;
 
 export const pickOrderCooldown = (ctx: Ctx) => pick(ctx, BAL.orderEvery);
 
@@ -16,10 +15,10 @@ function spawnOrder(s: GameState, ctx: Ctx) {
   // The floors and rounding step shrink with the game pace (SPEED), or a slow shop could never finish an order.
   const cap = Math.max(1.5 * SPEED, rateBase(s) / boostMul(s));
   const unit = Math.max(1, Math.round(5 * SPEED));
-  const n = Math.max(3 * unit, Math.round((cap * (20 + ctx.rng() * 20)) / unit) * unit);
+  const c = pickClientIndex(s, ctx);
+  const n = Math.max(3 * unit, Math.round((cap * (20 + ctx.rng() * 20) * clientSizeMul(s, c)) / unit) * unit);
   const time = Math.ceil(((n / cap) * 1.6 + 20) * mod(s, 'orderTime'));
-  const c = Math.floor(ctx.rng() * CLIENTS);
-  s.ord = { n, got: 0, time, left: time, offer: BAL.orderOffer, acc: false, c, pay: n * s.price * BAL.orderPayMultiplier * (has(s, 'b2b') ? BAL.b2bBonus : 1) * mod(s, 'orderPay') };
+  s.ord = { n, got: 0, time, left: time, offer: BAL.orderOffer, acc: false, c, pay: n * s.price * BAL.orderPayMultiplier * clientPayMul(s, c) * (has(s, 'b2b') ? BAL.b2bBonus : 1) * mod(s, 'orderPay') };
   log(s, ctx, 'oNew', '#' + c);
   ctx.emit({ type: 'order', result: 'offered' });
   sfx(ctx, 'alert');
@@ -31,6 +30,7 @@ export function completeOrder(s: GameState, ctx: Ctx) {
   if (!o) return;
   bookCash(s, 'orders', o.pay);
   s.ordDone++;
+  onClientOrderComplete(s, o.c);
   log(s, ctx, 'oOk', '$' + o.pay);
   ctx.emit({ type: 'order', result: 'delivered' });
   s.ord = null;
@@ -77,6 +77,7 @@ export function ordersSystem(s: GameState, dt: number, ctx: Ctx) {
   } else {
     o.left -= dt;
     if (o.left <= 0) {
+      onClientOrderFail(s, o.c);
       releaseOrderStock(s);
       s.ord = null;
       s.pen = BAL.penaltySeconds * mod(s, 'penalty');
