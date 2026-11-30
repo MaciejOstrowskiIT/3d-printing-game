@@ -38,5 +38,28 @@ for (const { locale, price, sales, input, expected, increase, decrease } of [
       await expect(field).toHaveValue(expected[4]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
+
+    test('uses scientific notation until the player edits the exact cents', async ({ page, isMobile }) => {
+      await page.addInitScript(() => localStorage.setItem('drukarnia-pref', JSON.stringify({ notation: 'scientific' })));
+      await page.goto('/#debug');
+      await page.waitForFunction(() => Boolean(window.__drk?.advanceBot));
+      await page.evaluate(save => {
+        window.__drk!.advanceBot!(0);
+        window.__drk!.load(save);
+        window.__drk!.act('price:fig:set:1234567');
+      }, { ...createState(), goal: 1, total: 10 });
+      if (isMobile) await page.locator('.dock').getByRole('button', { name: sales, exact: true }).click();
+
+      const field = page.getByRole('textbox', { name: price });
+      const separator = locale === 'pl-PL' ? ',' : '.';
+      await expect(field).toHaveValue(`1${separator}23e+4`);
+      await field.focus();
+      await expect(field).toHaveValue(`12345${separator}67`);
+      await field.fill(`12400${separator}50`);
+      await field.press('Enter');
+      await expect(field).toHaveValue(`12400${separator}50`);
+      await field.blur();
+      await expect(field).toHaveValue(`1${separator}24e+4`);
+    });
   });
 }

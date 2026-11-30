@@ -96,6 +96,7 @@ const UNITS = {
 
 /** Numbers in a given notation: short (below 10k in full, then tys., mln / K, M), scientific (1.23e6) or full. */
 export function fmtAs(n: number, notation: Notation, d = 0): string {
+  if (!Number.isFinite(n)) return number(n, d);
   if (n < 0) return '−' + fmtAs(-n, notation, d);
   if (n < 1e4 || notation === 'full') return number(n, d);
   if (notation === 'scientific' || n >= 1e21) {

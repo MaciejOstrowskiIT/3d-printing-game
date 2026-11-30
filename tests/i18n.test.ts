@@ -69,6 +69,7 @@ describe('player-facing locale and number formatting', () => {
     try {
       prefs.value = { lang: 'pl', mute: true, notation: 'short' };
       expect(count('figurines', 1_000_002)).toBe('1,00\u00a0mln figurek');
+      expect(count('figurinesAt', 1_000_002)).toBe('1,00\u00a0mln figurek');
       expect(money(1_000_002)).toBe('1,00\u00a0mln\u00a0zł');
       expect(editDecimal(12345.5)).toBe('12345,50');
       prefs.value = { lang: 'en', mute: true, notation: 'scientific' };
