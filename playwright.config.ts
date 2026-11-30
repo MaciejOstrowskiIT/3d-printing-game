@@ -26,8 +26,9 @@ export default defineConfig({
     { name: 'chromium-qa-desktop', testMatch: qaSpecs, testIgnore: walkthroughSpec, use: { ...desktop, baseURL: qaBaseURL } },
     { name: 'chromium-qa-mobile', testMatch: debugSpecs, testIgnore: walkthroughSpec, use: { ...mobile, baseURL: qaBaseURL } },
     // The iPhone SE walkthrough (#233) runs in WebKit and Chromium at the SE size; run it with
-    // `npx playwright test --project=webkit-qa-iphone-se --project=chromium-qa-iphone-se`.
-    { name: 'webkit-qa-iphone-se', testMatch: walkthroughSpec, use: { ...devices['iPhone SE (3rd gen)'], baseURL: qaBaseURL } },
+    // `WEBKIT=1 npx playwright test --project=webkit-qa-iphone-se --project=chromium-qa-iphone-se`.
+    // WebKit is not installed in CI (`npx playwright install webkit` to run it locally): opt in with WEBKIT=1.
+    ...(process.env.WEBKIT ? [{ name: 'webkit-qa-iphone-se', testMatch: walkthroughSpec, use: { ...devices['iPhone SE (3rd gen)'], baseURL: qaBaseURL } }] : []),
     { name: 'chromium-qa-iphone-se', testMatch: walkthroughSpec, use: { ...desktop, viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: qaBaseURL } },
   ],
   webServer: [
