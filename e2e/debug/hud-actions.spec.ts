@@ -18,13 +18,20 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   for (const stage of ['workshop', 'space'] as const) {
-    test(`the ${stage} HUD is one row of main tiles and a slim line, at most 110 px tall`, async ({ page }) => {
+    test(`the ${stage} HUD fits the main tiles and notification bell in two rows`, async ({ page }) => {
       await start(page, stage);
       const hud = page.locator('.hud');
-      expect(await hud.evaluate(e => e.getBoundingClientRect().height)).toBeLessThanOrEqual(110);
+      // The sticky bell shares the 44 px second row (#294). The 62 px first row,
+      // 6 px gap, 12 px padding and 1 px border give a 125 px budget.
+      expect(await hud.evaluate(e => e.getBoundingClientRect().height)).toBeLessThanOrEqual(125);
       const tops = await page.locator('.chips-main > .chip').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
       expect(tops.length).toBe(3);
       expect(new Set(tops).size).toBe(1);
+      const bell = page.locator('.hud-notif .chip.notif');
+      await expect(bell).toBeVisible();
+      const secondRow = await page.locator('.chips-more').evaluate(e => Math.round(e.getBoundingClientRect().top));
+      expect(await bell.evaluate(e => Math.round(e.getBoundingClientRect().top))).toBe(secondRow);
+      expect(secondRow).toBeGreaterThan(tops[0]);
       await expect(tile(page, 'Total playtime')).toBeHidden();
     });
   }
