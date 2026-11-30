@@ -104,7 +104,8 @@ h2{font-size:21px;margin:0;line-height:1.1}
    The doubled class outweighs the per-panel widths set later in the cascade. */
 @media(max-width:820px){
   .hud:has(>.hud-pop){-webkit-backdrop-filter:none;backdrop-filter:none}
-  .hud>.hud-pop.hud-pop{position:fixed;top:auto;left:8px;right:8px;bottom:calc(140px + env(safe-area-inset-bottom));width:auto;max-height:min(70vh,calc(100vh - 156px - env(safe-area-inset-bottom)));max-height:min(70dvh,calc(100dvh - 156px - env(safe-area-inset-bottom)));overscroll-behavior:contain}
+  .hud>.hud-pop.hud-pop{position:fixed;top:auto;left:8px;right:8px;bottom:calc(140px + env(safe-area-inset-bottom));width:auto;max-height:min(70vh,calc(100vh - 258px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));max-height:min(70dvh,calc(100dvh - 258px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));overscroll-behavior:contain}
+  /* 258 = the dock side (140) and the slim sticky HUD (109) plus a gap: a tall panel must not reach the HUD, or its close button sits on the bell. */
 }
 /* Phone menu (dock → Menu): the HUD panels' sheet look, as a modal dialog that sits right above the dock. */
 .menu-sheet.modal{padding:8px 8px calc(84px + env(safe-area-inset-bottom))}

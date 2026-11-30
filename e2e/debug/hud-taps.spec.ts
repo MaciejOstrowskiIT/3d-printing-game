@@ -83,6 +83,9 @@ test.describe('phone', () => {
 
   test('a tap on the bell opens the notifications panel and its entries work', async ({ page }) => {
     await start(page);
+    // As a player does: with the HUD stuck to the top. Unscrolled, the phone panel (a fixed sheet whose height follows the
+    // number of notifications) can cover the bell, which made the second tap flaky under load.
+    await stickHud(page);
     const bell = page.locator('.hud-notif .chip.notif');
     const panel = page.locator('.hud-pop.pop-notif');
     await bell.tap();
