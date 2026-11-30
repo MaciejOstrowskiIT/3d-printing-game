@@ -21,7 +21,10 @@ export interface Slice {
   system?: (s: GameState, dt: number, ctx: Ctx) => void;
 }
 
-const modules = import.meta.glob<Slice>('./slices/*.ts', { eager: true });
+// import.meta.glob exists only under Vite. Playwright specs import this file through createState() in plain Node,
+// where there are no slices to load: the app fills the missing fields from its own defaults when it loads the save.
+let modules: Record<string, Slice> = {};
+try { modules = import.meta.glob<Slice>('./slices/*.ts', { eager: true }); } catch { /* not running under Vite */ }
 const slices: Slice[] = Object.keys(modules).sort().map(k => modules[k]);
 
 export const sliceDefaults = (): Partial<GameState> => Object.assign({}, ...slices.map(s => s.defaults?.()));
