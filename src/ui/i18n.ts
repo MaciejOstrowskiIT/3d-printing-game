@@ -21,6 +21,8 @@ export interface Prefs {
   lang: Lang; mute: boolean; view?: 'room' | 'close';
   /** Sound volume 0–1 (default 1). */
   volume?: number;
+  /** Vibration for important events on supported devices (default on). */
+  vibration?: boolean;
   /** How big numbers are written (default short: 1.2 M). */
   notation?: Notation;
   /** Reduced motion; undefined follows the system setting. */

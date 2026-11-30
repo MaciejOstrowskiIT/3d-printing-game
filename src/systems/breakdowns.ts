@@ -40,7 +40,7 @@ export function breakdownsSystem(s: GameState, dt: number, ctx: Ctx) {
       s.fails++;
       s.fixT = BAL.cameraFix * mod(s, 'repair');
       log(s, ctx, 'brk', '%' + s.brkC);
-      sfx(ctx, 'alert');
+      sfx(ctx, 'alert', 'breakdown');
     }
   } else if (s.amOn.kamera && has(s, 'kamera')) {
     s.fixT -= dt;

@@ -1,6 +1,7 @@
 import { signal, useComputed } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { adState } from '../platform/Platform';
+import { haptic } from '../platform/haptics';
 import { createGame, type Action } from '../core/game';
 import { migrate, serialize } from '../core/save';
 import type { GameState } from '../core/state';
@@ -174,7 +175,10 @@ export const watchAdForOfflineBonus = () => watchRewarded('offline');
 /** Called with the share of a piece each manual click printed (1 = a whole piece). */
 export const printedListeners = new Set<(share: number) => void>();
 game.on(e => {
-  if (e.type === 'sfx') play(e.name);
+  if (e.type === 'sfx') {
+    if (e.name) play(e.name);
+    if (e.cue && prefs.peek().vibration !== false && !adState.playing && !document.hidden) haptic(e.cue);
+  }
   if (e.type === 'printed') printedListeners.forEach(fn => fn(e.share ?? 1));
   if (e.type === 'goal') track('goal', { index: e.index });
   if (e.type === 'phase') track('liftoff');

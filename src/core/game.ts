@@ -168,7 +168,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'procmax') { assignPoint(s, 'proc', true); return true; }
       if (a === 'mem1') { assignPoint(s, 'mem'); return true; }
       if (a === 'memmax') { assignPoint(s, 'mem', true); return true; }
-      if (a.startsWith('t:')) { const ok = buyNode(s, ctx, a.slice(2)); if (ok) sfx(ctx, 'buy'); return ok; }
+      if (a.startsWith('t:')) return buyNode(s, ctx, a.slice(2));
       if (a.startsWith('am:')) { const [, id, v] = a.split(':'); s.amOn[id] = v === '1'; log(s, ctx, v === '1' ? 'amOn' : 'amOff', '@' + id); return true; }
       if (a.startsWith('col:')) { const c = +a.slice(4); if (c === s.col) return false; setColor(s, c); sfx(ctx, 'buy'); return true; }
       return false;

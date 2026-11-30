@@ -67,7 +67,7 @@ export function deliverDaily(s: GameState, ctx: Ctx): boolean {
   s.dbest = Math.max(s.dbest, s.dstreak);
   log(s, ctx, 'dDone', '$' + o.pay, s.dstreak);
   ctx.emit({ type: 'daily', result: 'delivered', streak: s.dstreak });
-  sfx(ctx, 'goal');
+  sfx(ctx, 'goal', 'daily');
   return true;
 }
 

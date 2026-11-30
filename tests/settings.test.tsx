@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { fireEvent, waitFor, within } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createState } from '../src/core/state';
-import { fmt, fmtAs, prefs, reducedMotion, setPrefs } from '../src/ui/i18n';
+import { PREF_KEY } from '../src/platform/Platform';
+import { fmt, fmtAs, prefs, reloadPrefs, reducedMotion, setPrefs } from '../src/ui/i18n';
 import { dialog, game as currentGame } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
@@ -51,6 +52,34 @@ describe('Settings dialog', () => {
     expect(prefs.value.notation).toBe('full');
     fireEvent.click([...box.querySelectorAll('.set-choice button')].find(b => b.textContent === 'Polski')!);
     expect(prefs.value.lang).toBe('pl');
+  });
+
+  it('persists the independent vibration setting and hides it on unsupported devices', async () => {
+    const c = renderHealthyApp(game(), 'en');
+    const settings = within(c.querySelector('.settings-dialog')!);
+    fireEvent.click(within(c.querySelector('.side .settings')!).getByRole('button', { name: 'Settings' }));
+    expect(settings.queryByRole('checkbox', { name: 'Vibration' })).toBeNull();
+
+    const touchPoints = Object.getOwnPropertyDescriptor(navigator, 'maxTouchPoints');
+    const vibration = Object.getOwnPropertyDescriptor(navigator, 'vibrate');
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 1, configurable: true });
+    Object.defineProperty(navigator, 'vibrate', { value: vi.fn(), configurable: true });
+    try {
+      setPrefs({ mute: true });
+      const toggle = await settings.findByRole<HTMLInputElement>('checkbox', { name: 'Vibration' });
+      expect(toggle.checked).toBe(true);
+      fireEvent.click(toggle);
+      expect(toggle.checked).toBe(false);
+      prefs.value = { lang: 'en', mute: false };
+      reloadPrefs();
+      expect(prefs.value).toMatchObject({ mute: true, vibration: false });
+    } finally {
+      for (const [key, descriptor] of [['maxTouchPoints', touchPoints], ['vibrate', vibration]] as const) {
+        if (descriptor) Object.defineProperty(navigator, key, descriptor);
+        else Reflect.deleteProperty(navigator, key);
+      }
+      localStorage.removeItem(PREF_KEY);
+    }
   });
 
   it('requires confirmation each time Settings opens before resetting the workshop', async () => {
