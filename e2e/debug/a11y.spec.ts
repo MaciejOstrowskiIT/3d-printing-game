@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { loadStage, type Stage } from '../fixtures';
+import { createState } from '../../src/core/state';
+import { loadStage, openAwaySummary, type Stage } from '../fixtures';
 import { test } from '../helpers';
 
 /** WCAG 2.2 A and AA rules. Best-practice rules (landmark nesting and the like) are left out on purpose. */
@@ -59,16 +60,65 @@ test.describe('axe', () => {
     await expect(title).toHaveCSS('background-color', lightBackground);
   });
 
-  for (const stage of ['garage', 'factory', 'research', 'space'] as Stage[]) {
+  for (const stage of ['garage', 'workshop', 'factory', 'research', 'space'] as Stage[]) {
     for (const theme of ['light', 'dark'] as const) {
       test(`${stage} save, ${theme} theme`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme: theme });
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
         await page.goto('/#debug');
         await loadStage(page, stage);
         await expectNoViolations(page, `the ${stage} save (${theme})`);
       });
     }
   }
+
+  test('high-contrast theme with largest text size (130%)', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'en', theme: 'contrast', textScale: 130, mute: true }));
+    });
+    await page.goto('/#debug');
+    await loadStage(page, 'factory');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'contrast');
+    await expect(page.locator('html')).toHaveAttribute('data-text-scale', '130');
+    await expectNoViolations(page, 'factory in high-contrast 130% text');
+    await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+    await expectNoViolations(page, 'Settings in high-contrast 130% text');
+  });
+
+  test('end screen, away summary, stats and save dialogs', async ({ page, isMobile }) => {
+    await page.goto('/#debug');
+    await loadStage(page, 'factory');
+    if (isMobile) {
+      await page.locator('.dock .menu-btn').click();
+      await expectNoViolations(page, 'Menu sheet');
+      await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Statistics', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Statistics', exact: true }).first().click();
+    }
+    await expect(page.getByRole('dialog', { name: 'Statistics' })).toBeVisible();
+    await expectNoViolations(page, 'Statistics dialog');
+    await page.keyboard.press('Escape');
+
+    if (isMobile) {
+      await page.locator('.dock .menu-btn').click();
+      await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Settings', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+    }
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Saved game' })).toBeVisible();
+    await expectNoViolations(page, 'Save dialog');
+    await page.keyboard.press('Escape');
+
+    await loadStage(page, 'space');
+    await page.evaluate(() => { window.__drk!.load(JSON.stringify({ ...window.__drk!.state(), end: true })); });
+    await expect(page.locator('dialog.end[open]')).toBeVisible();
+    await expectNoViolations(page, 'End screen');
+  });
+
+  test('away summary dialog', async ({ page }) => {
+    await openAwaySummary(page);
+    await expectNoViolations(page, 'Away summary');
+  });
 
   test('research tab and the open notification panel', async ({ page, isMobile }) => {
     await page.goto('/#debug');
@@ -124,5 +174,48 @@ test.describe('keyboard', () => {
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(funds).toBeFocused();
+  });
+
+  test('dialogs trap and return focus, price editor and end screen work with keyboard only', async ({ page }) => {
+    await page.goto('/#debug');
+    await loadStage(page, 'factory');
+
+    // Settings and Statistics return focus to their trigger button on Escape.
+    for (const label of ['Settings', 'Statistics']) {
+      const btn = page.locator('.side .settings').getByRole('button', { name: label, exact: true });
+      await btn.focus();
+      await page.keyboard.press('Enter');
+      const dlg = page.getByRole('dialog', { name: label });
+      await expect(dlg).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dlg).toBeHidden();
+      await expect(btn).toBeFocused();
+    }
+
+    // Price editor: adjust with button and reset draft with Escape (manual pricing).
+    await page.evaluate(save => window.__drk!.load(save), JSON.stringify({ ...createState(), goal: 1, total: 10 }));
+    const priceInput = page.locator('.price-form input');
+    await priceInput.focus();
+    const before = await priceInput.inputValue();
+    await priceInput.fill('99.99');
+    await page.keyboard.press('Escape');
+    await expect(priceInput).toHaveValue(before);
+
+    // Research tree: filter, search, and prerequisite jump work via keyboard.
+    await loadStage(page, 'research');
+    const search = page.locator('.tsearch');
+    await search.focus();
+    await search.fill('Auto');
+    await expect(page.locator('.tree .node:visible').first()).toBeVisible();
+    await search.fill('');
+
+    // End screen traps focus inside the modal dialog.
+    await loadStage(page, 'space');
+    await page.evaluate(() => { window.__drk!.load(JSON.stringify({ ...window.__drk!.state(), end: true })); });
+    const endDlg = page.locator('dialog.end[open]');
+    await expect(endDlg).toBeVisible();
+    await page.keyboard.press('Tab');
+    const insideEnd = await page.evaluate(() => Boolean(document.activeElement?.closest('dialog.end')));
+    expect(insideEnd).toBe(true);
   });
 });

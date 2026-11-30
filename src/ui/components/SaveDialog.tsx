@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { exportSave, importSave } from '../../core/save';
 import { t } from '../i18n';
 import { dialog, game, loadImported } from '../store';
+import { useModalDialog } from './common';
 
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 
@@ -16,17 +17,12 @@ export function SaveDialog() {
   const fileRead = useRef(0);
   const modalRef = useRef<HTMLDialogElement>(null);
 
-  useLayoutEffect(() => {
-    const modal = modalRef.current;
-    if (!open || !modal) return;
+  useModalDialog(modalRef, open, () => {
     setCode(exportSave(game.s));
     setInput(''); setMsg(null); setCopied(false); setSure(false);
-    modal.showModal();
-    return () => {
-      fileRead.current++;
-      modal.close();
-    };
-  }, [open]);
+  }, () => {
+    fileRead.current++;
+  });
   useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 4000); return () => clearTimeout(id); }, [sure]);
 
   const close = () => { dialog.value = null; };

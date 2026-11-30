@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { supportsHaptics } from '../../platform/haptics';
 import { fmt, fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type TextScale, type Theme } from '../i18n';
 import { dialog, resetGame } from '../store';
+import { useModalDialog } from './common';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
 import { PlaytimeSetting } from './hud/playtime';
 
@@ -17,13 +18,7 @@ export function SettingsDialog() {
   const open = dialog.value === 'settings';
   const ref = useRef<HTMLDialogElement>(null);
   const [sure, setSure] = useState(false);
-  useLayoutEffect(() => {
-    const modal = ref.current;
-    if (!open || !modal) return;
-    setSure(false);
-    modal.showModal();
-    return () => modal.close();
-  }, [open]);
+  useModalDialog(ref, open, () => setSure(false));
   useEffect(() => {
     if (!open || !sure) return;
     const timeout = setTimeout(() => setSure(false), 4000);
