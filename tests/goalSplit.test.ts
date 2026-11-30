@@ -19,7 +19,10 @@ const V7_GOALS = [
   'First printer farm', 'Power the farms: 3 panels', 'Autonomous board', 'Leave Earth', 'Self-replication',
   'Process 1% of the belt', 'Process the whole belt',
 ];
-const SPLIT = ['Server room: 30 racks', 'Input shaping', 'Memory for the farm design', 'First printer farm'];
+/** Minutes (at pace 1) a split goal must take: a beat of its own, not the same moment as the one before. With cheaper server
+ *  racks (#276) the compute-bound goals pass faster, and the last one is only about 0.2 min long (a minute at the shipped pace). */
+const MIN_BEAT = 0.1;
+const SPLIT = ['Server room: 50 racks', 'Input shaping', 'Memory for the farm design', 'First printer farm'];
 const FIRST = V7_GOALS.indexOf('First printer farm');
 const title = (k: number) => GOALS[k]?.t[1];
 const at = (title: string) => GOALS.findIndex(g => g.t[1] === title);
@@ -64,8 +67,8 @@ describe('goal 11 split into smaller goals (save v8)', () => {
     const cap = (done: string[], mem: number) => opsCap({ ...createState(), done: withReqs(done), mem });
     expect(cap(['shaping'], 6)).toBeLessThan(NODE.farma.ops);
     expect(cap(['shaping'], 14)).toBeGreaterThanOrEqual(NODE.farma.ops);
-    expect(old(12, [], 1)).toBe('Server room: 30 racks');
-    expect(old(12, ['shaping'], 20)).toBe('Server room: 30 racks'); // goals stay in order
+    expect(old(12, [], 1)).toBe('Server room: 50 racks');
+    expect(old(12, ['shaping'], 20)).toBe('Server room: 50 racks'); // goals stay in order
     expect(old(30, [], 20)).toBe('Input shaping');
     expect(old(30, ['shaping'], 6)).toBe('Memory for the farm design');
     expect(old(30, ['shaping'], 14)).toBe('First printer farm');
@@ -104,6 +107,6 @@ describe('goal 11 split into smaller goals (save v8)', () => {
     const r = playthrough(1);
     expect(r.ended).toBe(true);
     const from = at(SPLIT[0]);
-    for (let k = from; k < from + SPLIT.length; k++) expect(r.goalMinutes[k] - r.goalMinutes[k - 1], title(k)).toBeGreaterThan(1);
+    for (let k = from; k < from + SPLIT.length; k++) expect(r.goalMinutes[k] - r.goalMinutes[k - 1], title(k)).toBeGreaterThan(MIN_BEAT);
   }, 120_000);
 });
