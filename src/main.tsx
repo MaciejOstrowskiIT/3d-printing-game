@@ -1,7 +1,9 @@
 import { render } from 'preact';
 // Fonts are bundled (Latin + Latin Extended for Polish) so the game makes no third-party requests.
 import './fonts.css';
-import './styles/index.css';
+// Every src/styles/NN-*.css is loaded, in file-name order (that order is the cascade). There is no list to edit: a new
+// area is a new file, so parallel branches never touch the same line.
+import.meta.glob('./styles/[0-9][0-9]-*.css', { eager: true });
 import { PagesUpdate, startPagesUpdates } from './ui/components/PagesUpdate';
 import { App } from './ui/components/App';
 import { platform } from './ui/platform';
