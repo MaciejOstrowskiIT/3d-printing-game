@@ -37,6 +37,14 @@ There is no table in this file any more: it conflicted on every parallel PR. Ope
 - Before you start: `gh pr list --state open` and skim the titles; for overlap, `gh pr diff <n> --name-only`.
 - When you open a PR, add a line **Touches:** to its description listing the files or areas it changes, so other
   agents can check for overlap without opening the diff.
+- Open a **draft PR early**, as soon as you know which files you will change, and keep **Touches:** specific (file
+  paths, not just areas). The `PR overlap` workflow compares the real changed files of all open PRs, drafts included,
+  and keeps one comment per PR listing the shared files and a suggested merge order (oldest first). It is only
+  information: a shared file does not always conflict, and the maintainer decides the final order.
+- When your PR shares files with an older one, work on the independent parts meanwhile. After the PR chosen to go first
+  is merged, rebase onto `main`, resolve the shared part and re-run the tests.
+- If the same file keeps conflicting between PRs, move the logic into modules of its own and leave only the calls in the
+  shared file (that is how the style files and the feature slices came about).
 - Do not add per-PR rows or status lists to this file or to `ROADMAP.md` (status lives in issues and PRs).
 
 Merged: #8–#41 (see `ROADMAP.md` → Done).
