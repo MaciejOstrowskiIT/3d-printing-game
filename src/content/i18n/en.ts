@@ -10,6 +10,7 @@ import { printersTexts } from './en/printers';
 import { progressTexts } from './en/progress';
 import { qualityTexts } from './en/quality';
 import { researchTexts } from './en/research';
+import { researchFilterTexts } from './en/researchFilter';
 import { sideTexts } from './en/side';
 import { statsTexts } from './en/stats';
 import { summaryTexts } from './en/summary';
@@ -33,6 +34,7 @@ export const en: Dict = {
   ...progressTexts,
   ...qualityTexts,
   ...researchTexts,
+  ...researchFilterTexts,
   ...sideTexts,
   ...statsTexts,
   ...summaryTexts,
