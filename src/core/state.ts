@@ -127,6 +127,9 @@ export interface GameState {
   svDone: number;
   /** The player's optional name for this workshop, shared across its production lines. */
   workshopName: string;
+  /** Workshop loan (systems/loan.ts): money still owed (principal + fee) and what was owed when it was taken; 0 = no loan. */
+  loan: number;
+  loanTaken: number;
 }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
@@ -189,6 +192,7 @@ export const createState = (): GameState => ({
   racks: 0,
   svDone: 0,
   workshopName: '',
+  loan: 0, loanTaken: 0,
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);

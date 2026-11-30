@@ -1,4 +1,5 @@
 import { bookCash, clearCurrentIncome } from '../systems/workshopStats';
+import { loanSystem, repayLoan, takeLoan } from '../systems/loan';
 import { setFleet } from '../systems/fleet';
 import { BAL } from '../content/balance';
 import { achievementsSystem } from '../systems/achievements';
@@ -59,6 +60,7 @@ export const SYSTEMS: System[] = [
   hintsSystem,
   rewardedSystem,
   printerTypesSystem,
+  loanSystem,
 ];
 
 /** Player actions. The UI only sends these strings and never mutates game state itself. */
@@ -67,7 +69,7 @@ export type Action =
   | 'calibrate' | 'dryer' | 'precision' | 'automat' | 'hint-dismiss'
   | 'print' | 'spool' | 'auto' | 'farm' | 'panel' | 'mkt' | 'drone' | 'fab'
   | `spool:${string}`
-  | 'pminus' | 'pplus' | `price:${string}:${PriceEdit}:${number}` | 'oacc' | 'odec' | 'fix' | 'mevyes' | 'mevno' | 'tool'
+  | 'pminus' | 'pplus' | `price:${string}:${PriceEdit}:${number}` | `loan:${number}` | 'repay' | 'oacc' | 'odec' | 'fix' | 'mevyes' | 'mevno' | 'tool'
   | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'rack' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'qbuy' | 'qup'
   | `ad:${string}` | `t:${string}` | `col:${number}` | `material:${string}` | `price-up:${string}` | `price-down:${string}` | `fleet:${string}:${number}` | `printer:${string}` | `tech:${string}` | `mdl:${string}` | `stl:${string}` | `day:${number}` | `survey:${string}` | `am:${string}:${0 | 1}` | `pat:${string}`;
 
@@ -161,6 +163,8 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'msgok') return dismissMessage(s);
       if (a === 'qbuy' || a === 'qup') { const ok = a === 'qbuy' ? buyQuantum(s, ctx) : upgradeQuantum(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'automat') return toggleAutoMaterial(s);
+      if (a.startsWith('loan:')) { const ok = takeLoan(s, ctx, Number(a.slice(5))); if (ok) sfx(ctx, 'buy'); return ok; }
+      if (a === 'repay') { const ok = repayLoan(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a.startsWith('day:')) return newDay(s, ctx, Number(a.slice(4)));
       if (a === 'rack') { const ok = buyRack(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a.startsWith('survey:')) { const ok = pickSurvey(s, ctx, a.slice('survey:'.length)); if (ok) sfx(ctx, 'buy'); return ok; }

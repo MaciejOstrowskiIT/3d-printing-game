@@ -5,6 +5,7 @@ import { act, useS } from '../../store';
 import { li, mass, money, t } from '../../i18n';
 import { markMaterialSeen, newContent } from '../../newContent';
 import { BuyButton, CardHead, Item } from '../common';
+import { LoanOffer } from './loan';
 import { NewContentDot } from '../hud/newContentDot';
 
 function AutoMaterialToggle() {
@@ -48,6 +49,7 @@ export function Materials() {
       <CardHead title={t('materialsTitle')} aside={pending.length > 0 ? <NewContentDot /> : undefined} />
       <p class="hint">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
+      <LoanOffer />
       {canSwitch && <AutoMaterialToggle />}
       {rows.map(({ material: m, selected, cost, cost10, cost100, bonus }) => (
         <Item key={m.id} name={m.name[li()]} sub={[

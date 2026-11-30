@@ -3,6 +3,7 @@ import { dialogsTexts } from './en/dialogs';
 import { eventsTexts } from './en/events';
 import { hudTexts } from './en/hud';
 import { lineTexts } from './en/line';
+import { loanTexts } from './en/loan';
 import { ordersTexts } from './en/orders';
 import { printersTexts } from './en/printers';
 import { progressTexts } from './en/progress';
@@ -23,6 +24,7 @@ export const en: Dict = {
   ...eventsTexts,
   ...hudTexts,
   ...lineTexts,
+  ...loanTexts,
   ...ordersTexts,
   ...printersTexts,
   ...progressTexts,

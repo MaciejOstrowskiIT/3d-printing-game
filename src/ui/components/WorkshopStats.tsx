@@ -3,6 +3,7 @@ import { MODELS } from '../../content/models';
 import { CASH_KINDS, expenses, income, newPeriod, PERIOD_COUNT, PERIOD_SECONDS, periodIndex, type CashPeriod } from '../../systems/workshopStats';
 import { fmt, li, money, reducedMotion, t } from '../i18n';
 import { useS } from '../store';
+import { LoanLine } from './hud/loanLine';
 
 const signedMoney = (value: number) => value > 0 ? '+' + money(value) : money(value);
 
@@ -175,6 +176,7 @@ export function WorkshopStats() {
         <span>{t('statsTitle')}</span>
         <span class="stats-summary"><small>{t(filtered ? 'statsSelectedWindow' : 'statsWindow')}</small><strong class={'stats-money' + netClass}>{signedMoney(net)}</strong></span>
       </h2>
+      <LoanLine />
       <div id="workshop-stats-body">
         {!hasTransactions ? <p class="stats-empty">{t('statsEmpty')}</p> : <>
           <div class="stats-totals">
