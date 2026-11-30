@@ -282,4 +282,30 @@ describe('resin saves', () => {
     corrupt(raw);
     expect(() => migrate(raw)).toThrow();
   });
+
+  it('supports multicolor, corexy (faster breakdowns) and sls (power + depowdering)', () => {
+    const game = createGame({ rng: () => 0.5 }); // the same breakdown draw before and after, so only the printer changes it
+    Object.assign(game.s, {
+      total: 200000, zl: 1e7, goal: 14, fil: 1e5, auto: 5, farmOn: true, panels: 5,
+      mdls: ['fig', 'colorMascot', 'speedFigurine', 'nylonGears'],
+      materialStock: { multicolorPla: 1e5, powder: 1e5 },
+    } satisfies Partial<GameState>);
+
+    expect(game.act('printer:multicolor')).toBe(true);
+    expect(game.act('printer:sls')).toBe(true);
+
+    // CoreXY increases breakdown frequency once owned
+    game.s.brk = 0.2;
+    game.act('fix');
+    const baseTimer = game.s.brkT;
+    expect(game.act('printer:corexy')).toBe(true);
+    game.s.brk = 0.2;
+    game.act('fix');
+    expect(game.s.brkT).toBeLessThan(baseTimer);
+
+    for (let t = 0; t < 20; t++) printerTypesSystem(game.s, 1, ctx);
+    expect(piecesInStock(game.s, 'colorMascot')).toBeGreaterThan(0);
+    expect(piecesInStock(game.s, 'speedFigurine')).toBeGreaterThan(0);
+    expect(game.s.curing.some(b => b.id === 'nylonGears')).toBe(true);
+  });
 });

@@ -41,6 +41,8 @@ export interface PrinterType {
   /** Price of the technician the type needs before its first printer; 0 = none. A hired technician makes every
    *  breakdown rarer (BAL.technicianBreakdown). */
   technician: number;
+  /** Optional breakdown frequency multiplier while at least one printer of this type is owned (> 1 = breaks down more often). */
+  breakdownMul?: number;
 }
 
 export const PRINTER_TYPES: readonly PrinterType[] = [
@@ -63,6 +65,30 @@ export const PRINTER_TYPES: readonly PrinterType[] = [
     desc: [
       'Wielkoformatowa maszyna na granulat PETG. Drukuje tylko duże modele, za to trzy razy szybciej niż drukarka FDM. Pobiera prąd i potrzebuje technika.',
       'A large-format machine fed with PETG. It prints large models only, but three times faster than an FDM printer. It draws power and needs a technician.',
+    ],
+  },
+  {
+    id: 'multicolor', buildWidth: 160, minWidth: 0, detail: 1.5, speed: 0.75, material: 'multicolorPla', cure: 0, cost: 28000, costGrowth: 1.3, unlockAt: 50000, power: 0, technician: 0,
+    name: ['FDM wielokolorowy', 'Multi-colour FDM'], tag: ['Kolor', 'Multi-col'], plate: ['średni stół, wielokolorowe modele', 'medium plate, multi-colour models'],
+    desc: [
+      'Zmieniacz filamentów drukuje wielokolorowe modele w wyższej cenie. Wolniejszy i zużywa więcej materiału na czyszczenie dyszy.',
+      'A filament changer prints multi-colour models for a higher price. Slower and uses extra material for nozzle purges.',
+    ],
+  },
+  {
+    id: 'corexy', buildWidth: 140, minWidth: 0, detail: 0.95, speed: 2.5, material: 'pla', cure: 0, cost: 45000, costGrowth: 1.28, unlockAt: 80000, power: 0, technician: 0, breakdownMul: 1.35,
+    name: ['Szybki CoreXY', 'High-speed CoreXY'], tag: ['CoreXY', 'CoreXY'], plate: ['szybka kinematyka, tanie części', 'high-speed kinematics, cheap parts'],
+    desc: [
+      'Ekstremalnie szybka drukarka do tanich figurek i uchwytów. Wysokie przyspieszenia powodują częstsze awarie.',
+      'An ultra-fast printer for cheap figurines and brackets. High accelerations cause more frequent breakdowns.',
+    ],
+  },
+  {
+    id: 'sls', buildWidth: 100, minWidth: 0, detail: 1.3, speed: 2.2, material: 'powder', cure: 25, cost: 160000, costGrowth: 1.32, unlockAt: 120000, power: 4, technician: 0,
+    name: ['Spiekanie SLS', 'SLS powder'], tag: ['SLS', 'SLS'], plate: ['komora proszkowa, małe serie bez podpór', 'powder bed, support-free batches'],
+    desc: [
+      'Spieka proszek PA12 laserem bez podpór — cały stół drobnych części naraz. Droga, pobiera prąd i wymaga odkurzenia.',
+      'Laser-sinters PA12 powder without supports — a full bed of small parts at once. Pricey, draws power and needs depowdering.',
     ],
   },
 ];
