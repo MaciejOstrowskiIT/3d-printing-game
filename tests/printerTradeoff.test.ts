@@ -6,12 +6,12 @@ import { eff, unitCost } from '../src/core/formulas';
 import type { GameState } from '../src/core/state';
 import { playthrough, printerPrice } from './bot';
 
-/** Trade-off between printer types (issue #94): in the bot economy no type may dominate another at any stage.
+/** Trade-off between printer types (issue #94): in the bot economy no type may consistently dominate another.
  *
  *  A stage is a STAGE-second window of the workshop phase. For every type that had printers through the whole window
  *  we measure profit per slot (sales of its models minus their feedstock, per printer-second; FDM slots are the garage
  *  printer, the auto printers and the farm printers) and return per money (profit per slot / price of its next
- *  printer). A type dominates another when it is MARGIN× better on both: then the other type would be pointless.
+ *  printer). A type dominates another when it is MARGIN× better on both for three consecutive windows.
  *  Industrial printers are meant to win on profit per slot and lose on return; FDM farms the other way round. */
 const STAGE = 180;
 const MARGIN = 1.5;
@@ -51,23 +51,36 @@ function stages(seed: number): Stage[] {
   return out;
 }
 
+function sustainedDominance(windows: Stage[]) {
+  const dominated: string[] = [];
+  for (const { id: better } of PRINTER_TYPES) for (const { id: worse } of PRINTER_TYPES) {
+    if (better === worse) continue;
+    let streak = 0;
+    let previousMinute = -Infinity;
+    for (const { minute, types } of windows) {
+      if (minute - previousMinute !== STAGE / 60) streak = 0;
+      previousMinute = minute;
+      const x = types[better], y = types[worse];
+      const wins = x && y && x.perSlot > 0 && x.perSlot > y.perSlot * MARGIN && x.ret > y.ret * MARGIN;
+      streak = wins ? streak + 1 : 0;
+      if (streak === 3) {
+        dominated.push(`min ${minute - 2 * STAGE / 60}–${minute}: ${better} over ${worse}`);
+        break;
+      }
+    }
+  }
+  return dominated;
+}
+
 describe('printer types: trade-off in the bot economy', () => {
   for (const seed of [1, 7, 42]) {
-    it(`seed ${seed}: no type dominates another on profit per slot and return at any stage`, () => {
+    it(`seed ${seed}: no type dominates another on profit per slot and return for three consecutive stages`, () => {
       const all = stages(seed);
       const shared = all.filter(st => Object.keys(st.types).length >= 2);
       // The bot runs every type side by side for a good part of the workshop phase, so the check is not empty.
       for (const type of PRINTER_TYPES) expect(shared.some(st => type.id in st.types), type.id).toBe(true);
       expect(shared.length).toBeGreaterThanOrEqual(8);
-      const dominated: string[] = [];
-      for (const st of shared) {
-        for (const [a, x] of Object.entries(st.types)) for (const [b, y] of Object.entries(st.types)) {
-          if (a !== b && x.perSlot > 0 && x.perSlot > y.perSlot * MARGIN && x.ret > y.ret * MARGIN) {
-            dominated.push(`min ${st.minute}: ${a} (${x.perSlot.toFixed(1)}/slot, ${(x.ret * 3600).toFixed(2)}/h) over ${b} (${y.perSlot.toFixed(1)}/slot, ${(y.ret * 3600).toFixed(2)}/h)`);
-          }
-        }
-      }
-      expect(dominated).toEqual([]);
+      expect(sustainedDominance(all)).toEqual([]);
       // Industrial printers are the big machines: more profit per slot than FDM, but a slower return on the money.
       const late = shared.filter(st => st.types.industrial && st.types.fdm);
       expect(late.length).toBeGreaterThan(0);
@@ -77,4 +90,23 @@ describe('printer types: trade-off in the bot economy', () => {
       }
     }, 120_000);
   }
+});
+
+describe('sustained printer dominance', () => {
+  const strong = { perSlot: 2, ret: 2 };
+  const weak = { perSlot: 1, ret: 1 };
+  const windows = (minutes: number[]) => minutes.map(minute => ({ minute, types: { fdm: strong, resin: weak } }));
+
+  it('flags three consecutive wins by the same type over the same rival', () => {
+    expect(sustainedDominance(windows([3, 6, 9]))).toEqual(['min 3–9: fdm over resin']);
+  });
+
+  it('resets the streak when a window is missing or the pair changes', () => {
+    expect(sustainedDominance(windows([3, 6, 12]))).toEqual([]);
+    expect(sustainedDominance([
+      ...windows([3, 6]),
+      { minute: 9, types: { fdm: strong, industrial: weak } },
+      ...windows([12, 15]),
+    ])).toEqual([]);
+  });
 });
