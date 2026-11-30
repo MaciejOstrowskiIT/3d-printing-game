@@ -1,6 +1,6 @@
 # Umami analytics (self-hosted)
 
-Anonymous, cookieless analytics for the GitHub Pages build. No consent banner is needed: Umami stores no cookies and no personal data, and visitors are counted with a server-side hash that rotates daily.
+Anonymous, cookieless analytics for the GitHub Pages build. Umami stores no cookies and no personal data, and visitors are counted with a server-side hash that rotates daily. The game is stricter than that requires: it is **opt-in**. On the title screen the player is asked once ("Allow" / "No thanks", two equal buttons); nothing is sent and nothing is stored for statistics until they say yes, and they can change it any time in Settings. The old `#notrack` and the browser's Do Not Track both count as no, and are not asked again. There is no cookie banner because there are no cookies.
 
 ## 1. Run it (Proxmox or any Docker host)
 
@@ -37,7 +37,7 @@ Check: `curl https://stats.yourdomain/api/heartbeat` returns `{"ok":true}`.
 Portal builds (Poki, CrazyGames) never include Umami: the variables are only passed to the GitHub Pages build.
 
 To test locally: `VITE_UMAMI_HOST=… VITE_UMAMI_WEBSITE_ID=… VITE_UMAMI_DEV=1 npm run dev`.
-Opt out in a browser with `#notrack` in the URL (remembered), opt back in with `#track=on`.
+Answer without the dialog (for support or testing): `#notrack` in the URL means no (remembered), `#track=on` means yes. Nothing is sent before an answer.
 
 ## Events
 

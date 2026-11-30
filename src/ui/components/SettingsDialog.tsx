@@ -5,6 +5,7 @@ import { dialog, resetGame } from '../store';
 import { useModalDialog } from './common';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
 import { PlaytimeSetting } from './hud/playtime';
+import { StatsSetting } from './StatsSetting';
 
 const NOTATIONS: [Notation, 'setNotationShort' | 'setNotationScientific' | 'setNotationFull'][] =
   [['short', 'setNotationShort'], ['scientific', 'setNotationScientific'], ['full', 'setNotationFull']];
@@ -104,6 +105,7 @@ export function SettingsDialog() {
 
         {open && <WorkshopNameSetting />}
         {open && <PlaytimeSetting />}
+        {open && <StatsSetting />}
 
         <div class="set-row set-actions">
           <button onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>

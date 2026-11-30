@@ -1,4 +1,5 @@
 import { counts } from './pl/counts';
+import { consentTexts } from './pl/consent';
 import { dialogsTexts } from './pl/dialogs';
 import { eventsTexts } from './pl/events';
 import { gameStatsTexts } from './pl/gameStats';
@@ -23,6 +24,7 @@ import { logTexts } from './pl/log';
 
 /* UI strings, composed from src/content/i18n/pl/*.ts. Keys must match across languages (enforced by the Dict type). */
 export const pl = {
+  ...consentTexts,
   ...dialogsTexts,
   ...eventsTexts,
   ...gameStatsTexts,

@@ -6,6 +6,7 @@ import { mountPrinter } from '../scene/printer';
 import { storageGet, storageSet } from '../../platform/Platform';
 import { TUTORIAL_KEY } from '../../systems/tutorial';
 import { dialog, game, startGame, startTutorial, useS } from '../store';
+import { ConsentNotice } from './ConsentNotice';
 import { Settings } from './side/settings';
 
 /** Title screen: animated printer, continue / new game / load save, settings and bug reporting. */
@@ -45,6 +46,7 @@ export function Title() {
             </div>
           </div>
         )}
+        <ConsentNotice />
         <div class="title-actions">
           <button ref={playRef} class="pbtn" onClick={() => startGame()}>{hadSave ? t('tContinue') : t('tPlay')}</button>
           {hadSave && (

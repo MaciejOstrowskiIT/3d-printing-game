@@ -8,6 +8,7 @@ import { PagesUpdate, startPagesUpdates } from './ui/components/PagesUpdate';
 import { App } from './ui/components/App';
 import { platform } from './ui/platform';
 import { initAnalytics } from './ui/analytics';
+import { applyConsentHash } from './ui/consent';
 import { reloadPrefs } from './ui/i18n';
 import { installDebugHook } from './ui/debug';
 import { loadSavedGame, startLoop } from './ui/store';
@@ -29,6 +30,7 @@ async function boot() {
   startLoop();
   if (__PAGES_PWA__) startPagesUpdates();
   platform.loadingFinished();
+  applyConsentHash();
   initAnalytics();
 }
 void boot();
