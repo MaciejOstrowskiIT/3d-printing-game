@@ -99,7 +99,9 @@
   .hud .chips-main .chip small.chip-sub:has(.funds-spark){display:flex}
   .hud .chips-main .chip-meter{position:absolute;left:8px;right:8px;bottom:3px;margin:0;min-width:0;height:3px}
   .hud .chips-more{grid-column:1;grid-row:2;display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
-  .hud .chips-more>.chip{flex:none;flex-direction:row;align-items:center;gap:6px;height:44px;box-sizing:border-box;padding:0 10px;border-radius:999px}
+  .hud .chips-more>.chip{flex:none;flex-direction:row;align-items:center;gap:6px;height:28px;box-sizing:border-box;padding:0 10px;border-radius:999px;position:relative}
+  /* Drawn 28 px so the HUD stays slim (e2e/debug/hud-actions.spec.ts: at most 110 px); the touch area is 44 px. */
+  .hud .chips-more>.chip.has-act::after{content:'';position:absolute;inset:-8px 0}
   .hud .chips-more .chip b{font-size:16px}
   .hud .chips-more .chip-chev{margin-left:0;transform:none}
   .hud .chip.playtime{display:none}

@@ -32,6 +32,8 @@
 @media(max-width:820px){
   .hud-tabs{display:none}
   .hud-notif{grid-column:2;grid-row:2;justify-self:end}
-  .hud-notif .chip.notif{min-width:44px;min-height:44px;height:44px;padding:0 12px;border-radius:999px;flex-direction:row;justify-content:center}
+  /* Drawn 28 px high so the HUD stays slim (hud-actions.spec: at most 110 px); the touch area is 44 px. */
+  .hud-notif .chip.notif{position:relative;min-width:44px;height:28px;padding:0 12px;border-radius:999px;flex-direction:row;justify-content:center}
+  .hud-notif .chip.notif::after{content:'';position:absolute;inset:-8px 0}
   .hud-notif .chip.notif small{display:none}
 }
