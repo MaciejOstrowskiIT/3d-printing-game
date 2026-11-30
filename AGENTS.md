@@ -22,8 +22,9 @@ assign yourself, and open the PR with `Closes #<issue>`.
   (the folder's parent file only composes them). Texts: `content/i18n/{pl,en}/<area>.ts`, one key per line, new keys
   next to related ones (the PL and EN area files have the same names). Add a new file for a new feature instead of
   growing an existing one.
-- **Styles** live in `src/styles/NN-area.css`, entered through `src/styles/index.css`. The file number is the cascade
-  order; put new rules in the file for their area, so parallel PRs rarely touch the same file.
+- **Styles** live in `src/styles/NN-area.css`. `src/main.tsx` loads every such file by glob, in file-name order, so
+  there is no index to edit (that list conflicted on every PR). The file number is the cascade order; put new rules in
+  the file for their area, and for a new area add a new numbered file only. Two files with the same number are fine.
 - One feature per branch, branched from the latest `main`; rebase before opening the PR.
 
 ## In flight
