@@ -48,7 +48,7 @@ export function MenuSheet() {
     next();
   };
   const achievements = () => leave(() => { dialog.value = null; ui(s => { s.tab = 'a'; }); window.scrollTo({ top: 0 }); });
-  const to = (d: 'settings' | 'save' | 'report') => () => leave(() => { dialog.value = d; });
+  const to = (d: 'settings' | 'save' | 'report' | 'stats') => () => leave(() => { dialog.value = d; });
   return (
     <dialog ref={ref} class="modal menu-sheet" aria-labelledby="menu-title" onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
       {open && (
@@ -56,6 +56,7 @@ export function MenuSheet() {
           <div class="ch"><h2 id="menu-title">{t('menuTitle')}</h2><button autofocus class="x" onClick={close} aria-label={t('popClose')}>×</button></div>
           <ul class="menu-list">
             <li><button onClick={achievements}><span>{t('tabA')}{newContent.value.achievements && <NewContentDot />}</span><small>{fmt(got) + ' / ' + fmt(ACHIEVEMENTS.length)}</small></button></li>
+            <li><button onClick={to('stats')}><span>{t('statsOpen')}</span></button></li>
             <li><button onClick={to('settings')}><span>{t('setOpen')}</span></button></li>
             <li><button onClick={to('save')}><span>{t('menuSave')}</span><small>{t('menuSaveHint')}</small></button></li>
             {reporter.enabled && <li><button onClick={to('report')}><span>{t('menuReport')}</span></button></li>}

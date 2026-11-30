@@ -1,4 +1,5 @@
 import { bookCash } from '../systems/workshopStats';
+import { archiveLine } from '../systems/stats';
 import { BAL } from '../content/balance';
 import { KEPT_AUTOMATION, PATENT } from '../content/patents';
 import { log, sfx, type Ctx } from './ctx';
@@ -60,6 +61,7 @@ export function prestige(s: GameState, ctx: Ctx, realistic = false): GameState |
   next.colorsUsed = s.colorsUsed;
   next.col = s.col;
   next.workshopName = s.workshopName;
+  next.history = archiveLine(s);
   next.slow = realistic ? BAL.realisticSlow : 1;
   applyStartBonuses(next);
   log(next, ctx, realistic ? 'prestigeR' : 'prestige', gain);

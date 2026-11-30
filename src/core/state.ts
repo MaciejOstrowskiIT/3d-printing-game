@@ -130,7 +130,16 @@ export interface GameState {
   /** Workshop loan (systems/loan.ts): money still owed (principal + fee) and what was owed when it was taken; 0 = no loan. */
   loan: number;
   loanTaken: number;
+  /** Statistics (systems/stats.ts). This line: pieces printed per model, grams used per material, the play time when
+   *  space was reached (-1 = not yet). `history` keeps one record per finished line and survives prestige. */
+  madeBy: Record<string, number>;
+  filUsed: Record<string, number>;
+  spaceAt: number;
+  history: LineRecord[];
 }
+
+/** One finished production line, archived when the player starts the next one. */
+export interface LineRecord { play: number; spaceAt: number; earned: number; prints: number; orders: number; fails: number; research: number; realistic: boolean }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
 export interface CuringBatch { id: string; w: number; t: number; p: number; c: number | null }
@@ -193,6 +202,7 @@ export const createState = (): GameState => ({
   svDone: 0,
   workshopName: '',
   loan: 0, loanTaken: 0,
+  madeBy: {}, filUsed: {}, spaceAt: -1, history: [],
 });
 
 export const has = (s: GameState, id: string) => s.done.includes(id);

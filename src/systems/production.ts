@@ -18,6 +18,7 @@ import { polishPremium } from './qualityPolish';
 export function make(s: GameState, ctx: Ctx, n: number, premium = s.precision ? BAL.precisionPremium : 0, cost: number | null = null, m = model(s)) {
   s.total += n;
   if (s.ph === 2) { s.inv += n; return; }
+  s.madeBy[m.id] = (s.madeBy[m.id] ?? 0) + n / m.seconds;
   modelStock(s, m.id).printed += n / m.seconds;
   const cure = typeOf(m).cure;
   if (cure > 0) { queueCuring(s, m, n, premium, cost, cure); return; }
@@ -77,6 +78,7 @@ export function printWork(s: GameState, ctx: Ctx, requested: number, m = model(s
   if (work <= 0) return 0;
   addMaterial(s, feed, -Math.min(materialStock(s, feed), work * g));
   if (ctx.tally) ctx.tally.filament += work * g;
+  s.filUsed[feed] = (s.filUsed[feed] ?? 0) + work * g;
   const lot = modelStock(s, m.id);
   const premium = s.precision ? BAL.precisionPremium : 0;
   const previous = lot.progress;

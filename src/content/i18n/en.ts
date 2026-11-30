@@ -1,6 +1,7 @@
 import type { Dict } from './pl';
 import { dialogsTexts } from './en/dialogs';
 import { eventsTexts } from './en/events';
+import { gameStatsTexts } from './en/gameStats';
 import { hudTexts } from './en/hud';
 import { lineTexts } from './en/line';
 import { loanTexts } from './en/loan';
@@ -23,6 +24,7 @@ import { logTexts } from './en/log';
 export const en: Dict = {
   ...dialogsTexts,
   ...eventsTexts,
+  ...gameStatsTexts,
   ...hudTexts,
   ...lineTexts,
   ...loanTexts,
