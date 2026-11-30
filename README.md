@@ -33,9 +33,8 @@ manual printing and navigation on desktop and at 390×844 with touch enabled. Ad
 `-- --headed` to watch the tests or `-- --project=chromium-mobile` to run only the phone
 scenario. Failure traces are written to `e2e/out/`.
 
-CI runs the whole suite (the `e2e` job in `.github/workflows/deploy.yml`) on every pull request and
-before each deploy. When it fails, the HTML report and the traces from `e2e/out/` are uploaded as the
-`playwright-report` artifact.
+CI runs the full suite on `main` before each deploy. On failure, the HTML report and the traces from
+`e2e/out/` are uploaded as the `playwright-report` artifact.
 
 ### Layout stability
 
@@ -105,7 +104,10 @@ Rewarded placements: **Overtime** (2× production for 5 minutes, 15-minute coold
 
 ## Deployment
 
-`.github/workflows/deploy.yml` runs tests and the build on every pull request, and on every push to `main` it also deploys `dist/` to GitHub Pages. Pages must use **GitHub Actions** as its source (Settings → Pages → Build and deployment).
+`.github/workflows/deploy.yml` runs unit tests, the balance check and the build on every pull request.
+After a push to `main` or a manual run on `main`, GitHub Pages receives `dist/` only if the build and
+the full Playwright suite pass for that revision. Pages must use **GitHub Actions** as its source
+(Settings → Pages → Build and deployment).
 
 ## Analytics
 
