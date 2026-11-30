@@ -60,7 +60,7 @@ function Countdown({ left, total }: { left: number; total: number }) {
   );
 }
 
-/** A button with a text label on desktop and only its icon on a phone; the label stays its accessible name. */
+/** A button that shows only its icon in a narrow card; the label stays its accessible name. */
 const IconButton = ({ icon, label, main, disabled, onClick }: { icon: string; label: string; main?: boolean; disabled?: boolean; onClick: () => void }) => (
   <button class={main ? 'btn-main' : undefined} disabled={disabled} onClick={onClick}>
     <span class="ord-bi" aria-hidden="true">{icon}</span><span class="ord-bl">{label}</span>
@@ -80,7 +80,7 @@ function Row({ kind, state, icon, title, tag, detail, short, meter, side, childr
       <div class="ord-main">
         <p class="ord-l1"><b>{title}</b>{tag && <span class="ord-tag">{tag}</span>}</p>
         <p class="ord-l2 ord-long" title={detail}>{detail}</p>
-        <p class="ord-l2 ord-short" title={detail}>{short}</p>
+        <p class="ord-l2 ord-short" title={`${title}\n${detail}`}>{short}</p>
         <div class="ord-meter">{meter !== undefined && <Meter tone="or" pct={meter} />}</div>
       </div>
       <div class="ord-side">{side}</div>

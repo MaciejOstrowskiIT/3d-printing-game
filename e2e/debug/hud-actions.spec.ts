@@ -29,9 +29,12 @@ test.describe('phone', () => {
       expect(new Set(tops).size).toBe(1);
       const bell = page.locator('.hud-notif .chip.notif');
       await expect(bell).toBeVisible();
-      const secondRow = await page.locator('.chips-more').evaluate(e => Math.round(e.getBoundingClientRect().top));
-      expect(await bell.evaluate(e => Math.round(e.getBoundingClientRect().top))).toBe(secondRow);
-      expect(secondRow).toBeGreaterThan(tops[0]);
+      const [main, secondary, notifications] = await hud.locator('.chips-main, .chips-more, .hud-notif').evaluateAll(rows => rows.map(row => {
+        const { top, bottom, height } = row.getBoundingClientRect();
+        return { top, bottom, height };
+      }));
+      expect(notifications.top).toBeGreaterThanOrEqual(main.bottom);
+      expect(notifications.top + notifications.height / 2).toBeCloseTo(secondary.top + secondary.height / 2);
       await expect(tile(page, 'Total playtime')).toBeHidden();
     });
   }
