@@ -7,6 +7,7 @@ import { expectHealthy, test } from '../helpers';
 const clockStart = new Date('2026-02-03T12:00:00Z');
 
 async function start(page: Page, url = '/#debug') {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install({ time: clockStart });
   await page.clock.pauseAt(new Date(+clockStart + 1000));
   await page.route(url => url.searchParams.has('_clock'), route => route.fulfill({ status: 200 }));
@@ -30,9 +31,23 @@ async function setHidden(page: Page, hidden: boolean) {
   }, hidden);
 }
 
+function trackIntervals() {
+  const active = new Set<number>();
+  const start = window.setInterval.bind(window);
+  const stop = window.clearInterval.bind(window);
+  const publish = () => { document.documentElement.dataset.activeIntervals = String(active.size); };
+  window.setInterval = (...args) => {
+    const id = start(...args);
+    active.add(id);
+    publish();
+    return id;
+  };
+  window.clearInterval = id => { active.delete(id ?? 0); publish(); stop(id); };
+}
+
 test.describe('session lifecycle', () => {
   test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || !isMobile, 'Mobile Chromium QA');
-  test.use({ viewport: { width: 375, height: 667 }, reducedMotion: 'no-preference' });
+  test.use({ viewport: { width: 375, height: 667 } });
 
   test('keeps DOM nodes and listeners bounded in ten simulated minutes of idle play', async ({ context, page }, testInfo) => {
     test.slow();
@@ -63,8 +78,9 @@ test.describe('session lifecycle', () => {
     const before = await play(page);
     const samples = [];
     for (let minute = 1; minute <= 10; minute++) {
-      // Let the normal simulation interval, rendering and toast timers run between samples.
-      await page.clock.runFor(60_000);
+      // Advance in one-second steps so the ordinary ticker, rendering and toast timers
+      // all run, without replaying every animation frame or triggering offline catch-up.
+      for (let second = 0; second < 60; second++) await page.clock.fastForward(1000);
       await cdp.send('HeapProfiler.collectGarbage');
       const dom = await cdp.send('Memory.getDOMCounters');
       const visual = await page.evaluate(() => ({
@@ -79,6 +95,11 @@ test.describe('session lifecycle', () => {
     }
     await testInfo.attach('session-counters.json', { body: JSON.stringify(samples, null, 2), contentType: 'application/json' });
     const first = samples[0], last = samples[samples.length - 1];
+    console.log(JSON.stringify({
+      first, last,
+      peakNodes: Math.max(...samples.map(sample => sample.nodes)),
+      peakListeners: Math.max(...samples.map(sample => sample.jsEventListeners)),
+    }));
     expect(await play(page) - before).toBeCloseTo(600, 0);
     expect(last.fxSpawned - first.fxSpawned, 'coin effects stay active after warming up').toBeGreaterThan(FX_MAX_ACTIVE);
     expect(last.toastsShown - first.toastsShown, 'new notifications arrive after warming up').toBeGreaterThanOrEqual(3);
@@ -93,25 +114,38 @@ test.describe('session lifecycle', () => {
   });
 
   test('stops the simulation and clears active effects while hidden', async ({ page }) => {
+    // Install after Playwright's virtual clock and before the application schedules its timers.
+    await page.route(url => url.searchParams.has('perf'), async route => {
+      const response = await route.fetch();
+      const html = (await response.text()).replace('<head>', `<head><script>(${trackIntervals.toString()})();</script>`);
+      await route.fulfill({ response, body: html });
+    });
     await start(page, '/?perf=1#debug');
     await loadWorkshop(page);
     await page.clock.runFor(450);
     const particles = page.locator('.fx-p');
     expect(await particles.count()).toBeGreaterThan(0);
+    const intervals = () => page.evaluate(() => Number(document.documentElement.dataset.activeIntervals));
+    expect(await intervals()).toBeGreaterThan(0);
     await setHidden(page, true);
     await page.clock.runFor(100);
     const hiddenAt = await play(page);
+    const printedAtHide = await page.evaluate(() => window.__drk!.state().total);
     await page.evaluate(() => window.__perf!.start());
     await page.clock.runFor(3000);
     expect(await play(page)).toBe(hiddenAt);
+    expect(await page.evaluate(() => window.__drk!.state().total)).toBe(printedAtHide);
     expect(await particles.count()).toBe(0);
+    expect(await intervals()).toBe(0);
     expect(await page.evaluate(() => window.__perf!.finish().ticks)).toEqual([]);
 
     await setHidden(page, false);
-    const shownAt = await play(page);
+    // Catch-up advances production on return; active playtime only advances on visible ticks.
+    expect(await page.evaluate(() => window.__drk!.state().total)).toBeGreaterThan(printedAtHide);
+    expect(await play(page)).toBe(hiddenAt);
     await page.clock.runFor(500);
-    expect(shownAt).toBeGreaterThan(hiddenAt); // The main workshop catches up once on return.
-    expect(await play(page)).toBeGreaterThan(shownAt);
+    expect(await play(page)).toBeGreaterThan(hiddenAt);
+    expect(await intervals()).toBeGreaterThan(0);
     await expectHealthy(page);
   });
 
