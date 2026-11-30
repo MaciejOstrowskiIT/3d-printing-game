@@ -10,7 +10,7 @@ import { quantumUpgradeCost } from '../src/systems/quantum';
 import { nodeStatus, reserveWyd } from '../src/systems/research';
 import { MODEL, MODELS, type PrintModel } from '../src/content/models';
 import { MATERIAL } from '../src/content/materials';
-import { EXTRA_PRINTER_TYPES, FDM, type PrinterType } from '../src/content/printerTypes';
+import { EXTRA_PRINTER_TYPES, FDM, typeOf, type PrinterType } from '../src/content/printerTypes';
 import { eff, typeCost, typeSpeed, unitCost } from '../src/core/formulas';
 import { fleetFilamentPerSecond, poolSize, printing } from '../src/systems/fleet';
 import { materialStock } from '../src/systems/materials';
@@ -22,6 +22,7 @@ import { placementReady, PLACEMENTS } from '../src/systems/rewarded';
 import { rackCost, racksUnlocked } from '../src/systems/serverRacks';
 import { assignPlannedPoints } from '../src/systems/pointPlan';
 import { surveysWaiting } from '../src/systems/beltSurvey';
+import { orderModels } from '../src/systems/orders';
 
 export { bestModel } from '../src/systems/models';
 
@@ -60,7 +61,17 @@ export function botDecision(game: Pick<Game, 's' | 'act'>, t: number, opts: BotO
     // Click tools while clicking still matters; designs when cheap; every 10 s print the most profitable model.
     if (s.auto < 15 && clickCost(s) < (s.zl - reserve) * 0.25) game.act('tool');
     for (const m of MODELS) if (!s.mdls.includes(m.id) && designVisible(s, m) && designCost(s, m) < (s.zl - reserve) * 0.3) game.act(`stl:${m.id}`);
-    if (Math.round(t) % 10 === 0) { const best = bestModel(s); if (best !== s.mdl) game.act(`mdl:${best}`); }
+    if (s.ord?.acc) {
+      const want = orderModels(s, s.ord);
+      if (!want.includes(s.mdl)) {
+        const fdmMatch = want.filter(id => typeOf(MODEL[id]) === FDM)
+          .sort((a, b) => MODEL[b].value / MODEL[b].seconds - MODEL[a].value / MODEL[a].seconds)[0];
+        if (fdmMatch) game.act(`mdl:${fdmMatch}`);
+      }
+    } else if (Math.round(t) % 10 === 0 || s.mdl !== bestModel(s)) {
+      const best = bestModel(s);
+      if (best !== s.mdl) game.act(`mdl:${best}`);
+    }
     botPrinterTypes(game, t, reserve);
     if (s.brk > 0) game.act('fix');
     if (s.col !== s.trend && s.goal >= 2) game.act(`col:${s.trend}`);

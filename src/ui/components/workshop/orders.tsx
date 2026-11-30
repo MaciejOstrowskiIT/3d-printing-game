@@ -3,13 +3,15 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BAL } from '../../../content/balance';
 import { CLIENT } from '../../../content/clients';
+import { MODEL } from '../../../content/models';
 import type { GameState } from '../../../core/state';
 import { clientOf, clientRep } from '../../../systems/clients';
+import { orderModels } from '../../../systems/orders';
 import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { count, clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
 import { notifications } from '../../notifications';
 import { platform } from '../../platform';
-import { act, mobileView, ui, useS } from '../../store';
+import { act, game, mobileView, ui, useS } from '../../store';
 import { Meter } from '../common';
 import { RewardedButton } from '../RewardedOffer';
 import { WeeklyChallenges } from './weekly';
@@ -101,11 +103,12 @@ function SpecialOrderRow() {
   const client = clientOf(o.c);
   const title = t('oFrom', dict().clients[o.c] ?? client.name[li()]);
   const repTag = t('clientRep', o.rep, BAL.clientMaxRep);
+  const acceptedModels = orderModels(game.s, o).map(id => MODEL[id]?.name[li()] ?? id).join(', ');
   if (!o.acc) {
     const urgent = o.offer <= URGENT_SECONDS;
     return (
       <Row kind="special" state={'offer' + (urgent ? ' urgent' : '')} icon="📦" title={title} tag={`${repTag} · ${t('ordersWaiting')}`}
-        detail={t('ordersOffer', count('figurines', o.n), fmt(o.time), money(o.pay))} short={<b>{t('ordersShort', fmt(o.n), money(o.pay))}</b>}
+        detail={`${t('ordersOffer', count('figurines', o.n), fmt(o.time), money(o.pay))} (${acceptedModels})`} short={<b>{t('ordersShort', fmt(o.n), money(o.pay))}</b>}
         meter={(100 * o.offer) / BAL.orderOffer} side={<Countdown left={o.offer} total={BAL.orderOffer} />}>
         <IconButton main icon="✓" label={t('accept')} onClick={() => act('oacc')} />
         <IconButton icon="✕" label={t('decline')} onClick={() => act('odec')} />
@@ -114,7 +117,7 @@ function SpecialOrderRow() {
   }
   return (
     <Row kind="special" state="accepted" icon="📦" title={title} tag={`${repTag} · ${t('ordersInProgress')}`}
-      detail={t('oProg', fmt(o.got), fmt(o.n), money(o.pay)) + ' ' + t('oHint')}
+      detail={`${t('oProg', fmt(o.got), fmt(o.n), money(o.pay))} (${acceptedModels}) ${t('oHint')}`}
       short={<b>{t('ordersProgShort', fmt(o.got), fmt(o.n), money(o.pay))}</b>}
       meter={(100 * o.got) / o.n} side={<Countdown left={o.left} total={o.time} />} />
   );

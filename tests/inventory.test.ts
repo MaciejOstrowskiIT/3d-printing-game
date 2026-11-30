@@ -56,7 +56,7 @@ describe('model inventory', () => {
 
   it('returns the actual reserved model when an order fails', () => {
     const g = workshop();
-    Object.assign(g.s, { goal: 3, ord: { n: 15, got: 0, time: 30, left: 0.1, offer: 0, acc: true, c: 0, pay: 100 } });
+    Object.assign(g.s, { goal: 3, ord: { n: 15, got: 0, time: 30, left: 0.1, offer: 0, acc: true, c: 1, pay: 100 } });
     g.act('mdl:keychain');
     g.act('print');
     g.act('mdl:fig');
@@ -64,5 +64,42 @@ describe('model inventory', () => {
     expect(g.s.ord).toBeNull();
     expect(piecesInStock(g.s, 'keychain')).toBe(2);
     expect(piecesInStock(g.s, 'fig')).toBe(0);
+  });
+
+  it('pulls only matching models from stock when an order is accepted, and completes immediately if covered', () => {
+    const g = workshop();
+    // Put 4 busts (20 work, 5s each) and 3 figurines (3 work) into stock.
+    g.act('mdl:bust');
+    for (let i = 0; i < 20; i++) g.act('print');
+    g.act('mdl:fig');
+    for (let i = 0; i < 3; i++) g.act('print');
+    expect(piecesInStock(g.s, 'bust')).toBe(4);
+    expect(piecesInStock(g.s, 'fig')).toBe(3);
+
+    // Client 1 (school: keychain, fig) ignores busts and takes only the 3 figurines from stock.
+    Object.assign(g.s, { goal: 3, ord: { n: 10, got: 0, time: 30, left: 30, offer: 20, acc: false, c: 1, pay: 100 } });
+    expect(g.act('oacc')).toBe(true);
+    expect(g.s.ord?.got).toBe(3);
+    expect(piecesInStock(g.s, 'fig')).toBe(0);
+    expect(piecesInStock(g.s, 'bust')).toBe(4);
+
+    // Printing a non-matching model (bust) goes to stock rather than the school order.
+    g.act('mdl:bust');
+    for (let i = 0; i < 5; i++) g.act('print');
+    expect(piecesInStock(g.s, 'bust')).toBe(5);
+    expect(g.s.ord?.got).toBe(3);
+
+    // Declining returns the 3 figurines back to stock.
+    expect(g.act('odec')).toBe(true);
+    expect(piecesInStock(g.s, 'fig')).toBe(3);
+
+    // Client 2 (dentist: fig, bust) takes both fig (3) and bust (2*5=10) -> 13 >= 10 -> completes immediately!
+    const cashBefore = g.s.zl;
+    Object.assign(g.s, { ord: { n: 10, got: 0, time: 30, left: 30, offer: 20, acc: false, c: 2, pay: 250 } });
+    expect(g.act('oacc')).toBe(true);
+    expect(g.s.ord).toBeNull();
+    expect(g.s.zl).toBeCloseTo(cashBefore + 250);
+    expect(piecesInStock(g.s, 'fig')).toBe(0);
+    expect(piecesInStock(g.s, 'bust')).toBe(3);
   });
 });

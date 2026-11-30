@@ -61,7 +61,7 @@ export function automationSystem(s: GameState, dt: number, ctx: Ctx) {
         else if (autoCost(s) < free * 0.25) { bookCash(s, 'equipment', autoCost(s)); s.auto++; }
       }
     }
-    if (on(s, 'b2b') && s.ord && !s.ord.acc) acceptOrder(s);
+    if (on(s, 'b2b') && s.ord && !s.ord.acc) acceptOrder(s, ctx);
     if (s.ph === 1) {
       // Market agent: takes market offers costing under a third of the funds.
       if (on(s, 'autooffer') && s.mev && canAfford(s) && s.mev.cost < s.zl / 3) acceptMarketEvent(s, ctx);
