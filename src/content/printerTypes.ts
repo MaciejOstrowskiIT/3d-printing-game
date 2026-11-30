@@ -68,7 +68,7 @@ export const PRINTER_TYPES: readonly PrinterType[] = [
     ],
   },
   {
-    id: 'multicolor', buildWidth: 160, minWidth: 0, detail: 1.5, speed: 0.75, material: 'multicolorPla', cure: 0, cost: 28000, costGrowth: 1.3, unlockAt: 50000, power: 0, technician: 0,
+    id: 'multicolor', buildWidth: 160, minWidth: 0, detail: 1.45, speed: 0.55, material: 'multicolorPla', cure: 0, cost: 155000, costGrowth: 1.5, unlockAt: 150000, power: 0, technician: 0,
     name: ['FDM wielokolorowy', 'Multi-colour FDM'], tag: ['Kolor', 'Multi-col'], plate: ['średni stół, wielokolorowe modele', 'medium plate, multi-colour models'],
     desc: [
       'Zmieniacz filamentów drukuje wielokolorowe modele w wyższej cenie. Wolniejszy i zużywa więcej materiału na czyszczenie dyszy.',
@@ -76,7 +76,7 @@ export const PRINTER_TYPES: readonly PrinterType[] = [
     ],
   },
   {
-    id: 'corexy', buildWidth: 140, minWidth: 0, detail: 0.95, speed: 2.5, material: 'pla', cure: 0, cost: 45000, costGrowth: 1.28, unlockAt: 80000, power: 0, technician: 0, breakdownMul: 1.35,
+    id: 'corexy', buildWidth: 140, minWidth: 0, detail: 0.95, speed: 2.6, material: 'pla', cure: 0, cost: 105000, costGrowth: 1.5, unlockAt: 150000, power: 0, technician: 0, breakdownMul: 1.35,
     name: ['Szybki CoreXY', 'High-speed CoreXY'], tag: ['CoreXY', 'CoreXY'], plate: ['szybka kinematyka, tanie części', 'high-speed kinematics, cheap parts'],
     desc: [
       'Ekstremalnie szybka drukarka do tanich figurek i uchwytów. Wysokie przyspieszenia powodują częstsze awarie.',

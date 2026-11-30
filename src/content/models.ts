@@ -69,22 +69,10 @@ export const MODELS: PrintModel[] = [
     shape: [40, 40, 24, 28, 34, 30, 22, 26, 30, 20, 14],
   },
   {
-    id: 'colorMascot', seconds: 8, value: 1.2, market: 0.14, material: 1.35, design: 40000, unlockAt: 50000, printerType: 'multicolor',
-    name: ['Kolorowa maskotka', 'Multi-colour mascot'],
-    desc: ['Wielobarwny wydruk bez ręcznego malowania. Klienci płacą więcej, choć zmieniacz marnuje część filamentu.', 'Multi-colour print with no hand painting. Buyers pay more, though swaps waste some filament.'],
-    shape: [54, 62, 68, 66, 56, 48, 52, 46, 36],
-  },
-  {
     id: 'deskClip', seconds: 1.5, value: 1.05, market: 1.15, material: 0.6, design: 45000, unlockAt: 60000,
     name: ['Klips biurkowy', 'Desk cable clip'],
     desc: ['Sprężysty uchwyt na kable i notatki. Szybki druk i tani w materiale — idealny na pilne zamówienia.', 'A springy clip for cables and notes. Fast to print and light on filament — great for rush orders.'],
     shape: [48, 48, 36, 28, 36, 48],
-  },
-  {
-    id: 'speedFigurine', seconds: 0.8, value: 0.95, market: 1.3, material: 0.85, design: 65000, unlockAt: 80000, printerType: 'corexy',
-    name: ['Figurka ekspresowa', 'Speed figurine'],
-    desc: ['Prosta figurka projektowana pod wysokie przyspieszenia CoreXY. Tania, ale schodzi błyskawicznie.', 'A simple figurine tuned for high CoreXY accelerations. Cheap, yet flies off the shelf.'],
-    shape: [36, 46, 54, 58, 54, 48, 42, 36, 40, 46],
   },
   {
     id: 'gardenStatue', seconds: 30, value: 1.5, market: 0.004, material: 1.3, design: 120000, unlockAt: 100000, printerType: 'industrial',
@@ -93,16 +81,22 @@ export const MODELS: PrintModel[] = [
     shape: [150, 150, 136, 64, 58, 72, 82, 78, 70, 62, 68, 58, 42, 28],
   },
   {
+    id: 'colorMascot', seconds: 8, value: 1.08, market: 0.08, material: 1.35, design: 50000, unlockAt: 150000, printerType: 'multicolor',
+    name: ['Kolorowa maskotka', 'Multi-colour mascot'],
+    desc: ['Wielobarwny wydruk bez ręcznego malowania. Klienci płacą więcej, choć zmieniacz marnuje część filamentu.', 'Multi-colour print with no hand painting. Buyers pay more, though swaps waste some filament.'],
+    shape: [54, 62, 68, 66, 56, 48, 52, 46, 36],
+  },
+  {
+    id: 'speedFigurine', seconds: 0.8, value: 0.9, market: 0.95, material: 0.85, design: 65000, unlockAt: 150000, printerType: 'corexy',
+    name: ['Figurka ekspresowa', 'Speed figurine'],
+    desc: ['Prosta figurka projektowana pod wysokie przyspieszenia CoreXY. Tania, ale schodzi błyskawicznie.', 'A simple figurine tuned for high CoreXY accelerations. Cheap, yet flies off the shelf.'],
+    shape: [36, 46, 54, 58, 54, 48, 42, 36, 40, 46],
+  },
+  {
     id: 'diceTower', seconds: 12, value: 1.25, market: 0.06, material: 0.3, design: 75000, unlockAt: 150000, printerType: 'resin',
     name: ['Wieża do kości', 'Dice tower'],
     desc: ['Detaliczna wieża z żywicy dla graczy RPG. Wysoka marża i świetny popyt na wyprzedażach.', 'A detailed resin tower for tabletop RPGs. High margin and strong demand during sales.'],
     shape: [64, 64, 58, 56, 56, 54, 54, 52, 56, 62, 54, 48],
-  },
-  {
-    id: 'mosaicLamp', seconds: 20, value: 1.35, market: 0.06, material: 1.45, design: 160000, unlockAt: 180000, printerType: 'multicolor',
-    name: ['Lampka mozaikowa', 'Mosaic desk lamp'],
-    desc: ['Wielokolorowy klosz o płynnych przejściach barw. Duża marża i większe zużycie na czyszczenie.', 'A multi-colour shade with smooth colour transitions. High margin and higher purge use.'],
-    shape: [72, 84, 96, 104, 100, 92, 80, 64, 48],
   },
   {
     id: 'helmet', seconds: 60, value: 1.6, market: 0.04, material: 1.4, design: 300000, unlockAt: 200000,
@@ -115,12 +109,6 @@ export const MODELS: PrintModel[] = [
     name: ['Skrzynka warsztatowa', 'Workshop crate'],
     desc: ['Modułowy pojemnik z PETG na części. Duży gabaryt dla drukarek przemysłowych.', 'A modular PETG parts bin. Large-format work for industrial printers.'],
     shape: [140, 144, 144, 138, 138, 138, 138, 144, 144],
-  },
-  {
-    id: 'fastBracket', seconds: 1.2, value: 1.0, market: 1.0, material: 0.75, design: 190000, unlockAt: 220000, printerType: 'corexy',
-    name: ['Uchwyt montażowy', 'Rapid mount bracket'],
-    desc: ['Lekki uchwyt do produkcji seryjnej na CoreXY. Błyskawiczny obrót przy niskiej cenie.', 'A lightweight bracket for rapid CoreXY batches. Fast turnover at a modest price.'],
-    shape: [84, 84, 64, 42, 42, 64, 84],
   },
   {
     id: 'cableComb', seconds: 2, value: 1.1, market: 0.85, material: 0.68, design: 340000, unlockAt: 240000,
