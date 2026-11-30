@@ -18,6 +18,7 @@ import { setQualityAction } from '../systems/printQuality';
 import { buySpool, productionSystem } from '../systems/production';
 import { deliverDaily, newDay } from '../systems/dailyOrder';
 import { dismissMessage, storySystem } from '../systems/story';
+import { dismissClientNote } from '../systems/clients';
 import { filamentSystem, idleForFilament, toggleAutoMaterial } from '../systems/filament';
 import { buyQuantum, quantumSystem, upgradeQuantum } from '../systems/quantum';
 import { grantOfflineBonus, offlineBonusSystem } from '../systems/offlineBonus';
@@ -72,7 +73,7 @@ export type Action =
   | 'print' | 'spool' | 'auto' | 'farm' | 'panel' | 'mkt' | 'drone' | 'fab'
   | `spool:${string}`
   | 'pminus' | 'pplus' | `price:${string}:${PriceEdit}:${number}` | `loan:${number}` | 'repay' | 'oacc' | 'odec' | 'fix' | 'mevyes' | 'mevno' | 'tool'
-  | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'rack' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'qbuy' | 'qup'
+  | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'rack' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'cnotok' | 'qbuy' | 'qup'
   | `ad:${string}` | `t:${string}` | `col:${number}` | `material:${string}` | `price-up:${string}` | `price-down:${string}` | `fleet:${string}:${number}` | `printer:${string}` | `tech:${string}` | `mdl:${string}` | `stl:${string}` | `day:${number}` | `survey:${string}` | `am:${string}:${0 | 1}` | `pat:${string}`;
 
 /** Older action names of rewarded placements, kept so `act('boost')` and friends keep working. */
@@ -163,6 +164,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'adfail') { log(s, ctx, 'boostFail'); return true; }
       if (a === 'daily') return deliverDaily(s, ctx);
       if (a === 'msgok') return dismissMessage(s);
+      if (a === 'cnotok') return dismissClientNote(s);
       if (a === 'qbuy' || a === 'qup') { const ok = a === 'qbuy' ? buyQuantum(s, ctx) : upgradeQuantum(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'automat') return toggleAutoMaterial(s);
       if (a.startsWith('loan:')) { const ok = takeLoan(s, ctx, Number(a.slice(5))); if (ok) sfx(ctx, 'buy'); return ok; }
