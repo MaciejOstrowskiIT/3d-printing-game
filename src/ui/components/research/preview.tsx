@@ -75,7 +75,7 @@ export function ResearchPreview() {
           <div key={n.id} class={'rp-row ' + status}>
             <div class="it">
               <b>{n.n[li()]}</b>
-              <small>{n.d[li()]}</small>
+              <small class="rp-desc">{n.d[li()]}</small>
               <Meter pct={status === 'ready' ? 100 : pct} />
               <small class={'rp-info' + (memoryShort ? ' bad' : '')}>{info}</small>
             </div>
