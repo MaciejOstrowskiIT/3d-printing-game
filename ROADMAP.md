@@ -11,8 +11,9 @@ The task board lives in **GitHub Issues**, not in this file (status edits here c
 
 ## Direction
 
-1. Make the long game (`BAL.pace`, about 70 h for the bot) worth playing: onboarding, offline summary, settings,
-   new content and printer types.
+1. Make the long game worth playing with onboarding, offline summaries, settings, new content and printer types.
+   The bot takes about 61 minutes at pace 1 and 4 hours 52 minutes at the shipped pace of 5.
+   Estimate roughly twice those times for a human player.
 2. Keep quality guarded: QA lane (render tests, save fixtures, e2e in CI, pacing report).
 3. After a playtest, decide on the second prestige layer and a third phase from the `backlog` issues.
 
