@@ -1,5 +1,6 @@
 import type { Dict } from './pl';
 import { counts } from './en/counts';
+import { consentTexts } from './en/consent';
 import { dialogsTexts } from './en/dialogs';
 import { eventsTexts } from './en/events';
 import { gameStatsTexts } from './en/gameStats';
@@ -24,6 +25,7 @@ import { logTexts } from './en/log';
 
 /* English strings, composed from src/content/i18n/en/*.ts. */
 export const en: Dict = {
+  ...consentTexts,
   ...dialogsTexts,
   ...eventsTexts,
   ...gameStatsTexts,

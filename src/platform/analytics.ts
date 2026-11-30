@@ -50,9 +50,10 @@ export const noAnalytics: Analytics = { enabled: false, pageview() {}, event() {
 /** Umami event names are limited to 50 characters; keep data values short too. */
 const clip = (v: string | number | boolean) => (typeof v === 'string' ? v.slice(0, 200) : v);
 
-export function createUmami(cfg: UmamiConfig, page: () => PageContext = browserPage, send: Send = browserSend): Analytics {
+export function createUmami(cfg: UmamiConfig, page: () => PageContext = browserPage, send: Send = browserSend, allowed: () => boolean = () => true): Analytics {
   const url = cfg.host.replace(/\/+$/, '') + (cfg.endpoint || '/api/send');
   const hit = (extra: { name?: string; data?: EventData }) => {
+    if (!allowed()) return;
     try {
       const payload = { website: cfg.website, ...page(), ...extra };
       send(url, JSON.stringify({ type: 'event', payload }));
@@ -68,24 +69,13 @@ export function createUmami(cfg: UmamiConfig, page: () => PageContext = browserP
   };
 }
 
-/** Players (and the developer) can opt out with #notrack in the URL; the choice is remembered. */
-export function optedOut(): boolean {
-  try {
-    if (location.hash.includes('notrack')) localStorage.setItem('drukarnia-notrack', '1');
-    if (location.hash.includes('track=on')) localStorage.removeItem('drukarnia-notrack');
-    return localStorage.getItem('drukarnia-notrack') === '1' || navigator.doNotTrack === '1';
-  } catch {
-    return false;
-  }
-}
-
 /** Analytics for this build, chosen from env at build time. Dev builds stay silent unless VITE_UMAMI_DEV is set. */
-export function analyticsFromEnv(): Analytics {
+/** `allowed` is asked before every send: statistics only go out while the player has said yes (platform/consent.ts). */
+export function analyticsFromEnv(allowed: () => boolean = () => true): Analytics {
   const env = import.meta.env;
   const host = env.VITE_UMAMI_HOST as string | undefined;
   const website = env.VITE_UMAMI_WEBSITE_ID as string | undefined;
   if (!host || !website) return noAnalytics;
   if (env.DEV && !env.VITE_UMAMI_DEV) return noAnalytics;
-  if (optedOut()) return noAnalytics;
-  return createUmami({ host, website, endpoint: env.VITE_UMAMI_ENDPOINT as string | undefined });
+  return createUmami({ host, website, endpoint: env.VITE_UMAMI_ENDPOINT as string | undefined }, undefined, undefined, allowed);
 }

@@ -111,7 +111,7 @@ the full Playwright suite pass for that revision. Pages must use **GitHub Action
 
 ## Analytics
 
-The GitHub Pages build can send anonymous events to a self-hosted [Umami](https://umami.is) instance: goal funnel with play time, liftoff, prestige, retention by day, rewarded-ad completion, uncaught errors. It is off unless the `UMAMI_HOST` and `UMAMI_WEBSITE_ID` repository variables are set. Setup, Docker Compose and the event list: [`infra/umami/README.md`](infra/umami/README.md).
+The GitHub Pages build can send anonymous events to a self-hosted [Umami](https://umami.is) instance: goal funnel with play time, liftoff, prestige, retention by day, rewarded-ad completion, uncaught errors. It is off unless the `UMAMI_HOST` and `UMAMI_WEBSITE_ID` repository variables are set, and even then it is **opt-in**: the title screen asks once, nothing is sent or stored for statistics before the player allows it, and Settings can turn it off again (`platform/consent.ts`, `ui/consent.ts`). Uncaught errors are sent as a clipped message without file names. Setup, Docker Compose and the event list: [`infra/umami/README.md`](infra/umami/README.md).
 
 In code, call `track(name, data)` from `src/ui/analytics.ts`; it forwards to the portal SDK and to Umami and adds context (minutes played, line, goal, build). The build id (`version+sha`) is shown on the title screen.
 
