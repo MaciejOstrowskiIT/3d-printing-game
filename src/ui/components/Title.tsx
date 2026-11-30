@@ -3,7 +3,9 @@ import { createState } from '../../core/state';
 import { AlphaBadge } from './AlphaBadge';
 import { fmt, t } from '../i18n';
 import { mountPrinter } from '../scene/printer';
-import { dialog, game, startGame, useS } from '../store';
+import { storageGet, storageSet } from '../../platform/Platform';
+import { TUTORIAL_KEY } from '../../systems/tutorial';
+import { dialog, game, startGame, startTutorial, useS } from '../store';
 import { Settings } from './side/settings';
 
 /** Title screen: animated printer, continue / new game / load save, settings and bug reporting. */
@@ -23,6 +25,10 @@ export function Title() {
 
   const v = useS(s => ({ has: s.total > 0 || s.meta.runs > 0, total: Math.floor(s.total), line: s.meta.runs + 1 }));
   const hadSave = v.has;
+  // First launch (no save): offer the tutorial once.
+  const [offer, setOffer] = useState(() => !hadSave && !storageGet('drukarnia-tutorial-offer'));
+  const dismissOffer = () => { storageSet('drukarnia-tutorial-offer', '1'); setOffer(false); };
+  const resume = !!storageGet(TUTORIAL_KEY);
   return (
     <div class="title-screen">
       <div class="title-box">
@@ -30,11 +36,21 @@ export function Title() {
         <h1>{t('title')}</h1>
         <p class="tagline">{t('tagline')}</p>
         {hadSave && <p class="summary">{t('tSummary', fmt(v.total), v.line)}</p>}
+        {offer && (
+          <div class="tut-offer" role="group" aria-label={t('tutOpen')}>
+            <p>{t('tutOfferText')}</p>
+            <div>
+              <button class="pbtn" onClick={() => { dismissOffer(); startTutorial(); }}>{t('tutOfferPlay')}</button>
+              <button class="ghost" onClick={dismissOffer}>{t('tutOfferSkip')}</button>
+            </div>
+          </div>
+        )}
         <div class="title-actions">
           <button ref={playRef} class="pbtn" onClick={() => startGame()}>{hadSave ? t('tContinue') : t('tPlay')}</button>
           {hadSave && (
             <button class="ghost" onClick={() => { if (sure) startGame(true); else setSure(true); }}>{sure ? t('tNewSure') : t('tNew')}</button>
           )}
+          <button class="ghost" onClick={() => startTutorial()}>{resume ? t('tutContinue') : t('tutOpen')}</button>
           <button class="ghost" onClick={() => { dialog.value = 'save'; }}>{t('tLoad')}</button>
         </div>
         <Settings class="settings title-settings" />

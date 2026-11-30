@@ -6,7 +6,7 @@ import { piecesInStock } from '../../systems/inventory';
 import { eff, gpu, opsCap } from '../../core/formulas';
 import { dur, fmt, mass, money, t } from '../i18n';
 import { currentSecondIncome } from '../../systems/workshopStats';
-import { notifRequest, useDisplayS, useS } from '../store';
+import { hudPop, notifRequest, useDisplayS, useS } from '../store';
 import { WorkshopStats } from './WorkshopStats';
 import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
@@ -57,6 +57,8 @@ export function Hud() {
     toggle: (id, el) => (pop?.id === id ? close() : show(id, el)),
     hideSoon: () => { clearTimeout(timer.current); timer.current = setTimeout(() => setPop(null), 200); },
   };
+  // The tutorial waits for the player to open a panel.
+  useEffect(() => { hudPop.value = pop?.id ?? null; }, [pop?.id]);
   // Register before the opening panel takes focus so the first Escape always closes it.
   useLayoutEffect(() => {
     if (!pop) return;

@@ -24,6 +24,7 @@ import { Side } from './Side';
 import { PrintButton } from './side/printControls';
 import { Settings } from './side/settings';
 import { Workshop } from './Workshop';
+import { TutorialOverlay } from './tutorial/overlay';
 import { OrdersSlot, offerWaiting } from './workshop/orders';
 
 const NavIcon = ({ d }: { d: string }) => (
@@ -51,7 +52,7 @@ function Dock() {
         <NavIcon d="M4 20V10M10 20V4M16 20v-7M22 20H2" /><span>{t('navSales')}</span>
       </button>
       <PrintButton short />
-      <button class="tab" aria-current={current(v.tab === 'r')} disabled={!research} onClick={() => { ui(s => { s.tab = 'r'; }); window.scrollTo({ top: 0 }); }}>
+      <button data-tut="research" class="tab" aria-current={current(v.tab === 'r')} disabled={!research} onClick={() => { ui(s => { s.tab = 'r'; }); window.scrollTo({ top: 0 }); }}>
         <NavIcon d="M6 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M18 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M12 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M7.5 8l3.5 8M16.5 8 13 16" />
         <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} fresh={b.fresh.research} />}
       </button>
@@ -143,6 +144,7 @@ export function App() {
       <SettingsDialog />
       <ReportDialog />
       <AlphaBadge />
+      <TutorialOverlay />
     </>
   );
 }

@@ -54,5 +54,5 @@ export function Chip({ label, value, warn, show = true, sub, meter, big, pop, po
     {children}
   </>;
   if (onAct) return <button type="button" class={className} onClick={onAct}>{body}{actHint && <span class="sr-only">{actHint}</span>}</button>;
-  return <div class={className} {...(opens ? popHandlers(pop!, popId!) : {})}>{body}</div>;
+  return <div class={className} data-pop={opens ? popId : undefined} {...(opens ? popHandlers(pop!, popId!) : {})}>{body}</div>;
 }

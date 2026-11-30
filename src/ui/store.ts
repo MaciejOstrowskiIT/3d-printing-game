@@ -1,15 +1,17 @@
 import { signal, useComputed } from '@preact/signals';
 import { useRef } from 'preact/hooks';
-import { adState } from '../platform/Platform';
+import { adState, storageGet, storageSet, storageDelete } from '../platform/Platform';
 import { haptic } from '../platform/haptics';
 import { createGame, type Action } from '../core/game';
 import { migrate, serialize } from '../core/save';
 import type { GameState } from '../core/state';
 import { PLACEMENT } from '../systems/rewarded';
+import { TUTORIAL_KEY, TUTORIAL_PACE, quiet, stepDone, tutorialBase, tutorialState } from '../systems/tutorial';
+import { TUTORIAL_STEPS, type TutorialBase } from '../content/tutorial';
 import { play } from './audio';
 import { prefs } from './i18n';
 import { platform } from './platform';
-import { setTrackContext, track } from './analytics';
+import { pauseTracking, setTrackContext, track } from './analytics';
 import { serverTime, WorkshopClock } from './workshopClock';
 import { ACH_TOAST_MS, addAchievementToast, expireAchievementToasts, type AchToast } from './achievementToasts';
 import { finishTickSample, startTickSample } from './qaPerformance';
@@ -86,10 +88,95 @@ export function sameValue(a: unknown, b: unknown, nested = false): boolean {
 let debugStateLoaded = false;
 
 const save = () => {
+  // The tutorial lives in its own slot; the main save is never written while it runs.
+  if (tutorial.value) { saveTutorial(); return; }
   if ((import.meta.env.DEV || import.meta.env.MODE === 'qa') && debugStateLoaded) return;
   game.s.serverThrough = clock.checkpoint(lastT);
   platform.saveGame(serialize(game.s));
 };
+
+/** The guided tutorial (systems/tutorial.ts): its step and baseline, or null when it is not running. While it runs, the
+ *  game holds the tutorial's own state, the main state waits in `mainState`, and nothing is saved to the main slot,
+ *  counted by analytics or shown as an achievement. */
+export const tutorial = signal<{ step: number; base: TutorialBase } | null>(null);
+/** HUD panel that is open (funds, filament, stock, notifications); the tutorial waits for the player to open one. */
+export const hudPop = signal<string | null>(null);
+let mainState: GameState | null = null;
+
+function saveTutorial() {
+  const t = tutorial.value;
+  if (t) storageSet(TUTORIAL_KEY, JSON.stringify({ step: t.step, base: t.base, state: serialize(game.s) }));
+}
+
+/** Enters the tutorial: resumes its own slot if there is one, otherwise starts fresh. The main game is kept aside. */
+export function startTutorial() {
+  if (tutorial.value) return;
+  let step = 0, base: TutorialBase | null = null, state: GameState | null = null;
+  try {
+    const raw = storageGet(TUTORIAL_KEY);
+    const saved = raw ? JSON.parse(raw) : null;
+    if (saved && Number.isInteger(saved.step) && saved.step >= 0 && saved.step <= TUTORIAL_STEPS.length) {
+      state = migrate(JSON.parse(saved.state)); step = saved.step; base = saved.base;
+    }
+  } catch { state = null; }
+  mainState = game.s;
+  pauseTracking(true);
+  game.load(state ?? tutorialState());
+  base ??= tutorialBase(game.s);
+  tutorial.value = { step, base };
+  if (!state) enterTutorialStep(0);
+  lastT = performance.now();
+  awayReport.value = undefined;
+  clearAllNotes();
+  dialog.value = null;
+  mobileView.value = 'p';
+  screen.value = 'game';
+  bump();
+}
+
+/** Sets the shop up for a step and starts counting from now. */
+function enterTutorialStep(step: number) {
+  const def = TUTORIAL_STEPS[step];
+  if (def) {
+    def.prepare?.(game.s);
+    game.s.tab = 'w';
+    quiet(game.s);
+    mobileView.value = def.view;
+  }
+  tutorial.value = { step, base: tutorialBase(game.s) };
+}
+
+export function advanceTutorial() {
+  const t = tutorial.value;
+  if (!t) return;
+  enterTutorialStep(Math.min(t.step + 1, TUTORIAL_STEPS.length));
+  saveTutorial();
+  bump();
+}
+
+/** True when the current step's action has been done. */
+export function tutorialStepDone() {
+  const t = tutorial.value;
+  return !!t && stepDone(t.step, game.s, t.base, { dialog: dialog.value, pop: hudPop.value });
+}
+
+/** Leaves the tutorial (finished or skipped) for the title screen, with the main game exactly as it was. */
+export function exitTutorial() {
+  if (!tutorial.value) return;
+  tutorial.value = null;
+  storageDelete(TUTORIAL_KEY);
+  pauseTracking(false);
+  if (mainState) game.load(mainState);
+  mainState = null;
+  lastT = performance.now();
+  awayReport.value = undefined;
+  clearAllNotes();
+  dialog.value = null;
+  hudPop.value = null;
+  mobileView.value = 'p';
+  screen.value = 'title';
+  bump();
+}
 
 export function act(a: Action) { const ok = game.act(a); bump(); return ok; }
 
@@ -192,7 +279,7 @@ game.on(e => {
   if (e.type === 'market') track('market', { id: e.id, result: e.result });
   if (e.type === 'model') track('model', { id: e.id, action: e.action });
   if (e.type === 'daily') track('daily', { result: e.result, streak: e.streak });
-  if (e.type === 'achievement') { pushToast(e.id); track('achievement', { id: e.id }); }
+  if (e.type === 'achievement') { if (!tutorial.value) pushToast(e.id); track('achievement', { id: e.id }); }
 });
 
 /** Context attached to every analytics event: where in the run the player is. */
@@ -225,6 +312,8 @@ export function startGame(fresh = false) {
 
 /** Replaces the running game with an imported save. */
 export function loadImported(s: GameState) {
+  // An import replaces the main game; leave the tutorial so its stashed state cannot bring the old one back.
+  if (tutorial.value) { tutorial.value = null; mainState = null; storageDelete(TUTORIAL_KEY); pauseTracking(false); }
   lastT = performance.now();
   awayReport.value = undefined;
   clearAllNotes();
@@ -332,7 +421,7 @@ export function startLoop() {
       const report = game.catchUp(dt);
       if (report) awayReport.value = report;
     } else {
-      tickGame(dt);
+      tickGame(tutorial.value ? dt * TUTORIAL_PACE : dt);
       sinceBeat += dt;
       if (sinceBeat >= HEARTBEAT_S) {
         sinceBeat -= HEARTBEAT_S;

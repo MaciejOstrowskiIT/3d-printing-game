@@ -11,6 +11,7 @@ import { researchTexts } from './pl/research';
 import { sideTexts } from './pl/side';
 import { statsTexts } from './pl/stats';
 import { summaryTexts } from './pl/summary';
+import { tutorialTexts } from './pl/tutorial';
 import { surveyTexts } from './pl/survey';
 import { workshopTexts } from './pl/workshop';
 import { workshopNameTexts } from './pl/workshopName';
@@ -32,6 +33,7 @@ export const pl = {
   ...sideTexts,
   ...statsTexts,
   ...summaryTexts,
+  ...tutorialTexts,
   ...surveyTexts,
   ...workshopTexts,
   ...workshopNameTexts,

@@ -13,7 +13,7 @@ export function NotificationsButton({ pop }: { pop: PopControl }) {
   const urgent = useS(s => notifications(s).some(n => n.urgent));
   const count = inbox.value.length;
   return (
-    <div class={'chip has-pop notif' + (urgent ? ' urgent' : '') + (count ? ' some' : '')} {...popHandlers(pop, 'notif')}>
+    <div data-pop="notif" class={'chip has-pop notif' + (urgent ? ' urgent' : '') + (count ? ' some' : '')} {...popHandlers(pop, 'notif')}>
       <small>{t('notifTitle')}</small>
       <b><span aria-hidden="true">🔔</span> {count}</b>
     </div>

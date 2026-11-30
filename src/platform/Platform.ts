@@ -25,6 +25,7 @@ export interface Platform {
 export const GAME_KEY = 'drukarnia-v3';
 export const PREF_KEY = 'drukarnia-pref';
 export const storageGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+export const storageDelete = (k: string) => { try { localStorage.removeItem(k); } catch { /* private mode */ } };
 export const storageSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode or storage full */ } };
 
 /** Injects an SDK script and resolves when it has loaded (or failed, so the game never hangs). */
