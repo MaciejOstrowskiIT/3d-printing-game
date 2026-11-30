@@ -38,7 +38,7 @@ for (const [name, state] of [['workshop', workshop], ['space', space]] as const)
       expect(sheet.open).toBe(true);
       expect(computeAccessibleName(sheet)).toBe('Menu');
       expect(menu.getAttribute('aria-expanded')).toBe('true');
-      expect(rows(c).map(b => b.textContent)).toEqual([`Achievements1 / ${ACHIEVEMENTS.length}`, 'Settings', 'SaveExport or import your game']);
+      expect(rows(c).map(b => b.textContent)).toEqual([`Achievements1 / ${ACHIEVEMENTS.length}`, 'Statistics', 'Settings', 'SaveExport or import your game']);
     });
 
     it('rows open Settings, Save and the Achievements view', async () => {

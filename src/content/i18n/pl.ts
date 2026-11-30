@@ -1,5 +1,6 @@
 import { dialogsTexts } from './pl/dialogs';
 import { eventsTexts } from './pl/events';
+import { gameStatsTexts } from './pl/gameStats';
 import { hudTexts } from './pl/hud';
 import { lineTexts } from './pl/line';
 import { loanTexts } from './pl/loan';
@@ -22,6 +23,7 @@ import { logTexts } from './pl/log';
 export const pl = {
   ...dialogsTexts,
   ...eventsTexts,
+  ...gameStatsTexts,
   ...hudTexts,
   ...lineTexts,
   ...loanTexts,

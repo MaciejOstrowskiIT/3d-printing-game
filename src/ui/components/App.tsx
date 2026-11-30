@@ -12,6 +12,7 @@ import { NotificationToasts } from './hud/notifications';
 import { ReportDialog } from './ReportDialog';
 import { SaveDialog } from './SaveDialog';
 import { SettingsDialog } from './SettingsDialog';
+import { StatsDialog } from './StatsDialog';
 import { Title } from './Title';
 import { End } from './End';
 import { Hud } from './Hud';
@@ -142,6 +143,7 @@ export function App() {
       <SaveDialog />
       <MenuSheet />
       <SettingsDialog />
+      <StatsDialog />
       <ReportDialog />
       <AlphaBadge />
       <TutorialOverlay />
