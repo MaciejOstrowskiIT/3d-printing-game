@@ -10,7 +10,12 @@ export const analytics = analyticsFromEnv();
 let context: () => EventData = () => ({});
 export function setTrackContext(fn: () => EventData) { context = fn; }
 
+/** The tutorial counts for nothing: no events while it runs. */
+let paused = false;
+export const pauseTracking = (on: boolean) => { paused = on; };
+
 export function track(event: string, data: EventData = {}) {
+  if (paused) return;
   const full = { ...context(), ...data };
   platform.track(event, full);
   analytics.event(event, full);

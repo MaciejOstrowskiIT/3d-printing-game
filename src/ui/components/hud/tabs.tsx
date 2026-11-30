@@ -42,7 +42,7 @@ export function Tabs({ class: cls, nav }: { class?: string; nav?: boolean }) {
         <span>{t('tabW')}</span>{b.workshop ? <AlertDot /> : b.fresh.materials.length > 0 && <NewContentDot />}
       </button>
       {unlocked && (
-        <button class={'tab tabR ' + (cls ?? '')} {...props('r')} onClick={() => ui(s => { s.tab = 'r'; })}>
+        <button data-tut="research" class={'tab tabR ' + (cls ?? '')} {...props('r')} onClick={() => ui(s => { s.tab = 'r'; })}>
           <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} fresh={b.fresh.research} />}
         </button>
       )}
