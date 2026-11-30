@@ -95,13 +95,16 @@ function NoteToast({ note }: { note: Note }) {
   const start = useRef<{ x: number; id: number } | null>(null);
   const moved = useRef(false);
   const out = Math.abs(dx) > 90;
+  const open = () => { if (note.orders) { hideNoteToast(note.key); showOrdersCard(); } else notifRequest.value++; };
   return (
-    <div class={'note-toast' + (note.goalCelebration ? ' goal-celebration-toast' : '')} style={{ transform: `translateX(${dx}px)`, opacity: out ? 0.3 : Math.max(0.35, 1 - Math.abs(dx) / 220), transition: start.current ? 'none' : 'transform .2s, opacity .2s' }}
+    <div class={'note-toast' + (note.goalCelebration ? ' goal-celebration-toast' : '')} role="button" tabIndex={0}
+      style={{ transform: `translateX(${dx}px)`, opacity: out ? 0.3 : Math.max(0.35, 1 - Math.abs(dx) / 220), transition: start.current ? 'none' : 'transform .2s, opacity .2s' }}
       onPointerDown={e => { start.current = { x: e.clientX, id: e.pointerId }; moved.current = false; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); }}
       onPointerMove={e => { if (!start.current) return; const d = e.clientX - start.current.x; if (Math.abs(d) > 8) moved.current = true; setDx(d); }}
       onPointerUp={() => { const d = dx; start.current = null; if (Math.abs(d) > 90) hideNoteToast(note.key); else setDx(0); }}
       onPointerCancel={() => { start.current = null; setDx(0); }}
-      onClick={() => { if (moved.current) return; if (note.orders) { hideNoteToast(note.key); showOrdersCard(); } else notifRequest.value++; }}>
+      onClick={() => { if (!moved.current) open(); }}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}>
       <span class="ach-ico" aria-hidden="true">{note.icon}</span>
       <span><small>{note.title}</small><b>{note.body}</b></span>
     </div>

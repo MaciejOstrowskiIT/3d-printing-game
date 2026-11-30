@@ -1,6 +1,8 @@
 /* End screen and run summary (ui/components/End.tsx, RunSummary.tsx); the stats also appear in the prestige card.
    Surfaces mix currentColor so the same blocks read on the dark end overlay and on light or dark cards. */
 .end{display:flex;place-items:initial;overflow-y:auto;overscroll-behavior:contain;padding:24px 16px;background:#0d0c1ff7;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+dialog.end{border:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;color:#fff}
+dialog.end::backdrop{background:transparent}
 .end-box{margin:auto;width:100%;max-width:760px}
 .end-box>p{margin:6px auto 0;max-width:560px}
 .end-workshop-name{overflow-wrap:anywhere;font-weight:700}

@@ -58,13 +58,16 @@ export function Picture({ onToggleExpand }: { onToggleExpand: () => void }) {
     if (canRoom && view !== which) setPrefs({ view: which });
     else onToggleExpand();
   };
+  const onKey = (which: 'room' | 'close') => (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(which)(); }
+  };
 
   return (
     <figure class="pic">
-      <svg id="roomSvg" ref={roomRef} viewBox="0 0 320 240" role="img" aria-label={cap} hidden={!canRoom}
-        class={(canRoom && view === 'close' ? 'inset' : '')} onClick={click('room')} />
-      <svg ref={closeRef} viewBox="0 0 320 240" role="img" aria-label={t('capPrinter')}
-        class={canRoom && view === 'room' ? 'inset' : ''} onClick={click('close')} />
+      <svg id="roomSvg" ref={roomRef} viewBox="0 0 320 240" role="button" tabIndex={canRoom ? 0 : -1} aria-label={cap} hidden={!canRoom}
+        class={(canRoom && view === 'close' ? 'inset' : '')} onClick={click('room')} onKeyDown={onKey('room')} />
+      <svg ref={closeRef} viewBox="0 0 320 240" role="button" tabIndex={0} aria-label={t('capPrinter')}
+        class={canRoom && view === 'room' ? 'inset' : ''} onClick={click('close')} onKeyDown={onKey('close')} />
       {canRoom && view === 'room' && <span class="cap">{cap}</span>}
       {canRoom && view === 'room' && info.hidden > 0 && <span class="more">+{fmt(info.hidden)}</span>}
     </figure>

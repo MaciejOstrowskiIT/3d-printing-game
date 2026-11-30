@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/game';
 import { act, game, pageVisible, useDisplayS, useS } from '../store';
 import { money, reducedMotion, t } from '../i18n';
@@ -96,3 +96,25 @@ export const CardHead = ({ title, aside }: { title: string; aside?: ComponentChi
 
 /** A patent's shown value: plain text or an amount of money. */
 export const showValue = (v: string | { money: number }) => (typeof v === 'string' ? v : money(v.money));
+
+/** Opens a native modal dialog, traps focus inside it, and restores focus to the trigger when closed. */
+export function useModalDialog(ref: { current: HTMLDialogElement | null }, open: boolean, onOpen?: () => void, onClose?: () => void) {
+  useLayoutEffect(() => {
+    const modal = ref.current;
+    if (!open || !modal) return;
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    onOpen?.();
+    if (!modal.open) {
+      if (typeof modal.showModal === 'function') modal.showModal();
+      else modal.setAttribute('open', '');
+    }
+    return () => {
+      onClose?.();
+      if (modal.open) {
+        if (typeof modal.close === 'function') modal.close();
+        else modal.removeAttribute('open');
+      }
+      if (prev && prev.isConnected) prev.focus({ preventScroll: true });
+    };
+  }, [open]);
+}

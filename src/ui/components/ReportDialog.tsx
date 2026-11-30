@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { REPORT_MAX, REPORT_MIN } from '../../platform/report';
 import { fmt, prefs, t } from '../i18n';
 import { reporter } from '../report';
 import { game, dialog, pageVisible } from '../store';
+import { useModalDialog } from './common';
 
 type Status = 'idle' | 'sent' | 'short';
 
@@ -15,13 +16,9 @@ export function ReportDialog() {
   const [wait, setWait] = useState(0);
   const modalRef = useRef<HTMLDialogElement>(null);
 
-  useLayoutEffect(() => {
-    const modal = modalRef.current;
-    if (!open || !modal) return;
+  useModalDialog(modalRef, open, () => {
     setText(''); setStatus('idle'); setWait(Math.ceil(reporter.wait() / 1000));
-    modal.showModal();
-    return () => modal.close();
-  }, [open]);
+  });
   useEffect(() => {
     if (!open || !visible || wait <= 0) return;
     const remaining = Math.ceil(reporter.wait() / 1000);

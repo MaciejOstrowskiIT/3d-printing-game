@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
 import { MATERIAL } from '../../content/materials';
 import { MODEL } from '../../content/models';
 import { allLines, allTimeStats } from '../../systems/stats';
 import { fmt, li, mass, money, playtime, t } from '../i18n';
 import { dialog, useS } from '../store';
+import { useModalDialog } from './common';
 
 const Row = ({ label, value }: { label: string; value: string }) => <li><span>{label}</span><b>{value}</b></li>;
 
@@ -14,12 +15,7 @@ const top = (map: Record<string, number>) => Object.entries(map).filter(([, n]) 
 export function StatsDialog() {
   const open = dialog.value === 'stats';
   const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const modal = ref.current;
-    if (!open || !modal) return;
-    modal.showModal();
-    return () => modal.close();
-  }, [open]);
+  useModalDialog(ref, open);
   return (
     <dialog ref={ref} class="modal stats-screen" aria-labelledby="stats-title" onCancel={e => { e.preventDefault(); dialog.value = null; }}
       onClick={e => { if (e.target === e.currentTarget) dialog.value = null; }}>

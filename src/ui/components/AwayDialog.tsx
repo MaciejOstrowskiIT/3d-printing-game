@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
 import { autobuyOn } from '../../systems/filament';
 import { offlineBonusReady } from '../../systems/offlineBonus';
 import { dur, fmt, money, t } from '../i18n';
 import { awayReport, useS } from '../store';
+import { useModalDialog } from './common';
 import { RewardedButton } from './RewardedOffer';
 import { AwayEarnings } from './awayEarnings';
 
@@ -20,12 +21,7 @@ export function AwayDialog() {
   const report = awayReport.value;
   const r = report?.summary;
   const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const modal = ref.current;
-    if (!r || !modal) return;
-    if (!modal.open) modal.showModal();
-    return () => { if (modal.open) modal.close(); };
-  }, [r]);
+  useModalDialog(ref, !!r);
   if (!r) return null;
   const close = () => { awayReport.value = undefined; };
   const workshop = r.ph === 1;
