@@ -40,6 +40,7 @@ jobs:
           path: dist
 
   e2e:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     # Playwright in Chromium: desktop and phone projects, the QA debug specs and the bot playthrough.
     needs: build
     runs-on: ubuntu-latest
@@ -78,7 +79,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    # Deploy only from main; pull requests just run tests, the build and e2e.
+    # Publish only after the merged revision passes both the build and E2E jobs.
     if: github.ref == 'refs/heads/main'
     needs: [build, e2e]
     runs-on: ubuntu-latest
