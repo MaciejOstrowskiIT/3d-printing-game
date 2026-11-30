@@ -18,6 +18,7 @@ export type GameEvent =
   | { type: 'daily'; result: 'offered' | 'delivered'; streak: number }
   | { type: 'model'; id: string; action: 'bought' | 'selected' }
   | { type: 'market'; id: string; result: 'started' | 'offered' | 'accepted' | 'declined' | 'expired' }
+  | { type: 'weekly'; id: string; reward: number }
   | { type: 'end' };
 
 export interface Ctx {

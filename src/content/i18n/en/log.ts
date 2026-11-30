@@ -11,6 +11,8 @@ export const logTexts = {
   calOn: 'Calendar: {0}. The market shifts; check the Workshop.',
   dNew: 'Order of the day from {0}.',
   dDone: 'Order of the day shipped: +{0}. Streak day {1}.',
+  wDone: 'Weekly challenge complete: +{0}.',
+  wBonus: 'All weekly challenges complete! Bonus: +{0}.',
   prestigeR: 'New realistic line! Printing takes longer; patents count double. Patents earned: {0}.',
   offx2: 'Offline earnings doubled: +{0}.',
   offx2f: 'Offline production doubled: +{0} figurines.',
