@@ -10,6 +10,7 @@ assign yourself, and open the PR with `Closes #<issue>`.
 ## Rules
 - Code, comments, commits, PR titles and descriptions: **English**. Player-facing text: PL + EN.
 - `npm test` and `npm run typecheck` must pass. Balance changes: check `tests/balance.sim.test.ts` (bot pacing).
+- CI reports goal and phase times. For intentional pacing changes, commit the baseline from `npm run balance:update`.
 - Architecture (details in README): `core/` pure TS, no DOM · `systems/` one mechanic per file, registered in
   `SYSTEMS` (core/game.ts) · `content/` data and balance numbers · `ui/` Preact · `platform/` portal adapters.
 - **GameState**: add new fields at the end of the interface and give them a default in `createState()`.
