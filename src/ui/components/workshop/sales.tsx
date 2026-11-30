@@ -80,12 +80,14 @@ export function Sales() {
         ? <p class="hint sales-auto-price">{t('salesCurrentPrice', money(v.price))}{priceAdvice}</p>
         : <PriceEditor id={id} key={id} advice={priceAdvice} />}
       <div class="sales-notes">
+        <p class={'hint' + (loss ? ' bad' : '')}>{hint}</p>
+        {/* Last, so the room kept for its advice (the card never changes height) is blank space at the end of the card,
+            not a gap in the middle of the text. */}
         <div class="sales-flow">
           {v.growth
             ? <p class="stock-growth">{t('statsStockGrowth', fmt(v.growth.stocked), fmt(v.growth.sold))}</p>
             : v.fast && <p class="hint">{t('hFast')}</p>}
         </div>
-        <p class={'hint' + (loss ? ' bad' : '')}>{hint}</p>
       </div>
     </section>
   );
