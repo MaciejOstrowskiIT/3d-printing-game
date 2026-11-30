@@ -57,6 +57,8 @@ export const logTexts = {
   polishOn: 'Quality polish! The next {0} pieces sell for 40% more, at full speed.',
   boostFail: 'No ad was available. Try again in a moment.',
   credit: 'The supplier gave you a spool on credit. Sales will pay it off.',
+  loanTaken: 'Loan taken: {0}. You owe {1}; part of every sale repays it.',
+  loanPaid: 'Loan paid off ({0}). Sales are yours again.',
   fresh: 'Fresh start. Back to the garage.',
   again: 'New universe, new garage.',
 };

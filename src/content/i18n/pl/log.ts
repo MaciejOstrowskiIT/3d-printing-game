@@ -57,6 +57,8 @@ export const logTexts = {
   polishOn: 'Szlif jakości! Następne {0} szt. sprzedasz o 40% drożej, bez zwalniania druku.',
   boostFail: 'Reklama nie była dostępna. Spróbuj za chwilę.',
   credit: 'Hurtownia dała szpulę na kredyt. Spłacisz ją ze sprzedaży.',
+  loanTaken: 'Pożyczka: {0}. Do oddania {1}; część każdej sprzedaży ją spłaca.',
+  loanPaid: 'Pożyczka spłacona ({0}). Sprzedaż znów w całości Twoja.',
   fresh: 'Nowy start. Znowu garaż i jedna drukarka.',
   again: 'Nowy wszechświat, nowy garaż.',
 };

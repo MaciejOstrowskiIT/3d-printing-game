@@ -20,6 +20,7 @@ import { validSurge } from '../systems/computeSurge';
 import { validPatentBonus } from '../systems/patentBonus';
 import { validPolish } from '../systems/qualityPolish';
 import { validRacks } from '../systems/serverRacks';
+import { validLoan } from '../systems/loan';
 import { validSurveys } from '../systems/beltSurvey';
 import type { GameState } from './state';
 import { validWorkshopName } from './workshopName';
@@ -83,7 +84,7 @@ export function validSave(s: GameState, defaults: GameState) {
   if (!validWorkshopStats(s) || !validQuantum(s) || !validRewarded(s) || !validRunStats(s)) return false;
   if (!validSurge(s)) return false;
   if (!validPatentBonus(s)) return false;
-  if (!validPolish(s)) return false;
+  if (!validPolish(s) || !validLoan(s)) return false;
   if (!validRacks(s)) return false;
   if (!validSurveys(s) || !validWorkshopName(s.workshopName)) return false;
   if (s.stockPremium < 0 || s.stockPremium > BAL.precisionPremium + 1e-9) return false;

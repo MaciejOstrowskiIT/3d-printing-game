@@ -19,3 +19,4 @@
 @import './17-a11y.css'; /* Screen-reader-only text, focus rings for non-button controls, forced colours */
 @import './18-orders.css'; /* Orders card at the top of the Workshop: special order and order of the day */
 @import './19-states.css'; /* UI states: opening animations, empty-state hints, loading placeholders */
+@import './20-loan.css'; /* Workshop loan: offer in the filament places, debt line in the Funds panel */

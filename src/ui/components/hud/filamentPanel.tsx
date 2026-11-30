@@ -7,6 +7,7 @@ import { materialStock } from '../../../systems/materials';
 import { dur, li, mass, money, t } from '../../i18n';
 import { act, useS } from '../../store';
 import { BuyButton } from '../common';
+import { LoanOffer } from '../workshop/loan';
 import { FreeFilament } from './freeFilament';
 
 /** What is in the printer and how long it lasts, with the same purchases as the Materials card (one spool, 10 kg,
@@ -48,6 +49,7 @@ export function FilamentPanel() {
           </li>)}
         </ul>
       </>}
+      <LoanOffer />
       <FreeFilament />
     </section>
   );

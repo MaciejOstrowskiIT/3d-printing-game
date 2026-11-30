@@ -20,6 +20,12 @@ export const BAL = {
   spoolEvery: [10, 13],     // seconds between price changes
   bulkPackDiscount: 0.85,   // 5 kg pack
 
+  // workshop loan (systems/loan.ts): a way out when filament and money are both gone
+  loanMax: 500,
+  loanFee: 0.1,             // fixed fee on top of the amount borrowed
+  loanFeeRealistic: 0.2,
+  loanRepayShare: 0.2,      // share of every incoming payment that goes to the loan
+
   // sales
   demandBase: 4,
   demandElasticity: 1.6,

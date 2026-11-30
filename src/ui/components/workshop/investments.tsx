@@ -4,6 +4,7 @@ import { act, useS } from '../../store';
 import { dur, fmt, li, mass, money, nf, t } from '../../i18n';
 import { BuyButton, CardHead, Item } from '../common';
 import { filamentNotice } from './events';
+import { LoanOffer } from './loan';
 import { RewardedRows } from './rewarded';
 
 /** Filament about to run out, or out: how long it lasts, and a one-click switch to a material still in stock. */
@@ -14,6 +15,7 @@ export function FilamentAlert() {
     <div class={'fil-alert' + (v.out ? ' out' : '')} role="status">
       <span>{v.out ? t('filOut', v.mat) : t('filLow', dur(Math.max(1, Math.round(v.runway))))}</span>
       {v.alt && <button onClick={() => act(`material:${v.alt}`)}>{t('filSwitch', MATERIAL[v.alt].name[li()], mass(v.altG))}</button>}
+      <LoanOffer />
     </div>
   );
 }
