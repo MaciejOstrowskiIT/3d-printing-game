@@ -18,17 +18,17 @@ async function stickHud(page: Page) {
   await expect.poll(() => page.locator('.hud').evaluate(e => Math.abs(e.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
 }
 
-/** The whole panel is on screen, above the floating bell and the bottom dock, and its close button can be tapped. */
+/** The whole panel is on screen, above the bottom dock, and its close button can be tapped. */
 async function expectFullyVisible(page: Page, panel: Locator) {
   const box = await panel.evaluate(e => {
     const r = e.getBoundingClientRect();
     const top = (s: string) => document.querySelector(s)!.getBoundingClientRect().top;
-    return { top: r.top, left: r.left, right: r.right, bottom: r.bottom, w: innerWidth, h: innerHeight, fab: top('.notif-fab'), dock: top('.dock') };
+    return { top: r.top, left: r.left, right: r.right, bottom: r.bottom, w: innerWidth, h: innerHeight, dock: top('.dock') };
   });
   expect(box.top).toBeGreaterThanOrEqual(0);
   expect(box.left).toBeGreaterThanOrEqual(0);
   expect(box.right).toBeLessThanOrEqual(box.w);
-  expect(box.bottom).toBeLessThanOrEqual(Math.min(box.fab, box.dock, box.h));
+  expect(box.bottom).toBeLessThanOrEqual(Math.min(box.dock, box.h));
   await expect(panel.getByRole('button', { name: 'Close panel', exact: true })).toBeInViewport();
 }
 
@@ -83,7 +83,7 @@ test.describe('phone', () => {
 
   test('a tap on the bell opens the notifications panel and its entries work', async ({ page }) => {
     await start(page);
-    const bell = page.locator('.notif-fab .chip.notif');
+    const bell = page.locator('.hud-notif .chip.notif');
     const panel = page.locator('.hud-pop.pop-notif');
     await bell.tap();
     await expect(panel).toBeVisible();

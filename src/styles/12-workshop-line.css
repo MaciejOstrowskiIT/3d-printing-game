@@ -86,9 +86,9 @@
   /* HUD on a phone (#224): one row of up to three main tiles (funds, filament, stock; in space stock, matter,
      compute) with big values, and a slim line of secondary values below. The tiles have a fixed height, so a sub
      line or meter that comes and goes never moves the page. */
-  .hud{padding-block:6px}
-  .hud .chips{display:flex;flex-direction:column;gap:0;overflow:visible}
-  .hud .chips-main{display:flex;gap:6px;min-width:0}
+  .hud{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding-block:6px}
+  .hud .chips{display:contents}
+  .hud .chips-main{grid-column:1/-1;grid-row:1;display:flex;gap:6px;min-width:0}
   .hud .chips-main>.chip{position:relative;flex:1 1 0;min-width:0;height:62px;box-sizing:border-box;padding:4px 8px;justify-content:flex-start;overflow:hidden}
   .hud .chips-main>.chip.big{overflow:visible}
   /* Compute in space has the longest value ("5,742 / 8.00K"). */
@@ -98,8 +98,7 @@
   .hud .chips-main .chip small.chip-sub{display:block;font-size:11.5px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hud .chips-main .chip small.chip-sub:has(.funds-spark){display:flex}
   .hud .chips-main .chip-meter{position:absolute;left:8px;right:8px;bottom:3px;margin:0;min-width:0;height:3px}
-  .hud .chips-more{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
-  .hud .chips-more:has(>.chip:not(.playtime)){margin-top:6px}
+  .hud .chips-more{grid-column:1;grid-row:2;display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
   .hud .chips-more>.chip{flex:none;flex-direction:row;align-items:center;gap:6px;height:44px;box-sizing:border-box;padding:0 10px;border-radius:999px}
   .hud .chips-more .chip b{font-size:16px}
   .hud .chips-more .chip-chev{margin-left:0;transform:none}
