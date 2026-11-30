@@ -33,3 +33,27 @@ describe('offline sales history', () => {
     expect(summary!.made).toBeGreaterThan(0);
   });
 });
+
+describe('offline activity', () => {
+  it('counts completed orders and reputation, and times the first filament outage', () => {
+    const state = {
+      ...createState(), goal: 6, total: 500, auto: 9, fil: 800, zl: 1500,
+      ord: { n: 2, got: 0, time: 60, left: 1, offer: 0, acc: true, c: 0, pay: 123 },
+      ordDone: 4, ordFail: 3, fails: 1, brkT: 1,
+    };
+    const report = createGame({ state }).catchUp(720)?.summary;
+    expect(report).toMatchObject({
+      printedPieces: 40, ordersCompleted: 1, ordersMissed: 0, breakdowns: 0, reputationGained: 1,
+    });
+    expect(report!.filamentOutAt).toBeGreaterThan(1);
+    expect(report!.filamentOutAt).toBeLessThan(60);
+    expect(report!.earned).toBeCloseTo(report!.revenue + 123);
+    expect(report!.idle).toBeGreaterThan(600);
+  });
+
+  it('records zero when the workshop is out of filament at departure', () => {
+    const state = { ...createState(), total: 100, goal: 5, fil: 0, zl: 1000 };
+    const report = createGame({ state }).catchUp(120)?.summary;
+    expect(report).toMatchObject({ filamentOutAt: 0, idle: 120, printedPieces: 0 });
+  });
+});

@@ -1,12 +1,13 @@
 import { expect } from '@playwright/test';
 import { createState } from '../../src/core/state';
+import { openAwaySummary } from '../fixtures';
 import { expectHealthy, test } from '../helpers';
 
 const now = new Date('2026-02-03T12:00:00Z');
 
 for (const language of [
-  { locale: 'en-US', resume: 'Continue', welcome: 'Welcome back', chart: 'Sales revenue over time', dismiss: 'Back to the shop', clicker: 'Clicker progress', rare: 'Rare', secret: 'Secret' },
-  { locale: 'pl-PL', resume: 'Kontynuuj', welcome: 'Witaj z powrotem', chart: 'Przychód ze sprzedaży w czasie', dismiss: 'Wracam do warsztatu', clicker: 'Postęp osiągnięcia Klikacz', rare: 'Rzadkie', secret: 'Sekretne' },
+  { locale: 'en-US', resume: 'Continue', welcome: 'Welcome back', chart: 'Sales revenue over time', dismiss: 'Collect', clicker: 'Clicker progress', rare: 'Rare', secret: 'Secret' },
+  { locale: 'pl-PL', resume: 'Kontynuuj', welcome: 'Witaj z powrotem', chart: 'Przychód ze sprzedaży w czasie', dismiss: 'Odbierz', clicker: 'Postęp osiągnięcia Klikacz', rare: 'Rzadkie', secret: 'Sekretne' },
 ]) {
   test.describe(language.locale, () => {
     test.use({ locale: language.locale });
@@ -48,3 +49,17 @@ for (const language of [
     });
   });
 }
+
+test('fits the activity timeline and Collect on an iPhone SE viewport', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 375, height: 667 });
+  const dialog = await openAwaySummary(page);
+  await expect(dialog.getByText('Orders delivered')).toBeVisible();
+  await expect(dialog.getByText('Reputation points')).toBeVisible();
+  await expect(dialog.getByText(/^Filament ran out after /)).toBeVisible();
+  await expect(dialog.getByText(/Enable filament auto-buy/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Watch an ad: ×2/ })).toBeVisible();
+  const box = dialog.locator('.modal-box');
+  expect(await box.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await dialog.getByRole('button', { name: 'Collect', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+});

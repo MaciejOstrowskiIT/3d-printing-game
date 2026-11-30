@@ -25,8 +25,20 @@
 .away-earnings-bars>div{flex-basis:0;display:flex;align-items:end;min-width:0}
 .away-earnings-bars i{display:block;width:100%;background:var(--acc);border-radius:3px 3px 0 0}
 .away-earnings-time{display:flex;justify-content:space-between}
-.away .ctl{flex-wrap:wrap;margin-top:12px}
-.away .ad-x2{white-space:nowrap}
+.away .modal-box{max-height:calc(100dvh - 32px)}
+.away .ctl{display:grid;gap:6px;margin-top:12px}
+.away .ctl button{min-height:44px}
+.away-stop{margin:10px 0;padding:8px 10px;border-inline-start:3px solid var(--or);background:var(--sub);border-radius:8px}
+.away-stop p{margin:2px 0 0}
+.away-paused{margin:8px 0 0}
+@media(max-height:700px){
+  .away .modal-box{padding:12px 14px}
+  .away .ch+p{margin:8px 0}
+  .away-stats{gap:4px;margin:8px 0}
+  .away-stats div{padding-block:3px}
+  .away-earnings{margin:8px 0;padding:6px 10px}
+  .away-earnings-axis,.away-earnings-bars{height:46px}
+}
 .real-offer{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .real-offer .hint{margin:4px 0 8px}
 .fil-alert{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--orS);border:1px solid var(--or);font-weight:600}
