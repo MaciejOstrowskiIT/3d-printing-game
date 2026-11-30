@@ -28,6 +28,16 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+const contrastStart = css.indexOf(':root[data-theme=contrast]{');
+const contrastBlock = css.slice(contrastStart, css.indexOf('}', contrastStart));
+const contrastTokens = () => {
+  const out: Record<string, string> = {};
+  for (const [, name, value] of contrastBlock.matchAll(/--([\w-]+):([^;]+?)(?=;|$)/g)) {
+    if (/^#[0-9a-f]+$/i.test(value)) out[name] = value;
+  }
+  return out;
+};
+
 /** Text colour → the surfaces it is drawn on. Body text needs 4.5:1 (WCAG 1.4.3, level AA). */
 const PAIRS: [string, string[]][] = [
   ['ink', ['bg', 'card', 'sub', 'orS', 'accS', 'badS']],
@@ -52,6 +62,21 @@ describe('colour contrast of text tokens', () => {
       expect(contrast(tk.onOr, tk.orD)).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  const hc = contrastTokens();
+  for (const [fg, bgs] of PAIRS) for (const bg of bgs) {
+    it(`contrast: --${fg} on --${bg} is at least 4.5:1`, () => {
+      expect(hc[fg], `--${fg}`).toBeDefined();
+      expect(hc[bg], `--${bg}`).toBeDefined();
+      expect(contrast(hc[fg], hc[bg])).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it('contrast: orange buttons (4.5:1) and UI borders (3:1) pass WCAG AA', () => {
+    expect(contrast(hc.onOr, hc.or)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hc.onOr, hc.orD)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hc.line, hc.bg)).toBeGreaterThanOrEqual(3);
+    expect(contrast(hc.line, hc.card)).toBeGreaterThanOrEqual(3);
+  });
   it('the contrast formula matches known values', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 2);

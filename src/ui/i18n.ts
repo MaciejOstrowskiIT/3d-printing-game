@@ -15,7 +15,8 @@ import { platform } from './platform';
 
 export type Lang = 'pl' | 'en';
 export type Notation = 'short' | 'scientific' | 'full';
-export type Theme = 'system' | 'light' | 'dark';
+export type Theme = 'system' | 'light' | 'dark' | 'contrast';
+export type TextScale = 100 | 115 | 130;
 /** Player preferences, kept in the platform preferences (not in GameState). Missing optional fields use defaults. */
 export interface Prefs {
   lang: Lang; mute: boolean; view?: 'room' | 'close';
@@ -31,6 +32,8 @@ export interface Prefs {
   hints?: boolean;
   /** Colour scheme (default follows the system). */
   theme?: Theme;
+  /** Text size percentage (default 100). */
+  textScale?: TextScale;
 }
 
 function loadPrefs(): Prefs {
@@ -38,7 +41,13 @@ function loadPrefs(): Prefs {
   try {
     const saved: Partial<Prefs> | null = JSON.parse(platform.loadPrefs() || '{}');
     const theme = saved?.theme;
-    return { ...base, ...saved, theme: theme === 'light' || theme === 'dark' ? theme : 'system' };
+    const textScale = saved?.textScale;
+    return {
+      ...base,
+      ...saved,
+      theme: theme === 'light' || theme === 'dark' || theme === 'contrast' ? theme : 'system',
+      textScale: textScale === 115 || textScale === 130 ? textScale : 100,
+    };
   } catch { return base; }
 }
 
