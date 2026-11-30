@@ -37,7 +37,8 @@ export interface Prefs {
 }
 
 function loadPrefs(): Prefs {
-  const base: Prefs = { lang: (navigator.language || 'pl').toLowerCase().startsWith('pl') ? 'pl' : 'en', mute: false };
+  const language = globalThis.navigator?.language || 'pl';
+  const base: Prefs = { lang: language.toLowerCase().startsWith('pl') ? 'pl' : 'en', mute: false };
   try {
     const saved: Partial<Prefs> | null = JSON.parse(platform.loadPrefs() || '{}');
     const theme = saved?.theme;
