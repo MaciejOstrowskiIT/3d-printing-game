@@ -1,7 +1,7 @@
 import { BAL } from '../../../content/balance';
 import { droneCost, fabCost, spaceRate } from '../../../core/formulas';
 import { useDisplayS, useS } from '../../store';
-import { fmt, nf, t } from '../../i18n';
+import { count, fmt, t } from '../../i18n';
 import { CardHead, Item, Meter, Tile, WalletBuyButton } from '../common';
 import { RewardedRows } from './rewarded';
 
@@ -17,7 +17,7 @@ export function Space() {
   const pct = 100 * (1 - d.mat / d.mat0);
   return (
     <section class="card space-belt">
-      <CardHead title={t('belt')} aside={t('pct', nf(pct, pct < 1 ? 3 : 1))} />
+      <CardHead title={t('belt')} aside={t('pct', fmt(pct, pct < 1 ? 3 : 1))} />
       <Meter tone="or" pct={pct} style={{ margin: '0 0 10px' }} />
       <div class="tiles">
         <Tile label={t('matLeft')} value={fmt(d.mat, 1) + ' t'} />
@@ -25,10 +25,10 @@ export function Space() {
         <Tile label={t('mining')} value={t('perS', fmt(d.rate))} />
       </div>
       <RewardedRows />
-      <Item name={t('droneItem')} sub={t('droneSub', fmt(v.drones), fmt(v.dRate, 1))}>
+      <Item name={t('droneItem')} sub={t('droneSub', count('drones', v.drones), fmt(v.dRate, 1))}>
         <WalletBuyButton wallet="inv" action="drone" cost={v.dCost} label={t('figs', fmt(v.dCost))} unit={figures} />
       </Item>
-      <Item name={t('fabItem')} sub={t('fabSub', fmt(v.fabs), fmt(v.fRate, 1))}>
+      <Item name={t('fabItem')} sub={t('fabSub', count('factories', v.fabs), fmt(v.fRate, 1))}>
         <WalletBuyButton wallet="inv" action="fab" cost={v.fCost} label={t('figs', fmt(v.fCost))} unit={figures} />
       </Item>
       <p class="hint">{t('spaceHint')}</p>

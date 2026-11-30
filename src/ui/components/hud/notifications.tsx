@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { STORY_MSG } from '../../../content/story';
 import { MARKET_EVENT } from '../../../content/events';
 import { clearAllNotes, clearNote, game, hideNoteToast, inbox, noteToasts, notifRequest, pushNote, useS, type Note } from '../../store';
-import { dict, li, prefs, t } from '../../i18n';
+import { dict, fmt, li, localTime, t } from '../../i18n';
 import { notifications, type NotificationKind } from '../../notifications';
 import { Events } from '../workshop/events';
 import { showOrdersCard } from '../workshop/orders';
@@ -15,12 +15,10 @@ export function NotificationsButton({ pop }: { pop: PopControl }) {
   return (
     <div data-pop="notif" class={'chip has-pop notif' + (urgent ? ' urgent' : '') + (count ? ' some' : '')} {...popHandlers(pop, 'notif')}>
       <small>{t('notifTitle')}</small>
-      <b><span aria-hidden="true">🔔</span> {count}</b>
+      <b><span aria-hidden="true">🔔</span> {fmt(count)}</b>
     </div>
   );
 }
-
-const timeOf = (at: number) => new Date(at).toLocaleTimeString(prefs.value.lang === 'pl' ? 'pl-PL' : 'en-US', { hour: '2-digit', minute: '2-digit' });
 
 /** Content of the panel: what needs a decision right now (order, message, offer, breakdown, filament), and below it the
  *  notifications received so far. Those stay until the player clears them here. */
@@ -41,7 +39,7 @@ export function NotificationPanel() {
             {list.map(n => (
               <li key={n.key}>
                 <span class="ach-ico" aria-hidden="true">{n.icon}</span>
-                <span class="notif-text"><b>{n.body || n.title}</b><small>{n.title} · {timeOf(n.at)}</small></span>
+                <span class="notif-text"><b>{n.body || n.title}</b><small>{n.title} · {localTime(n.at)}</small></span>
                 <button type="button" class="notif-clear" aria-label={t('notifDismiss')} onClick={() => clearNote(n.key)}>×</button>
               </li>
             ))}

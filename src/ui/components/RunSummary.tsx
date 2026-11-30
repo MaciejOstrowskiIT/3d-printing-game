@@ -3,7 +3,7 @@ import { GOALS } from '../../content/goals';
 import { MODEL } from '../../content/models';
 import { PATENT } from '../../content/patents';
 import { patentPreview, runSummary, type RunSummary } from '../../systems/runSummary';
-import { fmt, li, money, playtime, t } from '../i18n';
+import { count, fmt, li, money, playtime, t } from '../i18n';
 import { shareText } from '../runShare';
 import { useS } from '../store';
 import { showValue } from './common';
@@ -52,22 +52,22 @@ export function PatentPreview() {
   const shown = v.picks.slice(0, PREVIEW_MAX);
   return (
     <div class="run-next">
-      <p class="hint">{v.picks.length ? t('sumNextDesc', fmt(v.gain), fmt(v.have + v.gain)) : t('sumNextNone')}</p>
+      <p class="hint">{v.picks.length ? t('sumNextDesc', count('patents', v.gain), count('patents', v.have + v.gain)) : t('sumNextNone')}</p>
       {shown.length > 0 && (
         <ul class="run-picks">
           {shown.map(p => {
             const pat = PATENT[p.id];
             return (
               <li key={p.id}>
-                <b>{pat.n[li()]} <span class="lvl">{t('patLvl', p.level, pat.max)}</span></b>
+                <b>{pat.n[li()]} <span class="lvl">{t('patLvl', fmt(p.level), fmt(pat.max))}</span></b>
                 <small>{pat.d[li()].replace('{0}', showValue(pat.show(p.level, li())))}</small>
-                <em>{t('patCost', p.cost)}</em>
+                <em>{t('patCost', fmt(p.cost))}</em>
               </li>
             );
           })}
         </ul>
       )}
-      {v.picks.length > PREVIEW_MAX && <p class="hint run-more">{t('sumNextMore', v.picks.length - PREVIEW_MAX)}</p>}
+      {v.picks.length > PREVIEW_MAX && <p class="hint run-more">{t('sumNextMore', fmt(v.picks.length - PREVIEW_MAX))}</p>}
     </div>
   );
 }

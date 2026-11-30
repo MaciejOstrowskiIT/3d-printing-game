@@ -42,7 +42,7 @@ export function BuyButton({ cost, have, label, action, unit = money, modifiedAct
   // stale shown amount that is already enough would read "missing $0", so the live one is used then).
   const shown = useShown(have);
   const fill = shown >= cost ? have : shown;
-  const pct = Math.max(0, Math.min(100, (100 * fill) / cost)).toFixed(1) + '%';
+  const pct = (Math.round(Math.max(0, Math.min(100, (100 * fill) / cost)) * 10) / 10) + '%';
   const buy = (event: MouseEvent) => {
     const selected = modifiedAction?.(event) ?? action;
     if (reducedMotion()) { act(selected); return; }

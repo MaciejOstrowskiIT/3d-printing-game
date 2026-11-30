@@ -49,7 +49,7 @@ export const hudTexts = {
   stock: 'Na stanie',
   filament: 'Filament',
   power: 'Energia',
-  compute: 'Moc obliczeniowa',
+  compute: 'Moc',
   matter: 'Materia',
   tabW: 'Warsztat',
   tabR: 'Rozwój',

@@ -6,7 +6,7 @@ import { fleetFilamentPerSecond, idlePrinters, poolSize } from '../../../systems
 import { materialStock } from '../../../systems/materials';
 import { curingPieces, typeMissing, typeModels, typeVisible } from '../../../systems/printerTypes';
 import { useS } from '../../store';
-import { dur, fmt, li, mass, money, nf, nodeName, t } from '../../i18n';
+import { count, dur, fmt, li, mass, money, nodeName, t } from '../../i18n';
 import { BuyButton, CardHead, Item } from '../common';
 import { ResinCureButton } from './resinCure';
 
@@ -35,9 +35,9 @@ function PrinterTypeCard({ type }: { type: PrinterType }) {
     : t('ptOwned', fmt(v.owned), fmt(v.idle));
   return (
     <section class="card printer-type v-p">
-      <CardHead title={type.name[li()]} aside={t('ptCount', fmt(v.owned))} />
+      <CardHead title={type.name[li()]} aside={count('printers', v.owned)} />
       <p class="hint">{type.desc[li()]}</p>
-      <p class="hint pt-stats">{t('ptStats', nf(type.detail, 1), nf(type.speed, 1), type.plate[li()])}</p>
+      <p class="hint pt-stats">{t('ptStats', fmt(type.detail, 1), fmt(type.speed, 1), type.plate[li()])}</p>
       {type.power > 0 && (
         <Item name={t('ptPower')} className={v.powerOn && v.eff < 100 && v.owned > 0 ? 'pt-low' : undefined}
           sub={!v.powerOn ? t('ptNeedPower', nodeName(POWER_NODE))

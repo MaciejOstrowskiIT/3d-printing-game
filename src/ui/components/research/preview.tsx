@@ -24,7 +24,6 @@ export function ResearchPreview() {
   const v = useS(s => {
     const picks = nextResearch(s, 3);
     return {
-      key: picks.map(p => `${p.node.id}:${p.status}:${p.ops.toFixed(2)}:${p.zl.toFixed(2)}:${p.need.toFixed(2)}:${p.memoryShort}`).join('|'),
       picks, fp: freePts(s), ready: TREE.filter(n => nodeStatus(s, n) === 'ready').length,
     };
   });
@@ -55,8 +54,8 @@ export function ResearchPreview() {
         <h2>
           {t('rpTitle')}
           {/* Phones show only the count, so the title and the tree link share one line. */}
-          <span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready} title={t('rpReady', v.ready)}>
-            <span class="rp-long">{t('rpReady', v.ready)}</span><span class="rp-short">{v.ready}</span>
+          <span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready} title={t('rpReady', fmt(v.ready))}>
+            <span class="rp-long">{t('rpReady', fmt(v.ready))}</span><span class="rp-short">{fmt(v.ready)}</span>
           </span>
           {fresh && <NewContentText />}
         </h2>
@@ -81,7 +80,7 @@ export function ResearchPreview() {
             </div>
             {status === 'ready'
               ? <button class="buy ok" onClick={() => act(`t:${n.id}`)}>{t('rpBuy')}</button>
-              : <span class="rp-pct">{Math.floor(pct)}%</span>}
+              : <span class="rp-pct">{fmt(Math.floor(pct))}%</span>}
           </div>
         );
       })}

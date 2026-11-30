@@ -11,7 +11,7 @@ export const progressTexts = {
   prBtn: 'Nowa linia (+{0} pat.)',
   prSure: 'Na pewno? Kliknij jeszcze raz',
   prKeep: 'Zostają: patenty, osiągnięcia i kolory. Reszta zaczyna się od zera.',
-  prMore: 'Im więcej wydrukujesz, tym więcej patentów: kolejny przy {0} figurek.',
+  prMore: 'Im więcej wydrukujesz, tym więcej patentów: kolejny przy {0}.',
   achTitle: 'Osiągnięcia',
   achToast: 'Osiągnięcie odblokowane',
   achToastMany: 'Odblokowane osiągnięcia: {0}',

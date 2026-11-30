@@ -63,17 +63,31 @@ export const li = () => (prefs.value.lang === 'pl' ? 0 : 1);
 
 export type Key = { [K in keyof Dict]: Dict[K] extends string ? K : never }[keyof Dict];
 const fill = (s: string, a: (string | number)[]) => a.reduce<string>((r, v, i) => r.replace('{' + i + '}', String(v)), s);
-export const t = (k: Key, ...a: (string | number)[]) => fill(dict()[k], a);
+export const t = (k: Key, ...a: (string | number)[]) => fill(dict()[k], a.map(v =>
+  typeof v === 'number' ? fmt(v, Math.min(3, String(v).split('.')[1]?.length ?? 0)) : v,
+));
 
-/** Number formatters by locale and digits. Creating one is slow (toLocaleString makes a new one on every call), and the
- *  UI formats hundreds of numbers a second. */
+const LOCALES = { pl: 'pl-PL', en: 'en-US' } as const;
 const FORMATS = new Map<string, Intl.NumberFormat>();
-export const nf = (n: number, d = 0) => {
-  const locale = prefs.value.lang === 'pl' ? 'pl-PL' : 'en-US', key = locale + d;
-  let f = FORMATS.get(key);
-  if (!f) FORMATS.set(key, f = new Intl.NumberFormat(locale, { minimumFractionDigits: d, maximumFractionDigits: d }));
-  return f.format(n);
-};
+function number(n: number, digits: number, grouping = true) {
+  const locale = LOCALES[prefs.value.lang], key = `${locale}:${digits}:${grouping}`;
+  let format = FORMATS.get(key);
+  if (!format) FORMATS.set(key, format = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: grouping ? undefined : false,
+  }));
+  return format.format(n);
+}
+
+/** A focused decimal input needs ungrouped digits for its parser. */
+export const editDecimal = (n: number) => number(n, 2, false);
+
+const TIMES = new Map<Lang, Intl.DateTimeFormat>();
+export function localTime(at: number) {
+  const lang = prefs.value.lang;
+  let format = TIMES.get(lang);
+  if (!format) TIMES.set(lang, format = new Intl.DateTimeFormat(LOCALES[lang], { hour: '2-digit', minute: '2-digit' }));
+  return format.format(at);
+}
 
 const UNITS = {
   pl: [[1e18, ' trln'], [1e15, ' bld'], [1e12, ' bln'], [1e9, ' mld'], [1e6, ' mln'], [1e3, ' tys.']],
@@ -82,17 +96,35 @@ const UNITS = {
 
 /** Numbers in a given notation: short (below 10k in full, then tys., mln / K, M), scientific (1.23e6) or full. */
 export function fmtAs(n: number, notation: Notation, d = 0): string {
-  n = Math.max(0, n);
-  if (n >= 1e21) return n.toExponential(2);
-  if (n < 1e4) return nf(n, d);
-  if (notation === 'scientific') return n.toExponential(2);
-  if (notation === 'full') return nf(n, d);
-  for (const [v, u] of UNITS[prefs.value.lang]) if (n >= v) return nf(n / v, 2) + u;
-  return nf(n, d);
+  if (!Number.isFinite(n)) return number(n, d);
+  if (n < 0) return '−' + fmtAs(-n, notation, d);
+  if (n < 1e4 || notation === 'full') return number(n, d);
+  if (notation === 'scientific' || n >= 1e21) {
+    const [mantissa, exponent] = n.toExponential(2).split('e');
+    return number(Number(mantissa), 2, false) + 'e' + exponent;
+  }
+  for (const [v, u] of UNITS[prefs.value.lang]) if (n >= v) return number(n / v, 2) + u;
+  return number(n, d);
 }
 
 /** Numbers as the player chose to read them (Settings → Number notation). Every number in the UI goes through here. */
 export const fmt = (n: number, d = 0): string => fmtAs(n, prefs.value.notation ?? 'short', d);
+
+const PLURALS = { pl: new Intl.PluralRules('pl-PL'), en: new Intl.PluralRules('en-US') };
+const PLURAL_INDEX = { one: 0, few: 1, many: 2, other: 3, zero: 3, two: 3 } as const;
+type CountNoun = keyof Dict['counts'];
+
+export function noun(key: CountNoun, amount: number, digits = 0): string {
+  const lang = prefs.value.lang;
+  const displayed = Math.round(amount * 10 ** digits) / 10 ** digits;
+  // A compact magnitude acts like a quantity noun in Polish, for example “1 mln figurek”.
+  const scaled = displayed >= 1e4 && prefs.value.notation !== 'full';
+  const forms = dict().counts[key];
+  if (scaled) return forms[4] ?? forms[2];
+  return forms[PLURAL_INDEX[PLURALS[lang].select(displayed)]];
+}
+
+export const count = (key: CountNoun, amount: number, digits = 0) => `${fmt(amount, digits)} ${noun(key, amount, digits)}`;
 
 /** Reduced motion: the player's choice, or the system setting until they choose. */
 export const reducedMotion = (): boolean => prefs.value.motion ?? systemReducedMotion();
@@ -114,9 +146,9 @@ export function money(n: number): string {
 }
 
 export const dur = (s: number) =>
-  s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min'
-    : s < 60 ? Math.max(1, Math.round(s)) + ' s' // short spans (filament runway) in seconds, not "1 min"
-    : Math.floor(s / 60) + ' min';
+  s >= 3600 ? fmt(Math.floor(s / 3600)) + ' h ' + fmt(Math.floor((s % 3600) / 60)) + ' min'
+    : s < 60 ? fmt(Math.max(1, Math.round(s))) + ' s' // short spans (filament runway) in seconds, not "1 min"
+    : fmt(Math.floor(s / 60)) + ' min';
 
 /** Countdown as m:ss. */
 export const clock = (s: number) => { const t = Math.max(0, Math.ceil(s)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
@@ -132,12 +164,21 @@ export function playtime(seconds: number): string {
 export const nodeName = (id: string) => NODE[id]?.n[li()] ?? id;
 export const colorName = (i: number) => COLORS[i]?.n[li()] ?? '';
 
+const LOG_COUNTS: Partial<Record<keyof Dict['L'], { index: number; noun: CountNoun }>> = {
+  off: { index: 1, noun: 'figurines' },
+  off2: { index: 1, noun: 'figurines' },
+  offx2f: { index: 0, noun: 'figurines' },
+  repN: { index: 0, noun: 'points' },
+  qUpgraded: { index: 0, noun: 'qubitLevels' },
+};
+
 /** Renders a log entry in the current language (argument prefixes are documented in core/state.ts). */
 export function logText(e: LogEntry): string {
   const D = dict();
   if (e.k === 'goal') return fill(D.L.goal, [String(e.a[0]).split('|')[li()]]);
-  const args = e.a.map(x => {
-    if (typeof x === 'number') return fmt(x);
+  const counted = LOG_COUNTS[e.k as keyof Dict['L']];
+  const args = e.a.map((x, index) => {
+    if (typeof x === 'number') return counted?.index === index ? count(counted.noun, x) : fmt(x);
     switch (x[0]) {
       case '@': return nodeName(x.slice(1));
       case '$': return money(+x.slice(1));

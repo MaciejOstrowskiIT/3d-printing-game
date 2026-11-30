@@ -1,5 +1,5 @@
 import { freePts, opsCap, opsRate, repNext, repPrev } from '../../../core/formulas';
-import { fmt, t } from '../../i18n';
+import { count, fmt, t } from '../../i18n';
 import { act, useS } from '../../store';
 import { CardHead, Meter } from '../common';
 import { RewardedRow } from '../RewardedOffer';
@@ -21,7 +21,7 @@ export function Computer() {
           <button disabled={noPts} onClick={() => act('mem1')}>+1</button><button disabled={noPts} onClick={() => act('memmax')}>{t('all')}</button></span></div></div>
         <div class="cell compute-cell"><small>{t('compute')}</small><div class="cv"><b>{fmt(Math.floor(v.ops))} / {fmt(v.cap)}</b></div><Meter pct={(100 * v.ops) / v.cap} /></div>
       </div>
-      <p class="hint">{t('repNext', fmt(v.next))}</p>
+      <p class="hint">{t('repNext', count('figurinesAt', v.next))}</p>
       <RewardedRow id="surge" />
     </section>
   );

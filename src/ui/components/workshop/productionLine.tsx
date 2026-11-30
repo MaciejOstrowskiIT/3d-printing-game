@@ -7,7 +7,7 @@ import { piecesInStock } from '../../../systems/inventory';
 import { MODEL, MODELS, type PrintModel } from '../../../content/models';
 import { designCost, designVisible } from '../../../systems/models';
 import { act, game, useDisplayS, useS } from '../../store';
-import { fmt, li, money, nf, t } from '../../i18n';
+import { noun, count, fmt, li, money, t } from '../../i18n';
 import { CardHead, Meter, WalletBuyButton } from '../common';
 import { salesPick } from './salesPick';
 
@@ -40,11 +40,11 @@ function TypeFoot({ m, type, n, pool, idle, curing, rate }: { m: PrintModel; typ
     <div class="mt-foot">
       <div class="stepper small">
         <button aria-label={t('lineLess', m.name[li()])} disabled={n === 0} onClick={() => act(`fleet:${m.id}:${n - 1}`)}>−</button>
-        <div class="pv"><b>{fmt(n)}</b><small>{t('linePrintersShort')}</small></div>
+        <div class="pv"><b>{fmt(n)}</b><small>{noun('printers', n)}</small></div>
         <button aria-label={t('lineMore', m.name[li()])} disabled={!idle} onClick={() => act(`fleet:${m.id}:${n + 1}`)}>+</button>
       </div>
       <small class="mt-rate">{[
-        n > 0 ? t('fleetRate', nf(60 * rate / m.seconds, 1)) : idle ? t('ptIdle', fmt(idle)) : '',
+        n > 0 ? t('fleetRate', fmt(60 * rate / m.seconds, 1)) : idle ? t('ptIdle', fmt(idle)) : '',
         curing > 0 ? t('ptCuringTile', fmt(curing)) : '',
       ].filter(Boolean).join(' · ') || ' '}</small>
     </div>
@@ -82,7 +82,7 @@ export function ProductionLine() {
   const shown = picked && owned.includes(picked) ? picked : v.cur;
   return (
     <section class="card line v-p">
-      <CardHead title={t('lineTitle')} aside={v.split ? t('linePrinters', fmt(v.auto)) : t('mdlAside', MODEL[v.cur].name[li()])} />
+      <CardHead title={t('lineTitle')} aside={v.split ? t('linePrinters', count('extraPrinters', v.auto)) : t('mdlAside', MODEL[v.cur].name[li()])} />
       <p class="hint">{t(v.split ? 'lineHint' : 'mdlHint')}</p>
       {v.split && <div class="alloc" aria-hidden="true">
         {owned.filter(id => typeOf(MODEL[id]) === FDM && v.printers[id] > 0).map(id => <i key={id} style={{ flexGrow: v.printers[id], background: tone(id) }} title={MODEL[id].name[li()]} />)}
@@ -97,7 +97,7 @@ export function ProductionLine() {
               <button class="mt-head" disabled={!have || !v.sales} aria-pressed={have && v.sales ? m.id === shown : undefined}
                 onClick={() => { salesPick.value = m.id; }} title={m.desc[li()]}>
                 <Shape m={m} size={34} />
-                <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', nf(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(d.stock[m.id] ?? 0)) : ''}</small></span>
+                <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', fmt(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(d.stock[m.id] ?? 0)) : ''}</small></span>
               </button>
               <div class="mbars">
                 <Bar label={t('barPay')} v={modelValue(m) / max.pay} kind="pay" />
@@ -114,11 +114,11 @@ export function ProductionLine() {
                         ? <div class="mt-main"><b class="num">{fmt(n)}</b><small>{t(v.farm > 0 ? 'lineMainFarms' : 'lineMain')}</small></div>
                         : <div class="stepper small">
                             <button aria-label={t('lineLess', m.name[li()])} disabled={n === 0} onClick={() => act(`fleet:${m.id}:${n - 1}`)}>−</button>
-                            <div class="pv"><b>{fmt(n)}</b><small>{t('linePrintersShort')}</small></div>
+                            <div class="pv"><b>{fmt(n)}</b><small>{noun('printers', n)}</small></div>
                             <button aria-label={t('lineMore', m.name[li()])} disabled={!v.free} onClick={() => act(`fleet:${m.id}:${n + 1}`)}>+</button>
                           </div>}
                       {!main && <button class="mt-mk" onClick={() => act(`mdl:${m.id}`)}>{t('lineMakeMain')}</button>}
-                      <small class="mt-rate">{main || n > 0 ? t('fleetRate', nf(60 * (d.rate[m.id] ?? 0) / m.seconds, 1)) : '\u00a0'}</small>
+                      <small class="mt-rate">{main || n > 0 ? t('fleetRate', fmt(60 * (d.rate[m.id] ?? 0) / m.seconds, 1)) : '\u00a0'}</small>
                     </div>
                   : <button class={main ? 'on' : ''} disabled={main} onClick={e => { if (act(`mdl:${m.id}`) && e.detail > 0) e.currentTarget.blur(); }}>{main ? t('mdlOn') : t('mdlUse')}</button>}
               {have && (v.split || main || (!fdm && v.pool[type.id] > 0)) && <Meter pct={100 * (d.progress[m.id] ?? 0) / m.seconds} style={!main && n === 0 ? { opacity: '.35' } : undefined} />}
@@ -128,7 +128,7 @@ export function ProductionLine() {
         {next && (
           <div class="mtile next">
             <b>{t('lineNext')}</b>
-            <small>{t('mdlNext', fmt(next.unlockAt))}</small>
+            <small>{t('mdlNext', count('figurinesAt', next.unlockAt))}</small>
             <Meter pct={100 * d.total / next.unlockAt} />
           </div>
         )}

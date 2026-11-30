@@ -1,6 +1,5 @@
 /** UI texts: printer types (resin, industrial and later ones). One key per line, so parallel PRs rarely collide. */
 export const printersTexts = {
-  ptCount: 'drukarki: {0}',
   ptStats: 'Detal ×{0} · prędkość ×{1} · {2}',
   ptBuy: 'Kolejna drukarka',
   ptOwned: 'posiadane: {0} · wolne: {1}',

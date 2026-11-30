@@ -1,4 +1,5 @@
 import type { Dict } from './pl';
+import { counts } from './en/counts';
 import { dialogsTexts } from './en/dialogs';
 import { eventsTexts } from './en/events';
 import { gameStatsTexts } from './en/gameStats';
@@ -42,6 +43,7 @@ export const en: Dict = {
   ...surveyTexts,
   ...workshopTexts,
   ...workshopNameTexts,
+  counts,
   L: logTexts,
   clients,
   causes,

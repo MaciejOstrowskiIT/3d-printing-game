@@ -59,7 +59,7 @@ body.space .side{background-color:var(--bg);color:var(--ink)}
   .side{border-inline-end:0;border-bottom:1px solid var(--line)}
   .side-journal h2,.side-journal:not(.open) .log{display:none}
   .journal-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:4px 10px;border:0;background:transparent;text-align:left;font-size:13px}
-  .journal-toggle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .journal-toggle span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:16px;overflow:hidden;overflow-wrap:anywhere}
   .side-journal.open .log{max-height:none}
 }
 

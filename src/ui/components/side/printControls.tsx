@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { DEFAULT_MODEL, MODEL } from '../../../content/models';
 import { printProgress } from '../../../systems/fleet';
 import { canPrintManual } from '../../../systems/models';
-import { li, reducedMotion, t } from '../../i18n';
+import { fmt, li, reducedMotion, t } from '../../i18n';
 import { game, useS } from '../../store';
 import { Meter, useHold } from '../common';
 
@@ -58,7 +58,7 @@ export function PrintProgress() {
   if (v === null) return null;
   return (
     <div class="print-progress" role="meter" aria-label={t('printProgress')} aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
-      <span>{t('printProgress')}</span><b>{v}%</b>
+      <span>{t('printProgress')}</span><b>{fmt(v)}%</b>
       <Meter pct={v} tone="or" />
     </div>
   );

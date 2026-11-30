@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import ts from 'typescript';
+import { count, editDecimal, fmt, logText, money, prefs } from '../src/ui/i18n';
 import { ACHIEVEMENTS } from '../src/content/achievements';
 import { CALENDAR } from '../src/content/calendar';
 import { COLORS } from '../src/content/colors';
@@ -42,6 +44,69 @@ describe('dictionaries', () => {
     for (const [f, text] of Object.entries(sources)) for (const m of text.matchAll(/(?<![\w.$])t\('([A-Za-z0-9_]+)'/g)) used.set(m[1], f);
     expect(used.size).toBeGreaterThan(100);
     for (const [k, f] of used) expect(k in (pl as object), `${k} (used in ${f})`).toBe(true);
+  });
+});
+
+describe('player-facing locale and number formatting', () => {
+  it('inflects Polish counts including zero, teens, compound numbers and decimals', () => {
+    const previous = prefs.value;
+    try {
+      prefs.value = { lang: 'pl', mute: true, notation: 'full' };
+      expect([0, 1, 2, 4, 5, 11, 12, 14, 21, 22, 104, 112].map(n => count('racks', n))).toEqual([
+        '0 szaf', '1 szafa', '2 szafy', '4 szafy', '5 szaf', '11 szaf', '12 szaf', '14 szaf', '21 szaf', '22 szafy', '104 szafy', '112 szaf',
+      ]);
+      expect(count('figurines', 1.5, 1)).toBe('1,5 figurki');
+      expect(logText({ k: 'repN', a: [2] })).toContain('+2 punkty');
+      prefs.value = { lang: 'en', mute: true };
+      expect([0, 1, 2].map(n => count('printers', n))).toEqual(['0 printers', '1 printer', '2 printers']);
+    } finally {
+      prefs.value = previous;
+    }
+  });
+
+  it('applies notation to money and counts while keeping decimal input ungrouped', () => {
+    const previous = prefs.value;
+    try {
+      prefs.value = { lang: 'pl', mute: true, notation: 'short' };
+      expect(count('figurines', 1_000_002)).toBe('1,00\u00a0mln figurek');
+      expect(count('figurinesAt', 1_000_002)).toBe('1,00\u00a0mln figurek');
+      expect(money(1_000_002)).toBe('1,00\u00a0mln\u00a0zł');
+      expect(editDecimal(12345.5)).toBe('12345,50');
+      prefs.value = { lang: 'en', mute: true, notation: 'scientific' };
+      expect(fmt(12345, 2)).toBe('1.23e+4');
+      expect(money(12345)).toBe('$1.23e+4');
+      expect(editDecimal(12345.5)).toBe('12345.50');
+    } finally {
+      prefs.value = previous;
+    }
+  });
+
+  it('keeps UI words and accessible labels in the dictionaries', () => {
+    const sources = import.meta.glob<string>('../src/ui/**/*.tsx', { query: '?raw', import: 'default', eager: true });
+    const attrs = new Set(['aria-label', 'aria-description', 'aria-valuetext', 'title', 'placeholder', 'alt']);
+    const violations: string[] = [];
+    for (const [path, text] of Object.entries(sources)) {
+      const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      function visit(node: ts.Node) {
+        const raw = ts.isJsxAttribute(node) && attrs.has(node.name.getText(source)) ? node.initializer : node;
+        const value = raw && ts.isJsxExpression(raw) ? raw.expression : raw;
+        if (value && (ts.isJsxText(value) || (raw !== node && ts.isStringLiteralLike(value))) && /\p{L}/u.test(value.text)) {
+          violations.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1} ${value.text.trim()}`);
+        }
+        ts.forEachChild(node, visit);
+      }
+      visit(source);
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps raw display number and date formatting out of components', () => {
+    const sources = import.meta.glob<string>('../src/ui/components/**/*.tsx', { query: '?raw', import: 'default', eager: true });
+    expect(Object.keys(sources).length).toBeGreaterThan(0);
+    for (const [path, text] of Object.entries(sources)) {
+      expect(text, path).not.toMatch(/\.(?:toFixed|toLocale(?:String|DateString|TimeString))\(/);
+      expect(text, path).not.toMatch(/new Intl\./);
+    }
   });
 });
 

@@ -1,7 +1,7 @@
 import { MATERIAL } from '../../../content/materials';
 import { autoCost, clickCost, clickPower, farmCost, mktCost } from '../../../core/formulas';
 import { act, useS } from '../../store';
-import { dur, fmt, li, mass, money, nf, t } from '../../i18n';
+import { count, dur, fmt, li, mass, money, t } from '../../i18n';
 import { BuyButton, CardHead, Item } from '../common';
 import { filamentNotice } from './events';
 import { LoanOffer } from './loan';
@@ -30,22 +30,22 @@ export function Investments() {
       <CardHead title={t(v.goal >= 2 ? 'investTitle' : 'production')} />
       <RewardedRows />
       {v.goal >= 1 && (
-        <Item name={t('toolItem')} sub={t('toolSub', v.clk, nf(v.clickPow, 2))}>
+        <Item name={t('toolItem')} sub={t('toolSub', fmt(v.clk), count('figurines', v.clickPow, 2))}>
           <BuyButton action="tool" cost={v.clickCost} have={v.zl} label={money(v.clickCost)} />
         </Item>
       )}
       {v.goal >= 2 && (
-        <Item name={t('autoItem')} sub={t('autoSub', fmt(v.auto), nf(v.spd, 2))}>
+        <Item name={t('autoItem')} sub={t('autoSub', fmt(v.auto), fmt(v.spd, 2))}>
           <BuyButton action="auto" cost={v.autoCost} have={v.zl} label={money(v.autoCost)} />
         </Item>
       )}
       {v.goal >= 4 && (
-        <Item name={t('mktItem')} sub={t('mktSub', v.mkt)}>
+        <Item name={t('mktItem')} sub={t('mktSub', fmt(v.mkt))}>
           <BuyButton action="mkt" cost={v.mktCost} have={v.zl} label={money(v.mktCost)} />
         </Item>
       )}
       {v.farmOn && (
-        <Item name={t('farmItem')} sub={t('farmSub', fmt(v.farm))}>
+        <Item name={t('farmItem')} sub={t('farmSub', count('farms', v.farm))}>
           <BuyButton action="farm" cost={v.farmCost} have={v.zl} label={money(v.farmCost)} />
         </Item>
       )}

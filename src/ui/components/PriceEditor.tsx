@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import { MODEL } from '../../content/models';
 import { stockPrice } from '../../systems/inventory';
-import { li, t } from '../i18n';
+import { editDecimal, fmt, t } from '../i18n';
 import { act, useS } from '../store';
 
 const PERCENT_STEPS = [1, 5, 20];
@@ -12,9 +12,10 @@ export function PriceEditor({ id, advice }: { id: string; advice?: ComponentChil
   const price = useS(s => stockPrice(s, id) * MODEL[id].seconds);
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const [focused, setFocused] = useState(false);
   const inputId = useId();
   const errorId = useId();
-  const display = (Math.round(price * 100) / 100).toFixed(2).replace('.', li() === 0 ? ',' : '.');
+  const display = focused ? editDecimal(price) : fmt(price, 2);
   const reset = () => { setDraft(null); setInvalid(false); };
 
   const submit = (event: Event) => {
@@ -36,6 +37,7 @@ export function PriceEditor({ id, advice }: { id: string; advice?: ComponentChil
           <label for={inputId}>{t('price')}</label>{advice}
         </div>
         <input id={inputId} type="text" inputMode="decimal" value={draft ?? display}
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined}
           onInput={event => { setDraft(event.currentTarget.value); setInvalid(false); }}
           onKeyDown={event => { if (event.key === 'Escape') reset(); }} />
@@ -46,7 +48,7 @@ export function PriceEditor({ id, advice }: { id: string; advice?: ComponentChil
         ['percent', PERCENT_STEPS, t('priceRelative')],
         ['delta', CENT_STEPS, t('priceFixed')],
       ] as const).map(([mode, steps, label]) => {
-        const amountOf = (step: number) => mode === 'percent' ? `${step}%` : step < 100 ? t('priceMinor', step) : t('priceMajor', step / 100);
+        const amountOf = (step: number) => mode === 'percent' ? `${fmt(step)}%` : step < 100 ? t('priceMinor', step) : t('priceMajor', step / 100);
         const side = (direction: -1 | 1) => (direction < 0 ? [...steps].reverse() : steps).map(step => (
           <button type="button" key={direction * step}
             aria-label={t(direction < 0 ? 'priceDecrease' : 'priceIncrease', amountOf(step))}

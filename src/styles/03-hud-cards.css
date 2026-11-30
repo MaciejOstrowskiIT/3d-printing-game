@@ -163,3 +163,10 @@ button.chip.has-act:active:not(:disabled){transform:none}
 .funds-spark polyline{fill:none;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
 .funds-spark .spark-in{stroke:light-dark(#0f7a3a,#5fd38a)}
 .funds-spark .spark-out{stroke:var(--bad);opacity:.75}
+
+/* Keep current and maximum compute readable within the fixed-height space HUD. */
+@media(max-width:820px){
+  body.space .hud .chips-main .compute-chip b{font-size:15px;line-height:17px}
+  body.space .hud .chips-main .compute-chip b span{display:block}
+  body.space .hud .chips-main>.chip:not(.compute-chip) b{white-space:normal;overflow-wrap:anywhere;line-height:17px}
+}
