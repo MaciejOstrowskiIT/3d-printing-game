@@ -6,6 +6,7 @@ import { boostMul, rateBase } from '../core/formulas';
 import { calendarOn } from '../content/calendar';
 import type { GameState } from '../core/state';
 import { mod } from '../core/mods';
+import { rollWeeklyChallenges } from './weeklyChallenges';
 
 /** Order of the day: one special order per calendar day, delivered from stock any time that day.
  *  Days in a row build a streak that raises the pay. The core never reads the clock: the UI reports the local
@@ -35,6 +36,7 @@ export function newDay(s: GameState, ctx: Ctx, day: number): boolean {
     for (const e of calendarOn(day)) if (!before.has(e.id) && s.ph === 1) log(s, ctx, 'calOn', '+' + e.id);
     s.today = day;
   }
+  rollWeeklyChallenges(s, ctx, day);
   if (day <= s.dday || !dailyUnlocked(s)) return false;
   let rescueStreak = 0;
   const previous = s.dord;

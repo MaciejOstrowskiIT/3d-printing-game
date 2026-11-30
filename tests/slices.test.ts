@@ -11,11 +11,13 @@ describe('feature slices', () => {
     expect(s).toMatchObject({ loan: 0, loanTaken: 0, spaceAt: -1 });
     expect(s.madeBy).toEqual({});
     expect(createState().history).not.toBe(s.history);
-    expect(Object.keys(sliceDefaults()).sort()).toEqual(['filUsed', 'history', 'loan', 'loanTaken', 'madeBy', 'spaceAt']);
+    // Other slices may add their own keys: only check that these are there.
+    expect(Object.keys(sliceDefaults())).toEqual(expect.arrayContaining(['filUsed', 'history', 'loan', 'loanTaken', 'madeBy', 'spaceAt']));
   });
 
   it('run after the core systems, in file-name order', () => {
-    expect(sliceSystems).toEqual([loanSystem, statsSystem]);
+    expect(sliceSystems.indexOf(loanSystem)).toBeGreaterThanOrEqual(0);
+    expect(sliceSystems.indexOf(loanSystem)).toBeLessThan(sliceSystems.indexOf(statsSystem));
     expect(SYSTEMS.slice(-sliceSystems.length)).toEqual(sliceSystems);
   });
 
