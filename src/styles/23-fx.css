@@ -1,0 +1,5 @@
+/* Effects layer (ui/components/fx/fxLayer.tsx): decorative particles, only transform and opacity, never in the layout */
+.fx-layer{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;contain:strict}
+.fx-p{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;opacity:0;will-change:transform,opacity}
+:root[data-motion=reduced] .fx-layer{display:none}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]) .fx-layer{display:none}}
