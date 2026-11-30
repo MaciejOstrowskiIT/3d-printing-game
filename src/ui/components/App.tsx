@@ -26,6 +26,7 @@ import { PrintButton } from './side/printControls';
 import { Settings } from './side/settings';
 import { Workshop } from './Workshop';
 import { TutorialOverlay } from './tutorial/overlay';
+import { FxLayer } from './fx/fxLayer';
 import { OrdersSlot, offerWaiting } from './workshop/orders';
 
 const NavIcon = ({ d }: { d: string }) => (
@@ -147,6 +148,7 @@ export function App() {
       <ReportDialog />
       <AlphaBadge />
       <TutorialOverlay />
+      <FxLayer />
     </>
   );
 }

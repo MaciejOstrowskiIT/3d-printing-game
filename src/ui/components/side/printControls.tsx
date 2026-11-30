@@ -25,6 +25,8 @@ export function PrintButton({ short }: { short?: boolean }) {
   // A short nod of the nozzle for every press that printed (pointer, hold repeat or Space), next to the turbo bar.
   useEffect(() => game.on(e => {
     if (e.type !== 'printed' || !e.manual || reducedMotion()) return;
+    // A small pop of the whole button; `scale` is its own property, so it never fights the turbo bar's transform.
+    ref.current?.animate?.([{ scale: '1' }, { scale: '0.965' }, { scale: '1' }], { duration: 140, easing: 'ease-out' });
     ref.current?.querySelector('.pbtn-head')?.animate?.(
       [{ transform: 'none' }, { transform: 'translateY(2.5px)' }, { transform: 'none' }],
       { duration: 160, easing: 'ease-out' },
