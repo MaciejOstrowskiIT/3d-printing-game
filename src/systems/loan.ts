@@ -49,7 +49,8 @@ export function takeLoan(s: GameState, ctx: Ctx, amount: number): boolean {
 
 /** Takes the loan's share of an incoming payment; returns the part that went to the loan. */
 export function loanCut(s: GameState, amount: number): number {
-  if (s.loan <= 0 || !(amount > 0)) return 0;
+  // `!(x > 0)` also covers a missing field: Playwright specs build states in plain Node, where no slice defaults exist.
+  if (!(s.loan > 0) || !(amount > 0)) return 0;
   const cut = Math.min(s.loan, amount * BAL.loanRepayShare);
   s.loan -= cut;
   return cut;
