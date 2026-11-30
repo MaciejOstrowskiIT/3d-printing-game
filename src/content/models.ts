@@ -69,16 +69,34 @@ export const MODELS: PrintModel[] = [
     shape: [40, 40, 24, 28, 34, 30, 22, 26, 30, 20, 14],
   },
   {
+    id: 'deskClip', seconds: 1.5, value: 1.05, market: 1.15, material: 0.6, design: 45000, unlockAt: 60000,
+    name: ['Klips biurkowy', 'Desk cable clip'],
+    desc: ['Sprężysty uchwyt na kable i notatki. Szybki druk i tani w materiale — idealny na pilne zamówienia.', 'A springy clip for cables and notes. Fast to print and light on filament — great for rush orders.'],
+    shape: [48, 48, 36, 28, 36, 48],
+  },
+  {
     id: 'gardenStatue', seconds: 30, value: 1.5, market: 0.004, material: 1.3, design: 120000, unlockAt: 100000, printerType: 'industrial',
     name: ['Rzeźba ogrodowa', 'Garden statue'],
     desc: ['Posąg do ogrodu, wyższy niż krasnal. Mieści się tylko w drukarce przemysłowej.', 'A garden statue taller than any gnome. Only an industrial printer fits it.'],
     shape: [150, 150, 136, 64, 58, 72, 82, 78, 70, 62, 68, 58, 42, 28],
   },
   {
+    id: 'diceTower', seconds: 12, value: 1.25, market: 0.06, material: 0.3, design: 75000, unlockAt: 150000, printerType: 'resin',
+    name: ['Wieża do kości', 'Dice tower'],
+    desc: ['Detaliczna wieża z żywicy dla graczy RPG. Wysoka marża i świetny popyt na wyprzedażach.', 'A detailed resin tower for tabletop RPGs. High margin and strong demand during sales.'],
+    shape: [64, 64, 58, 56, 56, 54, 54, 52, 56, 62, 54, 48],
+  },
+  {
     id: 'helmet', seconds: 60, value: 1.6, market: 0.04, material: 1.4, design: 300000, unlockAt: 200000,
     name: ['Hełm do cosplayu', 'Cosplay helmet'],
     desc: ['Godzina pracy farmy na sztukę. Mało klientów, ale płacą najwięcej.', 'An hour of farm time per piece. Few buyers, but they pay the most.'],
     shape: [92, 98, 102, 104, 104, 102, 98, 92, 84, 74, 60, 42, 24],
+  },
+  {
+    id: 'benchCrate', seconds: 45, value: 1.55, market: 0.003, material: 1.25, design: 260000, unlockAt: 200000, printerType: 'industrial',
+    name: ['Skrzynka warsztatowa', 'Workshop crate'],
+    desc: ['Modułowy pojemnik z PETG na części. Duży gabaryt dla drukarek przemysłowych.', 'A modular PETG parts bin. Large-format work for industrial printers.'],
+    shape: [140, 144, 144, 138, 138, 138, 138, 144, 144],
   },
   {
     id: 'cableComb', seconds: 2, value: 1.1, market: 0.85, material: 0.68, design: 340000, unlockAt: 240000,
@@ -105,10 +123,22 @@ export const MODELS: PrintModel[] = [
     shape: [52, 58, 58, 64, 64, 70, 70, 76, 76, 82, 82, 80],
   },
   {
+    id: 'lampShade', seconds: 24, value: 1.45, market: 0.08, material: 0.95, design: 480000, unlockAt: 380000,
+    name: ['Abażur geometryczny', 'Geometric lampshade'],
+    desc: ['Ażurowy klosz do lampy. Świetnie sprzedaje się podczas promocji i w sezonie prezentowym.', 'An openwork pendant shade. Sells briskly during sales and the gift season.'],
+    shape: [44, 56, 72, 88, 102, 110, 108, 98, 82, 64, 48],
+  },
+  {
     id: 'lunarBase', seconds: 40, value: 1.5, market: 0.055, material: 1.18, design: 540000, unlockAt: 450000,
     name: ['Makieta bazy księżycowej', 'Moon base model'],
     desc: ['Kopuły i lądowisko w miniaturze. Cierpliwi kolekcjonerzy dobrze płacą.', 'Miniature domes and a landing pad. Patient collectors pay well.'],
     shape: [132, 132, 124, 112, 94, 86, 78, 62, 50, 36, 22, 16],
+  },
+  {
+    id: 'kineticSculpture', seconds: 150, value: 1.85, market: 0.015, material: 1.5, design: 620000, unlockAt: 550000,
+    name: ['Rzeźba kinetyczna', 'Kinetic sculpture'],
+    desc: ['Złożony mechanizm napędzany ciężarkiem. Bardzo długi druk dla zamożnych kolekcjonerów.', 'An intricate weight-driven mechanism. A very long print for wealthy collectors.'],
+    shape: [112, 112, 86, 62, 48, 74, 96, 108, 92, 68, 44, 32, 22],
   },
   {
     id: 'mechanicalOrrery', seconds: 90, value: 1.7, market: 0.023, material: 1.55, design: 720000, unlockAt: 650000,

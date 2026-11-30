@@ -42,7 +42,7 @@ describe('industrial printer type', () => {
     expect(IND.technician).toBeGreaterThan(0);
     expect(IND.cure).toBe(0);
     const models = MODELS.filter(m => typeOf(m) === IND);
-    expect(models.map(m => m.id)).toEqual(['gardenStatue', 'giantDragon']);
+    expect(models.map(m => m.id)).toEqual(['gardenStatue', 'benchCrate', 'giantDragon']);
     // Large only: every industrial model is wider than any FDM or resin model, which the minimum width enforces.
     const widest = (m: typeof MODELS[number]) => Math.max(...m.shape);
     const smallTypes = MODELS.filter(m => typeOf(m) !== IND);
