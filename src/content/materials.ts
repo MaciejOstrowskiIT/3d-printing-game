@@ -16,7 +16,6 @@ export const MATERIALS: readonly PrintMaterial[] = [
   { id: 'tpu', name: ['TPU', 'TPU'], price: 1.45, durability: 5, matches: ['keychain', 'dragon'], unlockAt: 1500 },
   { id: 'resin', name: ['Żywica', 'Resin'], price: 1.65, durability: 1, matches: ['bust'], unlockAt: 1500 },
   { id: 'multicolorPla', name: ['PLA wielokolorowe', 'Multi-colour PLA'], price: 1.85, durability: 2, matches: [], unlockAt: 50000 },
-  { id: 'powder', name: ['Proszek PA12', 'PA12 powder'], price: 2.1, durability: 5, matches: [], unlockAt: 120000 },
 ];
 
 export const MATERIAL: Record<string, PrintMaterial> = Object.fromEntries(MATERIALS.map(m => [m.id, m]));

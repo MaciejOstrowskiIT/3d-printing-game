@@ -83,14 +83,6 @@ export const PRINTER_TYPES: readonly PrinterType[] = [
       'An ultra-fast printer for cheap figurines and brackets. High accelerations cause more frequent breakdowns.',
     ],
   },
-  {
-    id: 'sls', buildWidth: 100, minWidth: 0, detail: 1.3, speed: 2.2, material: 'powder', cure: 25, cost: 160000, costGrowth: 1.32, unlockAt: 120000, power: 4, technician: 0,
-    name: ['Spiekanie SLS', 'SLS powder'], tag: ['SLS', 'SLS'], plate: ['komora proszkowa, małe serie bez podpór', 'powder bed, support-free batches'],
-    desc: [
-      'Spieka proszek PA12 laserem bez podpór — cały stół drobnych części naraz. Droga, pobiera prąd i wymaga odkurzenia.',
-      'Laser-sinters PA12 powder without supports — a full bed of small parts at once. Pricey, draws power and needs depowdering.',
-    ],
-  },
 ];
 
 export const PRINTER_TYPE: Record<string, PrinterType> = Object.fromEntries(PRINTER_TYPES.map(t => [t.id, t]));

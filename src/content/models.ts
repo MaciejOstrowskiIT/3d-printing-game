@@ -93,12 +93,6 @@ export const MODELS: PrintModel[] = [
     shape: [150, 150, 136, 64, 58, 72, 82, 78, 70, 62, 68, 58, 42, 28],
   },
   {
-    id: 'nylonGears', seconds: 10, value: 1.35, market: 0.08, material: 0.85, design: 140000, unlockAt: 120000, printerType: 'sls',
-    name: ['Przekładnie z proszku', 'Sintered gear set'],
-    desc: ['Zestaw wytrzymałych kół zębatych ze spieku SLS. Cały stół drobnych części bez podpór.', 'A tough SLS sintered gear set. A full bed of small parts with no supports.'],
-    shape: [80, 80, 56, 56, 80, 80],
-  },
-  {
     id: 'diceTower', seconds: 12, value: 1.25, market: 0.06, material: 0.3, design: 75000, unlockAt: 150000, printerType: 'resin',
     name: ['Wieża do kości', 'Dice tower'],
     desc: ['Detaliczna wieża z żywicy dla graczy RPG. Wysoka marża i świetny popyt na wyprzedażach.', 'A detailed resin tower for tabletop RPGs. High margin and strong demand during sales.'],
@@ -151,12 +145,6 @@ export const MODELS: PrintModel[] = [
     name: ['Żebrowana doniczka', 'Ribbed planter'],
     desc: ['Lekka osłonka na biurko. Drukuje się dłużej, ale zużywa mniej filamentu niż figurka na sekundę pracy.', 'A lightweight desk planter. It takes longer to print but uses less filament per second than a figurine.'],
     shape: [52, 58, 58, 64, 64, 70, 70, 76, 76, 82, 82, 80],
-  },
-  {
-    id: 'latticeBracket', seconds: 18, value: 1.5, market: 0.045, material: 0.9, design: 360000, unlockAt: 340000, printerType: 'sls',
-    name: ['Wspornik kratowy', 'Lattice bracket'],
-    desc: ['Ażurowa konstrukcja z proszku PA12, niemożliwa do wydruku bez spiekania laserowego.', 'An openwork PA12 powder part that only laser sintering can build cleanly.'],
-    shape: [92, 86, 72, 58, 72, 86, 92],
   },
   {
     id: 'lampShade', seconds: 24, value: 1.45, market: 0.08, material: 0.95, design: 480000, unlockAt: 380000,
