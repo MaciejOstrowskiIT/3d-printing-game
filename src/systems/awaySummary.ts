@@ -9,9 +9,7 @@ export interface AwayRevenueInterval {
   revenue: number;
 }
 
-/** What happened while the player was away. Plain data, built by `catchUp`, rendered by the away dialog.
- *  Orders, market events, story messages and breakdowns do not happen offline (see their systems), so they are not
- *  counted here: the dialog just says they waited. */
+/** What happened while the player was away. Plain data, built by `catchUp`, rendered by the away dialog. */
 export interface AwaySummary {
   /** Seconds the player was away. */
   away: number;
@@ -33,13 +31,29 @@ export interface AwaySummary {
   filament: number;
   /** Seconds printers stood idle without filament (0 when under the reporting threshold). */
   idle: number;
+  /** Whole pieces printed, or produced in space. */
+  printedPieces: number;
+  /** Gross incoming funds including sales and completed orders. */
+  earned: number;
+  ordersCompleted: number;
+  ordersMissed: number;
+  breakdowns: number;
+  reputationGained: number;
+  /** Seconds since departure when the FDM printers first ran out. Zero means they were already out. */
+  filamentOutAt: number | null;
 }
 
 export interface AwayInput {
   seconds: number; elapsed: number;
-  before: { total: number; sold: number; zl: number };
+  before: {
+    total: number; sold: number; zl: number; printedPieces: number; runEarned: number;
+    ordDone: number; ordFail: number; fails: number; rep: number;
+  };
+  filamentOutAt: number | null;
   revenue: number; revenueHistory: readonly AwayRevenueInterval[]; filament: number; idle: number;
 }
+
+export const printedPieces = (s: GameState) => Object.values(s.modelStock).reduce((total, lot) => total + lot.printed, 0);
 
 export function buildAwaySummary(s: GameState, i: AwayInput): AwaySummary {
   return {
@@ -54,5 +68,12 @@ export function buildAwaySummary(s: GameState, i: AwayInput): AwaySummary {
     net: s.ph === 1 ? Math.round(s.zl - i.before.zl) : 0,
     filament: Math.round(i.filament),
     idle: Math.round(i.idle),
+    printedPieces: s.ph === 1 ? printedPieces(s) - i.before.printedPieces : Math.floor(s.total - i.before.total),
+    earned: s.runEarned - i.before.runEarned,
+    ordersCompleted: s.ordDone - i.before.ordDone,
+    ordersMissed: s.ordFail - i.before.ordFail,
+    breakdowns: s.fails - i.before.fails,
+    reputationGained: s.rep - i.before.rep,
+    filamentOutAt: i.filamentOutAt,
   };
 }

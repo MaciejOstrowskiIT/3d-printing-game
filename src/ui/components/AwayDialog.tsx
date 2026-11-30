@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { autobuyOn } from '../../systems/filament';
 import { offlineBonusReady } from '../../systems/offlineBonus';
-import { dur, fmt, mass, money, t } from '../i18n';
+import { dur, fmt, money, t } from '../i18n';
 import { awayReport, useS } from '../store';
 import { RewardedButton } from './RewardedOffer';
 import { AwayEarnings } from './awayEarnings';
@@ -9,12 +10,13 @@ import { AwayEarnings } from './awayEarnings';
 function OfflineBonusButton() {
   const v = useS(s => (offlineBonusReady(s) ? { zl: s.offB, fig: s.offBi } : null));
   if (!v) return null;
-  return <RewardedButton id="offline" class="btn-main ad-x2">{t('offx2Btn', v.zl ? money(v.zl) : t('figs', fmt(v.fig)))}</RewardedButton>;
+  return <RewardedButton id="offline" class="ghost ad-x2">{t('offx2Btn', v.zl ? money(v.zl) : t('figs', fmt(v.fig)))}</RewardedButton>;
 }
 
 /** Overlay shown after an offline catch-up: what happened while the player was away. A modal, so the workshop
  *  behind it does not shift. */
 export function AwayDialog() {
+  const autoBuy = useS(autobuyOn);
   const report = awayReport.value;
   const r = report?.summary;
   const ref = useRef<HTMLDialogElement>(null);
@@ -26,11 +28,13 @@ export function AwayDialog() {
   }, [r]);
   if (!r) return null;
   const close = () => { awayReport.value = undefined; };
-  const sales = r.ph === 1 && (r.sold > 0 || r.revenue > 0);
-  const rows: [string, string][] = [[t(r.ph === 1 ? 'awMade' : 'awMadeS'), t('figs', fmt(r.made))]];
-  if (sales) rows.push([t('awSold'), t('figs', fmt(r.sold))], [t('awRevenue'), money(r.revenue)], [t('awNet'), (r.net > 0 ? '+' : '') + money(r.net)]);
-  if (r.filament > 0) rows.push([t('awFil'), mass(r.filament)]);
-  if (r.idle > 0) rows.push([t('awIdle'), dur(r.idle)]);
+  const workshop = r.ph === 1;
+  const rows: [string, string][] = [[t(workshop ? 'awMade' : 'awMadeS'), fmt(r.printedPieces)]];
+  if (workshop) rows.push([t('awSold'), fmt(r.sold)], [t('awEarned'), money(r.earned)]);
+  if (r.ordersCompleted) rows.push([t('awOrders'), fmt(r.ordersCompleted)]);
+  if (r.ordersMissed) rows.push([t('awMissed'), fmt(r.ordersMissed)]);
+  if (r.breakdowns) rows.push([t('awBreakdowns'), fmt(r.breakdowns)]);
+  if (r.reputationGained) rows.push([t('awReputation'), '+' + fmt(r.reputationGained)]);
   return (
     <dialog ref={ref} class="modal away" aria-labelledby="away-title" onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
       <div class="modal-box">
@@ -39,10 +43,15 @@ export function AwayDialog() {
         <dl class="away-stats">
           {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
-        {r.ph === 1 && <AwayEarnings intervals={r.revenueHistory} />}
-        {r.idle > 0 && <p class="hint">{t('offIdleTail', dur(r.idle))}</p>}
-        <p class="hint">{t('awPaused')}</p>
-        <div class="ctl"><OfflineBonusButton /><button class="btn-main" autofocus onClick={close}>{t('awOk')}</button></div>
+        {workshop && <AwayEarnings intervals={r.revenueHistory} />}
+        {r.filamentOutAt !== null && (
+          <div class="away-stop">
+            <strong>{r.filamentOutAt === 0 ? t('awOutAtStart') : t('awOut', dur(r.filamentOutAt))}</strong>
+            {r.idle > 0 && <p class="hint">{t(autoBuy ? 'awTipFunds' : 'awTip')}</p>}
+          </div>
+        )}
+        {workshop && <p class="hint away-paused">{t('awPaused')}</p>}
+        <div class="ctl"><button class="btn-main" autofocus onClick={close}>{t('awOk')}</button><OfflineBonusButton /></div>
       </div>
     </dialog>
   );

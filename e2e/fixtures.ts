@@ -24,3 +24,25 @@ export const printerSceneSave = {
   techs: ['industrial'],
   curing: [{ id: 'miniature', w: 6, t: 30, p: 0, c: null }],
 };
+
+/** Resume through the real verified clock with an accepted order and limited filament. */
+export async function openAwaySummary(page: Page) {
+  const now = new Date('2026-02-03T12:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route(url => url.searchParams.has('_clock'), route => route.fulfill({ status: 200, headers: { Date: now.toUTCString() } }));
+  await page.addInitScript(save => {
+    localStorage.setItem('drukarnia-v3', JSON.stringify(save));
+    localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'en', mute: true }));
+  }, {
+    v: SAVE_VERSION,
+    goal: 6, total: 750, auto: 9, fil: 8000, inv: 20, zl: 1500, dem: 8, serverThrough: +now - 12 * 60_000,
+    ord: { n: 2, got: 0, time: 60, left: 1, offer: 0, acc: true, c: 0, pay: 123 },
+  });
+  await page.goto('/#debug');
+  await page.waitForFunction(() => Boolean(window.__drk));
+  await page.evaluate(() => history.replaceState(null, '', '#debug&mockads'));
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Welcome back' });
+  await dialog.waitFor();
+  return dialog;
+}
