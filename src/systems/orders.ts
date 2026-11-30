@@ -1,7 +1,7 @@
 import { MODEL } from '../content/models';
 import { bookCash } from './workshopStats';
-import { putPieces } from './inventory';
-import { clientPayMul, clientSizeMul, onClientOrderComplete, onClientOrderFail, pickClientIndex } from './clients';
+import { modelStock, piecesInStock, putPieces, takePieces } from './inventory';
+import { clientOf, clientPayMul, clientSizeMul, onClientOrderComplete, onClientOrderFail, pickClientIndex } from './clients';
 import { BAL, SPEED } from '../content/balance';
 import { log, pick, sfx, type Ctx } from '../core/ctx';
 import { boostMul, rateBase } from '../core/formulas';
@@ -40,8 +40,51 @@ export function completeOrder(s: GameState, ctx: Ctx) {
   sfx(ctx, 'goal', 'order');
 }
 
-export function acceptOrder(s: GameState) {
-  if (s.ord && !s.ord.acc) { s.ord.acc = true; s.ord.left = s.ord.time; }
+const NOOP_CTX: Ctx = { rng: () => 0.5, offline: false, emit: () => {} };
+
+/** Models accepted by this order: the client's preferred models that are unlocked, or all unlocked models as fallback. */
+export function orderModels(s: GameState, o: Pick<NonNullable<GameState['ord']>, 'c'>): readonly string[] {
+  const matching = clientOf(o.c).models.filter(id => s.mdls.includes(id));
+  return matching.length ? matching : s.mdls;
+}
+
+/** Reserves up to `work` figurine-seconds of model `id` for the active accepted order. Returns unused work. */
+export function fillOrder(s: GameState, ctx: Ctx, id: string, work: number, cost: number | null): number {
+  const o = s.ord;
+  if (!o || !o.acc || o.got >= o.n || work <= 0) return work;
+  if (!orderModels(s, o).includes(id)) return work;
+  const unitWork = MODEL[id].seconds;
+  const k = Math.min(work, Math.ceil((o.n - o.got) / unitWork) * unitWork);
+  if (k <= 0) return work;
+  const lot = modelStock(s, id);
+  const previouslyReserved = id === 'fig'
+    ? o.got - Object.entries(s.orderStock).reduce((sum, [mId, count]) => sum + count * MODEL[mId].seconds, 0)
+    : (s.orderStock[id] ?? 0) * unitWork;
+  const reservedCost = cost === null ? null : cost * k / work;
+  lot.reservedCost = reservedCost !== null && (!previouslyReserved || lot.reservedCost != null)
+    ? (previouslyReserved ? lot.reservedCost ?? 0 : 0) + reservedCost
+    : null;
+  if (id !== 'fig') s.orderStock[id] = (s.orderStock[id] ?? 0) + k / unitWork;
+  o.got += k;
+  if (o.got >= o.n) completeOrder(s, ctx);
+  return work - k;
+}
+
+export function acceptOrder(s: GameState, ctx: Ctx = NOOP_CTX) {
+  const o = s.ord;
+  if (!o || o.acc) return;
+  o.acc = true;
+  o.left = o.time;
+  for (const id of orderModels(s, o)) {
+    if (!s.ord || s.ord.got >= s.ord.n) break;
+    const available = piecesInStock(s, id);
+    if (available <= 0) continue;
+    const unitWork = MODEL[id].seconds;
+    const count = Math.min(available, Math.ceil((o.n - o.got) / unitWork));
+    if (count <= 0) continue;
+    const cost = takePieces(s, id, count);
+    fillOrder(s, ctx, id, count * unitWork, cost);
+  }
 }
 
 function releaseOrderStock(s: GameState) {

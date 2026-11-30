@@ -144,7 +144,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       }
       if (a.startsWith('price-up:')) return changePrice(s, 0.1, a.slice('price-up:'.length));
       if (a.startsWith('price-down:')) return changePrice(s, -0.1, a.slice('price-down:'.length));
-      if (a === 'oacc') { acceptOrder(s); sfx(ctx, 'buy'); return true; }
+      if (a === 'oacc') { acceptOrder(s, ctx); sfx(ctx, 'buy'); return true; }
       if (a === 'odec') { declineOrder(s, ctx); return true; }
       if (a === 'tool') { const ok = buyClickTool(s); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a.startsWith('material:')) return selectMaterial(s, a.slice('material:'.length));

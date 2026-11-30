@@ -68,7 +68,7 @@ describe('Orders card', () => {
   });
 
   it('accepts, declines and ships from the card', async () => {
-    const c = renderHealthyApp(shop({ ord: { ...offer }, inv: 500 }), 'en');
+    const c = renderHealthyApp(shop({ ord: { ...offer, c: 3 }, mdls: ['fig', 'helmet'], inv: 500 }), 'en');
     fireEvent.click(button(c, 'Accept'));
     await waitFor(() => expect(rows(c)[0].dataset.state).toBe('accepted'));
     expect(game.s.ord?.acc).toBe(true);

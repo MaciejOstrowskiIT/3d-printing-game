@@ -1,6 +1,6 @@
 import { bookCash, recordStockOutput } from './workshopStats';
 import { MATERIAL } from '../content/materials';
-import { MODEL, type PrintModel } from '../content/models';
+import { type PrintModel } from '../content/models';
 import { typeOf } from '../content/printerTypes';
 import { fleetFilamentPerSecond, printing } from './fleet';
 import { BAL } from '../content/balance';
@@ -8,7 +8,7 @@ import { modelStock, putPieces } from './inventory';
 import { log, sfx, type Ctx } from '../core/ctx';
 import { feedstock, gpu, model, rate1, spoolPrice, unitCost } from '../core/formulas';
 import { has, type GameState } from '../core/state';
-import { completeOrder } from './orders';
+import { fillOrder } from './orders';
 import { stockedAlternative } from './filament';
 import { addMaterial, materialStock } from './materials';
 import { polishPremium } from './qualityPolish';
@@ -39,23 +39,9 @@ function queueCuring(s: GameState, m: PrintModel, w: number, p: number, c: numbe
 /** Finished figurines fill an accepted order first; the rest goes to stock. Quality polish applies only to the pieces
  *  that go to stock: an order pays a fixed price without the premium, so it must not use up polished pieces. */
 export function deliver(s: GameState, ctx: Ctx, n: number, premium: number, cost: number | null, m: PrintModel) {
-  const lot = modelStock(s, m.id);
-  const o = s.ord;
-  if (o && o.acc && o.got < o.n) {
-    const k = Math.min(n, Math.ceil((o.n - o.got) / m.seconds) * m.seconds);
-    const previouslyReserved = m.id === 'fig'
-      ? o.got - Object.entries(s.orderStock).reduce((sum, [id, count]) => sum + count * MODEL[id].seconds, 0)
-      : (s.orderStock[m.id] ?? 0) * m.seconds;
-    const reservedCost = cost === null ? null : cost * k / n;
-    lot.reservedCost = reservedCost !== null && (!previouslyReserved || lot.reservedCost != null)
-      ? (previouslyReserved ? lot.reservedCost ?? 0 : 0) + reservedCost
-      : null;
-    if (cost !== null) cost *= (n - k) / n;
-    if (m.id !== 'fig') s.orderStock[m.id] = (s.orderStock[m.id] ?? 0) + k / m.seconds;
-    o.got += k;
-    n -= k;
-    if (o.got >= o.n) completeOrder(s, ctx);
-  }
+  const total = n;
+  n = fillOrder(s, ctx, m.id, n, cost);
+  if (cost !== null && total > 0) cost *= n / total;
   if (n > 0) premium = polishPremium(s, Math.round(n / m.seconds), premium);
   putPieces(s, m.id, n / m.seconds, premium, cost);
   if (n > 0) recordStockOutput(s, m.id, n / m.seconds);
