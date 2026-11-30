@@ -88,7 +88,7 @@ export function Hud() {
             on a wide screen both groups flow in one row. */}
         <div class="chips-main">
           <Chip show={!v.sp && v.g >= 1} big icon="funds" label={t('funds')} value={<CountUp value={d.zl} format={money} />} pop={control} popId="funds"
-            sub={<>{(d.earn > 0 ? '+' : '') + t('moneyRate', money(d.earn))}<FundsSparkline /></>}><GainFloats /></Chip>
+            sub={<><span class="funds-rate">{(d.earn > 0 ? '+' : '') + t('moneyRate', money(d.earn))}</span><FundsSparkline /></>}><GainFloats /></Chip>
           <Chip show={!v.sp} icon="filament" label={t('filament')} value={d.fil} warn={v.filWarn} pop={control} popId="fil"
             sub={Number.isFinite(d.run) && !v.auto ? t('filLeft', dur(Math.round(d.run))) : v.auto ? t('filAuto') : undefined}
             meter={Number.isFinite(d.run) && !v.auto ? (100 * d.run) / 600 : undefined} />
