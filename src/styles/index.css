@@ -20,5 +20,5 @@
 @import './18-orders.css'; /* Orders card at the top of the Workshop: special order and order of the day */
 @import './19-states.css'; /* UI states: opening animations, empty-state hints, loading placeholders */
 @import './20-loan.css'; /* Workshop loan: offer in the filament places, debt line in the Funds panel */
-@import './24-tutorial.css'; /* Tutorial overlay and title offer */
 @import './21-game-stats.css'; /* Statistics screen */
+@import './24-tutorial.css'; /* Tutorial overlay and title offer */

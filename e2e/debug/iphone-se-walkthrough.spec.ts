@@ -93,7 +93,7 @@ test.describe('iPhone SE walkthrough', () => {
       await open('garage');
       await step('garage', async () => {});
       await step('garage-menu', async () => { await tap('.dock .menu-btn'); });
-      await step('garage-settings', async () => { await tap('.menu-list button >> nth=1'); });
+      await step('garage-settings', async () => { await tap('.menu-list button >> nth=2'); });
       await closeDialog();
       await open('workshop');
       await step('workshop-production', async () => { await tap('.dock .tab >> nth=0'); });
@@ -114,10 +114,10 @@ test.describe('iPhone SE walkthrough', () => {
       await step('research-workshop', async () => { await tap('.dock .tab >> nth=0'); });
       await step('research-tree', async () => { await tap('.dock .tab >> nth=2'); }); // the Print button is not a .tab
       await step('achievements', async () => { await tap('.dock .menu-btn'); await tap('.menu-list button >> nth=0'); });
-      await step('save-dialog', async () => { await tap('.dock .menu-btn'); await tap('.menu-list button >> nth=2'); });
+      await step('save-dialog', async () => { await tap('.dock .menu-btn'); await tap('.menu-list button >> nth=3'); });
       await closeDialog();
       // The report button only exists where a bug reporter is configured; skip it elsewhere.
-      await step('report-dialog', async () => { await tap('.dock .menu-btn'); await expect(page.locator('.menu-list button')).toHaveCount(4, { timeout: 1000 }); await tap('.menu-list button >> nth=3'); });
+      await step('report-dialog', async () => { await tap('.dock .menu-btn'); await expect(page.locator('.menu-list button')).toHaveCount(5, { timeout: 1000 }); await tap('.menu-list button >> nth=4'); });
       await closeDialog();
       await open('space');
       await step('space', async () => {});
