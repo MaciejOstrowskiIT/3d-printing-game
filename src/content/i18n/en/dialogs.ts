@@ -4,6 +4,7 @@ export const dialogsTexts = {
   setTitle: 'Settings',
   setSound: 'Sound',
   setVolume: 'Volume',
+  setVibration: 'Vibration',
   setLanguage: 'Language',
   setTheme: 'Theme',
   setThemeSystem: 'System',

@@ -64,7 +64,7 @@ export function prestige(s: GameState, ctx: Ctx, realistic = false): GameState |
   applyStartBonuses(next);
   log(next, ctx, realistic ? 'prestigeR' : 'prestige', gain);
   ctx.emit({ type: 'prestige', gain, realistic });
-  sfx(ctx, 'goal');
+  sfx(ctx, 'goal', 'prestige');
   return next;
 }
 

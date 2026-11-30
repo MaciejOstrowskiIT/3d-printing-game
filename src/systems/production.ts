@@ -110,7 +110,7 @@ export function productionSystem(s: GameState, dt: number, ctx: Ctx) {
   const fraction = grams > 0 ? Math.min(1, s.fil / grams) : 0;
   for (const { m, rate } of groups) if (rate > 0) printWork(s, ctx, rate * dt * fraction, m);
 
-  if (s.fil < g && !s.warn && s.total > 0) { s.warn = true; log(s, ctx, 'noFil'); sfx(ctx, 'alert'); }
+  if (s.fil < g && !s.warn && s.total > 0) { s.warn = true; log(s, ctx, 'noFil'); sfx(ctx, 'alert', 'filament'); }
 
   // Soft-lock guard: with no filament (not even another material in stock), no stock and no money,
   // the supplier gives a spool on credit.

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { supportsHaptics } from '../../platform/haptics';
 import { fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type Theme } from '../i18n';
 import { dialog, resetGame } from '../store';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
@@ -51,6 +52,12 @@ export function SettingsDialog() {
             <output>{volume}%</output>
           </label>
         </div>
+
+        {supportsHaptics() && (
+          <div class="set-row">
+            <label class="set-check"><input type="checkbox" checked={p.vibration !== false} onChange={e => setPrefs({ vibration: e.currentTarget.checked })} />{t('setVibration')}</label>
+          </div>
+        )}
 
         <div class="set-row">
           <b id="set-lang">{t('setLanguage')}</b>

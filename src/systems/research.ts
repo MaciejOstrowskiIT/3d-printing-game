@@ -43,6 +43,7 @@ export function buyNode(s: GameState, ctx: Ctx, id: string, logKey = 'node'): bo
     log(s, ctx, 'space');
     ctx.emit({ type: 'phase', phase: 2 });
   } else log(s, ctx, logKey, '@' + n.id);
+  sfx(ctx, logKey === 'board' ? null : 'buy', n.liftoff ? 'phase' : 'research');
   return true;
 }
 
@@ -76,7 +77,7 @@ export function goalsSystem(s: GameState, _dt: number, ctx: Ctx) {
     ctx.emit({ type: 'goal', index: s.goal, ...(ctx.offline && { offline: true }) });
     recordGoal(s);
     s.goal++;
-    sfx(ctx, 'goal');
+    sfx(ctx, 'goal', 'goal');
   }
 }
 

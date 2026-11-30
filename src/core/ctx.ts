@@ -1,11 +1,12 @@
 import type { GameState, LogArg, LogEntry } from './state';
 
 export type Sfx = 'click' | 'buy' | 'goal' | 'alert' | 'fail';
+export type FeedbackCue = 'goal' | 'research' | 'achievement' | 'order' | 'daily' | 'breakdown' | 'filament' | 'prestige' | 'phase';
 
 /** Events emitted by the core. Consumed by the log, sound, animation and (later) analytics and the portal SDK. */
 export type GameEvent =
   | { type: 'log'; entry: LogEntry }
-  | { type: 'sfx'; name: Sfx }
+  | { type: 'sfx'; name: Sfx | null; cue?: FeedbackCue }
   | { type: 'printed'; manual: boolean; share?: number }
   | { type: 'goal'; index: number; offline?: true }
   | { type: 'node'; id: string }
@@ -42,8 +43,8 @@ export function log(s: GameState, ctx: Ctx, k: string, ...a: LogArg[]) {
   ctx.emit({ type: 'log', entry });
 }
 
-export function sfx(ctx: Ctx, name: Sfx) {
-  if (!ctx.offline) ctx.emit({ type: 'sfx', name });
+export function sfx(ctx: Ctx, name: Sfx | null, cue?: FeedbackCue) {
+  if (!ctx.offline) ctx.emit({ type: 'sfx', name, cue });
 }
 
 /** Simple seeded generator for tests (Park–Miller). */

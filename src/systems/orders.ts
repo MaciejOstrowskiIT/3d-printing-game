@@ -37,7 +37,7 @@ export function completeOrder(s: GameState, ctx: Ctx) {
   s.orderStock = {};
   for (const stock of Object.values(s.modelStock)) delete stock.reservedCost;
   s.ordT = pickOrderCooldown(ctx);
-  sfx(ctx, 'goal');
+  sfx(ctx, 'goal', 'order');
 }
 
 export function acceptOrder(s: GameState) {
