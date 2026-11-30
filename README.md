@@ -148,8 +148,8 @@ tests/         system tests and the balance bot
 ### Adding a mechanic
 
 1. Add a file in `src/systems/` exporting `(s, dt, ctx) => void`.
-2. Register it in the `SYSTEMS` list in `src/core/game.ts`.
-3. Add new state fields to `GameState` and `createState()`. If you change the meaning of existing fields, bump `SAVE_VERSION` and add a migration in `save.ts`.
+2. Add a feature slice `src/core/slices/<feature>.ts` (see `slices/loan.ts`): it declares the new state fields (module augmentation of `SliceState`), exports `defaults()`, optionally `validate(s)` and `system` (your function from step 1). It is picked up by glob: nothing to register in `SYSTEMS`, `createState()` or `validSave()`. Fields that belong to no feature still go into `GameState` in `state.ts`. If you change the meaning of existing fields, bump `SAVE_VERSION` and add a migration in `save.ts`.
+3. Styles go into a new numbered file `src/styles/NN-<area>.css`; it is loaded by glob, in file-name order.
 4. Put numbers in `content/balance.ts` and texts in `content/i18n/pl/<area>.ts` and `en/<area>.ts` (one key per line; `pl.ts` and `en.ts` only compose them).
 5. Run `npm test`: the balance bot shows whether pacing still holds.
 

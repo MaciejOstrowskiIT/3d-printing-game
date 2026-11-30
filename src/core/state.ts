@@ -4,6 +4,7 @@ import type { ModelStock } from '../systems/inventory';
 import { DEFAULT_MATERIAL } from '../content/materials';
 import type { DailyOrder } from '../systems/dailyOrder';
 import { BAL } from '../content/balance';
+import { sliceDefaults, type SliceState } from './slices';
 
 /** Log entry argument. String prefixes are kept for compatibility with old saves:
  *  '@id' tree node, '$123' money, '#2' client, '%1' breakdown cause, '~90' duration in s, '&3' colour, '!id' achievement, '^id' market event, '*id' print model, '+id' calendar event, '=id' story message sender, '/id' material, '(1500' mass in grams, 'pl|en' goal text. */
@@ -32,7 +33,7 @@ export interface PendingMarketEvent { id: string; offer: number; cost: number }
 export interface MarketEffect { id: string; t: number }
 
 /** The whole game state. A plain JSON-serialisable object. Field names match the single-file v3 version. */
-export interface GameState {
+export interface GameState extends SliceState {
   v: number;
   ph: 1 | 2;
   total: number; sold: number; inv: number; zl: number; price: number;
@@ -127,26 +128,16 @@ export interface GameState {
   svDone: number;
   /** The player's optional name for this workshop, shared across its production lines. */
   workshopName: string;
-  /** Workshop loan (systems/loan.ts): money still owed (principal + fee) and what was owed when it was taken; 0 = no loan. */
-  loan: number;
-  loanTaken: number;
-  /** Statistics (systems/stats.ts). This line: pieces printed per model, grams used per material, the play time when
-   *  space was reached (-1 = not yet). `history` keeps one record per finished line and survives prestige. */
-  madeBy: Record<string, number>;
-  filUsed: Record<string, number>;
-  spaceAt: number;
-  history: LineRecord[];
 }
 
-/** One finished production line, archived when the player starts the next one. */
-export interface LineRecord { play: number; spaceAt: number; earned: number; prints: number; orders: number; fails: number; research: number; realistic: boolean }
 
 /** Pieces of one model leaving post-processing together: work (figurines), seconds left, precision premium and filament cost (null = unknown). */
 export interface CuringBatch { id: string; w: number; t: number; p: number; c: number | null }
 
 export const SAVE_VERSION = 8;
 
-export const createState = (): GameState => ({
+/** The fields of the state that no slice owns. A field missing here is a type error; slices complete it in createState. */
+const baseState = (): Omit<GameState, keyof SliceState> => ({
   v: SAVE_VERSION,
   ph: 1,
   total: 0, sold: 0, inv: 0, zl: 0, price: BAL.startPrice,
@@ -201,9 +192,9 @@ export const createState = (): GameState => ({
   racks: 0,
   svDone: 0,
   workshopName: '',
-  loan: 0, loanTaken: 0,
-  madeBy: {}, filUsed: {}, spaceAt: -1, history: [],
 });
+
+export const createState = (): GameState => ({ ...baseState(), ...sliceDefaults() } as GameState);
 
 export const has = (s: GameState, id: string) => s.done.includes(id);
 export const patLvl = (s: GameState, id: string) => s.meta?.pat?.[id] ?? 0;

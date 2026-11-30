@@ -1,6 +1,6 @@
 import { bookCash, clearCurrentIncome } from '../systems/workshopStats';
-import { loanSystem, repayLoan, takeLoan } from '../systems/loan';
-import { statsSystem } from '../systems/stats';
+import { repayLoan, takeLoan } from '../systems/loan';
+import { sliceSystems } from './slices';
 import { setFleet } from '../systems/fleet';
 import { BAL } from '../content/balance';
 import { achievementsSystem } from '../systems/achievements';
@@ -61,8 +61,8 @@ export const SYSTEMS: System[] = [
   hintsSystem,
   rewardedSystem,
   printerTypesSystem,
-  loanSystem,
-  statsSystem,
+  // Feature slices (core/slices/*.ts) run after the core systems, in file-name order.
+  ...sliceSystems,
 ];
 
 /** Player actions. The UI only sends these strings and never mutates game state itself. */
