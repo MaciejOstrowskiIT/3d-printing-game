@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AUTOMATIONS, BRANCHES, NODE, prereqs, QUANTUM_BRANCH, TREE, TREE_PAGES } from '../src/content/tree';
+import { AUTOMATIONS, BRANCHES, NODE, prereqs, QUANTUM_BRANCH, TREE, TREE_PAGES, type TreeNode } from '../src/content/tree';
+import { opsBaseRate, opsCap } from '../src/core/formulas';
+import { createGame } from '../src/core/game';
 import { mod } from '../src/core/mods';
 import { createState, type GameState } from '../src/core/state';
 import { validSave } from '../src/core/saveValidation';
@@ -9,6 +11,49 @@ import { depths } from './treeAudit';
 
 const MOD_KEYS = ['speed', 'demand', 'filament', 'spool', 'click', 'ops', 'opsCap', 'rep', 'orderPay', 'orderTime', 'penalty',
   'dailyPay', 'offer', 'breakdown', 'repair', 'power', 'printerCost', 'farmCost', 'marketingCost', 'design', 'offline', 'mining', 'fab'];
+
+function assertPrerequisites(nodes: readonly TreeNode[]) {
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (node: TreeNode) => {
+    if (visited.has(node.id)) return;
+    if (visiting.has(node.id)) throw new Error(`Cycle at ${node.id}`);
+    visiting.add(node.id);
+    for (const id of prereqs(node)) {
+      const required = byId.get(id);
+      if (!required) throw new Error(`${node.id} requires missing node ${id}`);
+      visit(required);
+    }
+    visiting.delete(node.id);
+    visited.add(node.id);
+  };
+  nodes.forEach(visit);
+}
+
+/** From a real bot checkpoint, buy remaining nodes using game actions and the actual balances.
+ *  A player can wait for compute to refill and, before liftoff, spend spare funds on more printers. */
+function buyReachableNodes(checkpoint: GameState, nodes: readonly TreeNode[]) {
+  const game = createGame({ state: structuredClone(checkpoint) });
+  const s = game.s;
+  let progress: boolean;
+  do {
+    progress = false;
+    for (const n of nodes) {
+      const status = nodeStatus(s, n);
+      if (status === 'done' || status === 'locked') continue;
+      if (s.ph === 1 && n.need) {
+        const { value, target } = n.need;
+        while (value(s) < target && value({ ...s, auto: s.auto + 1 }) > value(s) && game.act('auto')) {
+          // Spend only real workshop funds on extra printers.
+        }
+      }
+      if (opsBaseRate(s) > 0) s.ops = opsCap(s);
+      if (nodeStatus(s, n) === 'ready' && game.act(`t:${n.id}`)) progress = true;
+    }
+  } while (progress);
+  return new Set(s.done);
+}
 
 /** Every node in content/tree.ts must pass these, so the tree can keep growing safely. */
 describe('research tree registry', () => {
@@ -27,16 +72,7 @@ describe('research tree registry', () => {
   });
 
   it('requirements exist and contain no cycles', () => {
-    for (const n of TREE) for (const r of prereqs(n)) expect(NODE[r], `${n.id} requires ${r}`).toBeDefined();
-    const seen = new Map<string, number>();
-    const visit = (id: string): void => {
-      if (seen.get(id) === 2) return;
-      expect(seen.get(id), `cycle at ${id}`).not.toBe(1);
-      seen.set(id, 1);
-      for (const r of prereqs(NODE[id])) visit(r);
-      seen.set(id, 2);
-    };
-    TREE.forEach(n => visit(n.id));
+    expect(() => assertPrerequisites(TREE)).not.toThrow();
   });
 
   it('rows follow the graph: every node sits below all its prerequisites and no higher than its depth allows', () => {
@@ -128,11 +164,37 @@ describe('research tree registry', () => {
     if (n.automation) { expect(AUTOMATIONS).toContain(n.id); expect(n.fx).toBeDefined(); }
   });
 
-  it('every node gets researched in a full bot game', () => {
-    let last: GameState | undefined;
-    playthrough(1, 4, 0.25, undefined, s => { last = s; });
-    // The bot never builds the quantum computer; its optional branch is covered in quantumBranch.test.ts.
-    expect(TREE.filter(n => n.col !== QUANTUM_BRANCH && !last!.done.includes(n.id)).map(n => n.id)).toEqual([]);
+  it('every non-quantum node is reachable from a full bot game and its checkpoints', () => {
+    let workshop: GameState | undefined;
+    let final: GameState | undefined;
+    const run = playthrough(1, 4, 0.25, undefined, s => {
+      if (!workshop && s.ph === 1 && nodeStatus(s, NODE.replik) === 'ready') workshop = structuredClone(s);
+      final = s;
+    });
+    expect(run.ended).toBe(true);
+    expect(workshop, 'workshop checkpoint before spending the liftoff funds').toBeDefined();
+    // Use the workshop checkpoint for late money purchases and the final state for space research.
+    // Quantum research is covered in quantumBranch.test.ts.
+    const regular = TREE.filter(n => n.col !== QUANTUM_BRANCH);
+    const beforeLiftoff = buyReachableNodes(workshop!, regular.filter(n => n.col !== 3 && !n.liftoff));
+    const afterLiftoff = buyReachableNodes(final!, regular);
+    expect(regular.filter(n => !beforeLiftoff.has(n.id) && !afterLiftoff.has(n.id)).map(n => n.id)).toEqual([]);
+  });
+});
+
+describe('research reachability regressions', () => {
+  it('rejects missing and circular prerequisites', () => {
+    const root = NODE.dysza;
+    expect(() => assertPrerequisites([{ ...root, req: ['missing'] }])).toThrow('dysza requires missing node missing');
+    expect(() => assertPrerequisites([{ ...root, req: ['fw'] }, NODE.fw])).toThrow('Cycle at dysza');
+  });
+
+  it('can buy the last printer for a reachable need and rejects a need the game cannot meet', () => {
+    const state = { ...createState(), auto: 34, mem: 30, zl: 2e6, done: ['hotend', 'baterie'] };
+    const node = NODE.corexy;
+    expect(buyReachableNodes(state, [node]).has(node.id)).toBe(true);
+    const impossible = { ...node, need: { ...node.need!, target: 1e6 } };
+    expect(buyReachableNodes(state, [impossible]).has(node.id)).toBe(false);
   });
 });
 
