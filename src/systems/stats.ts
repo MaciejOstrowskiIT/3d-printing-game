@@ -1,9 +1,12 @@
 import { MATERIAL } from '../content/materials';
 import { MODEL } from '../content/models';
-import type { GameState, LineRecord } from '../core/state';
+import type { GameState } from '../core/state';
 
 /** Statistics screen data. The current line is tracked in `madeBy`, `filUsed` and `spaceAt`; each finished line is
  *  archived in `history` when the next one starts (core/prestige.ts), so all-time numbers survive prestige. */
+
+/** One finished production line, archived when the player starts the next one. */
+export interface LineRecord { play: number; spaceAt: number; earned: number; prints: number; orders: number; fails: number; research: number; realistic: boolean }
 
 export const HISTORY_MAX = 30;
 

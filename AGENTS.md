@@ -13,10 +13,15 @@ assign yourself, and open the PR with `Closes #<issue>`.
 - CI reports goal and phase times. For intentional pacing changes, commit the baseline from `npm run balance:update`.
 - Architecture (details in README): `core/` pure TS, no DOM · `systems/` one mechanic per file, registered in
   `SYSTEMS` (core/game.ts) · `content/` data and balance numbers · `ui/` Preact · `platform/` portal adapters.
-- **GameState**: add new fields at the end of the interface and give them a default in `createState()`.
-  `migrate()` fills missing fields from the defaults, so most additions need no migration. If a field changes meaning,
-  bump `SAVE_VERSION` and append a migration; never edit old ones.
-- Do not reorder `SYSTEMS`, rename existing state fields or change log-arg prefixes (`@ $ # % ~ & ! ^ * + = /`):
+- **GameState, feature slices:** a new feature's state, defaults, save validation and per-tick system live in **one new
+  file** `src/core/slices/<feature>.ts` (see `slices.ts`, `slices/loan.ts`): it declares its fields by module
+  augmentation of `SliceState`, exports `defaults()`, optionally `validate(s)` and `system(s, dt, ctx)`, and is picked
+  up by glob. So you do not edit `state.ts`, `saveValidation.ts` or `SYSTEMS` (those shared lists conflicted on every
+  parallel PR). Fields that belong to no feature still go into `state.ts`. `migrate()` fills missing fields from the
+  defaults, so most additions need no migration. If a field changes meaning, bump `SAVE_VERSION` and append a
+  migration; never edit old ones. Slice systems run after the core systems in file-name order, so name the file for
+  the order you need.
+- Do not reorder `SYSTEMS` (core systems) or rename slice files that already shipped (their order is the run order), rename existing state fields or change log-arg prefixes (`@ $ # % ~ & ! ^ * + = /`):
   old saves depend on them.
 - **Where things live (keeps parallel PRs apart):** UI cards are one file each: `ui/components/{workshop,research,side,hud}/`
   (the folder's parent file only composes them). Texts: `content/i18n/{pl,en}/<area>.ts`, one key per line, new keys
