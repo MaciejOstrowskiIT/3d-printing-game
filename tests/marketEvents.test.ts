@@ -185,4 +185,37 @@ describe('market events', () => {
     const ok = { ...createState(), mev: { id: 'expo', offer: 10, cost: 500 }, mfx: [{ id: 'holiday', t: 30 }] };
     expect(migrate(JSON.parse(JSON.stringify(ok))).mev?.cost).toBe(500);
   });
+
+  it('per-model market events only change demand for the targeted model', () => {
+    const s = { ...midGame(), mdls: ['fig', 'keychain', 'dragon', 'helmet'] };
+    s.mfx = [{ id: 'dragonCraze', t: 30 }];
+    expect(marketMul(s, 'demand', 'dragon')).toBeCloseTo(1.7);
+    expect(marketMul(s, 'demand', 'fig')).toBe(1);
+
+    s.mfx = [{ id: 'keychainGlut', t: 30 }];
+    expect(marketMul(s, 'demand', 'keychain')).toBeCloseTo(0.75);
+    expect(marketMul(s, 'demand', 'fig')).toBe(1);
+
+    s.mfx = [{ id: 'comicCon', t: 30 }];
+    expect(marketMul(s, 'demand', 'helmet')).toBeCloseTo(1.3 * 2.5);
+    expect(marketMul(s, 'demand', 'fig')).toBeCloseTo(1.3);
+  });
+
+  it('new mid and late workshop events trigger when their conditions are met', () => {
+    const s = { ...midGame(), goal: 12, farm: 3, mdls: ['fig', 'keychain', 'dragon', 'helmet'] };
+    const seen = new Set<string>();
+    for (let i = 0; i < MARKET_EVENTS.length * 4; i++) {
+      s.mev = null;
+      s.mfx = [];
+      s.mevT = 0;
+      const idx = i / (MARKET_EVENTS.length * 4);
+      marketEventsSystem(s, 1, ctx(() => idx).c);
+      const mev = (s as GameState).mev;
+      if (mev) seen.add(mev.id);
+      for (const f of s.mfx) seen.add(f.id);
+    }
+    for (const id of ['dragonCraze', 'keychainGlut', 'spoolRebate', 'polymerShortage', 'farmRival', 'deskSetup', 'comicCon', 'salvageSpools']) {
+      expect(seen.has(id)).toBe(true);
+    }
+  });
 });

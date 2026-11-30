@@ -20,7 +20,11 @@ export const mktCost = (s: GameState) => BAL.marketingCost * BAL.marketingCostGr
  *  The rewarded customer rush counts here too, so it shares the clamp with events and the calendar. */
 export function marketMul(s: GameState, key: 'demand' | 'spool', modelId = s.mdl) {
   let m = 1;
-  for (const fx of s.mfx ?? []) m *= MARKET_EVENT[fx.id]?.[key] ?? 1;
+  for (const fx of s.mfx ?? []) {
+    const e = MARKET_EVENT[fx.id];
+    m *= e?.[key] ?? 1;
+    if (key === 'demand') m *= e?.models?.[modelId] ?? 1;
+  }
   if (key === 'demand') m *= calendarMul(s, modelId) * rushMul(s);
   return Math.min(BAL.marketMulRange[1], Math.max(BAL.marketMulRange[0], m));
 }

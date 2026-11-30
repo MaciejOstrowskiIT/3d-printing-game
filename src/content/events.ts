@@ -25,6 +25,8 @@ export interface MarketEvent {
   /** Multipliers while the effect runs. */
   demand?: number;
   spool?: number;
+  /** Per-model demand multipliers while the effect runs. */
+  models?: Record<string, number>;
   /** Instant reward on accept: spools of filament at the event's price. */
   spools?: number;
   /** Optional choice. Without one, the effect starts right away. */
@@ -112,6 +114,58 @@ export const MARKET_EVENTS: MarketEvent[] = [
     name: ['Szpule pokazowe', 'Demo spools'],
     desc: ['Dostawca sprzedaje dwie pokazowe szpule PLA za pół ceny. Zapłacisz {0}.', 'The supplier has two demo spools of PLA at half price, for {0}.'],
     offer: { seconds: 0, btn: ['Kup szpule', 'Buy spools'] },
+  },
+  {
+    id: 'dragonCraze', weight: 1, seconds: 90, models: { dragon: 1.7 },
+    name: ['Szał na smoki', 'Dragon craze'],
+    desc: ['Przegubowe smoki zalały media społecznościowe. Popyt na ten model ×1,7.', 'Articulated dragons are flooding social feeds. Demand for this model ×1.7.'],
+    when: s => s.goal >= 9 && s.mdls.includes('dragon'),
+  },
+  {
+    id: 'keychainGlut', weight: 1, seconds: 60, models: { keychain: 0.75 },
+    name: ['Przesyt breloków', 'Keychain glut'],
+    desc: ['Klienci mają już pełne kieszenie breloków. Popyt na breloki spada o 25%.', 'Everyone already has a drawer full of keychains. Demand for keychains drops 25%.'],
+    when: s => s.goal >= 8 && s.mdls.includes('keychain'),
+  },
+  {
+    id: 'spoolRebate', weight: 1, seconds: 110, spool: 0.75,
+    name: ['Rabat hurtowy', 'Bulk spool rebate'],
+    desc: ['Hurtownia wprowadza rabat sezonowy. Szpule są tańsze o 25%.', 'Your wholesaler is running a seasonal rebate. Spools cost 25% less.'],
+    when: s => s.goal >= 8,
+  },
+  {
+    id: 'polymerShortage', weight: 1, seconds: 70, spool: 1.25, counter: true,
+    name: ['Wadliwa partia granulatu', 'Bad resin batch'],
+    desc: ['Ceny szpul rosną o 25%. Zamów czystą partię za {0}, aby cofnąć podwyżkę.', 'Spool prices jump 25%. Source a clean batch for {0} to cancel the hike.'],
+    offer: { seconds: 14, btn: ['Zmień partię', 'Switch batch'] },
+    when: s => s.goal >= 10,
+  },
+  {
+    id: 'farmRival', weight: 1, seconds: 75, demand: 0.78, counter: true,
+    name: ['Nowa farma w mieście', 'Rival print farm'],
+    desc: ['Konkurencyjna farma odbiera klientów: popyt −22%. Promocja za {0} przywróci ruch.', 'A new farm in town cuts demand by 22%. Run a promo for {0} to win buyers back.'],
+    offer: { seconds: 18, btn: ['Wypuść promocję', 'Run promo'] },
+    when: s => s.farm >= 3,
+  },
+  {
+    id: 'deskSetup', weight: 1, seconds: 45, demand: 1.8,
+    name: ['Wiralowe biurko', 'Viral desk setup'],
+    desc: ['Znany streamer pokazał twoje wydruki w tle transmisji. Popyt ×1,8.', 'A popular streamer showed your prints in the background. Demand ×1.8.'],
+    when: s => s.goal >= 12,
+  },
+  {
+    id: 'comicCon', weight: 1, seconds: 150, demand: 1.3, models: { helmet: 2.5 },
+    name: ['Konwent fanowski', 'Fan convention'],
+    desc: ['Stoisko na konwencie kosztuje {0}. Popyt ×1,3, a na hełmy do cosplayu ×2,5.', 'A convention booth costs {0}. Demand ×1.3, and cosplay helmets ×2.5.'],
+    offer: { seconds: 35, btn: ['Jedź na konwent', 'Book a booth'] },
+    when: s => s.goal >= 11 && s.mdls.includes('helmet'),
+  },
+  {
+    id: 'salvageSpools', weight: 1, seconds: 0, spools: 8,
+    name: ['Odbiór po likwidacji', 'Closing-down lot'],
+    desc: ['Zamykający się warsztat oddaje 8 szpul PLA za pół ceny, razem {0}.', 'A closing shop is offloading 8 PLA spools at half price, for {0}.'],
+    offer: { seconds: 0, btn: ['Bierzemy', 'Take them'] },
+    when: s => s.farm >= 1,
   },
 ];
 
