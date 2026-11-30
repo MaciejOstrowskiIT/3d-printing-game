@@ -232,6 +232,12 @@ placements, stored in `GameState.adWin`.
 
 ## Balance
 
-The bot in `tests/bot.ts` finishes the game in about 78–89 minutes (liftoff after 42–52 min). A human plays slower, roughly 2–3 hours. `balance.sim.test.ts` keeps these times within the agreed range. With `{ ads: true }` the bot also watches every rewarded ad the global limit allows; it may finish at most 25% sooner (about 13–15% today at the shipped pace).
+The bot in `tests/bot.ts` finishes in about 61 minutes at pace 1, reaching the liftoff goal after about 44 minutes.
+At the shipped pace of 5, the [pacing report](docs/pacing.md) puts the median at 292 minutes to finish and 209 minutes to reach the liftoff goal.
+Estimate roughly twice the bot's time for a human player, about 2 hours at pace 1 or 9 hours 45 minutes at pace 5.
+Each seed in `tests/balance.sim.test.ts` must finish and reach liftoff within ±15% of the committed shipped-pace medians.
+With `{ ads: true }` the bot watches every rewarded ad the global limit allows. Its time to finish may drop by at most 25% and currently drops by about 8–10% at the shipped pace.
 
-**Game length knob:** `BAL.pace` in `content/balance.ts` stretches the whole game (1 = the numbers above, 5 = shipped, ~5× longer; the bot then needs ~7 h, a realistic line another 10× on top). It divides every flow rate: printers, clicks, demand, compute and space. Costs and goals stay put, so they feel proportionally higher. Real-time timers (events, offers, spool drift, boost) are untouched. Unit tests run at pace 1 (`tests/setup.ts`); the balance sim runs at `BAL.pace` and scales its thresholds.
+**Game length knob:** `BAL.pace` in `content/balance.ts` divides flow rates for printers, clicks, demand, compute and space.
+Costs, goals and real-time timers (events, offers, spool drift, boost) keep their values, so elapsed times scale approximately with the pace.
+Unit tests default to pace 1 (`tests/setup.ts`). The standard pacing guard runs at `BAL.pace` and compares against `tests/balance.baseline.json`.

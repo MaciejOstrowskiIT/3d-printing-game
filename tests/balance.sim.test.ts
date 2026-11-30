@@ -3,19 +3,25 @@ import { BAL, setPace } from '../src/content/balance';
 import { GOALS } from '../src/content/goals';
 import { NODE } from '../src/content/tree';
 import type { GameState } from '../src/core/state';
+import baseline from './balance.baseline.json';
 import { playthrough } from './bot';
 
 const LIFTOFF = GOALS.findIndex(g => g.t[1] === 'Leave Earth');
 
-/** Pacing guard. If a change in balance.ts or in a system breaks pacing, this test catches it.
- *  Thresholds are for the bot, which plays faster than a human (a human takes roughly 2× longer).
- *  Minutes are written for pace 1 and multiplied by BAL.pace, so changing the knob keeps the test meaningful. */
+const PACING_MARGIN = 0.15;
+
+function expectPacing(minutes: number, reference: number, milestone: string) {
+  const label = `${milestone} at ${minutes?.toFixed(2) ?? 'unreached'} min, within ±${PACING_MARGIN * 100}% of ${reference.toFixed(2)} min`;
+  expect(Math.abs(minutes / reference - 1), label).toBeLessThanOrEqual(PACING_MARGIN);
+}
+
+/** Check each seed against the committed median at the shipped pace. Intentional pacing changes update the baseline. */
 describe('balance: bot finishes the game', () => {
   beforeAll(() => setPace(BAL.pace));
   afterAll(() => setPace(1));
   const P = () => BAL.pace;
   for (const seed of [1, 7, 42]) {
-    it(`seed ${seed}: ends in 50–150 min × pace, liftoff in 25–75 min × pace`, () => {
+    it(`seed ${seed}: finishes and reaches liftoff within the shipped pacing budget`, () => {
       let firstPrinter = 0;
       let twentyPrinters = 0;
       const r = playthrough(seed, 6 * P(), Math.max(0.25, Math.min(1, P() / 10)), undefined, (s, t) => {
@@ -28,10 +34,8 @@ describe('balance: bot finishes the game', () => {
       expect(twentyPrinters).toBeGreaterThan(P() * 8);
       expect(twentyPrinters).toBeLessThan(P() * 15);
       expect(r.ended).toBe(true);
-      expect(r.minutes).toBeGreaterThan(P() * 50);
-      expect(r.minutes).toBeLessThan(P() * 150);
-      expect(r.goalMinutes[LIFTOFF]).toBeGreaterThan(P() * 25);
-      expect(r.goalMinutes[LIFTOFF]).toBeLessThan(P() * 75);
+      expectPacing(r.minutes, baseline.phases['Full run'], 'Finish');
+      expectPacing(r.goalMinutes[LIFTOFF], baseline.goals['Leave Earth'], 'Liftoff');
       expect(r.ordersDone).toBeGreaterThan(5);
     }, 300_000);
   }
@@ -40,15 +44,12 @@ describe('balance: bot finishes the game', () => {
 /** The quantum branch is optional and strong: a bot that uses it must stay in the same range and may only be a little faster. */
 describe('balance: bot that uses the quantum computer', () => {
   for (const seed of [1, 7]) {
-    it(`seed ${seed}: same range, not far ahead of the plain bot, spends QP`, () => {
+    it(`seed ${seed}: stays close to the plain bot and spends QP`, () => {
       const plain = playthrough(seed);
       let last: GameState | undefined;
       const r = playthrough(seed, undefined, undefined, undefined, s => { last = s; }, undefined, { quantum: true });
       expect(r.ended).toBe(true);
-      expect(r.minutes).toBeGreaterThan(50);
-      expect(r.minutes).toBeLessThan(150);
-      expect(r.goalMinutes[LIFTOFF]).toBeGreaterThan(25);
-      expect(r.goalMinutes[LIFTOFF]).toBeLessThan(75);
+      expectPacing(r.goalMinutes[LIFTOFF], plain.goalMinutes[LIFTOFF], 'Quantum liftoff');
       expect(r.minutes).toBeGreaterThan(plain.minutes * 0.85);
       expect(r.minutes).toBeLessThanOrEqual(plain.minutes * 1.02);
       expect(last!.qOn).toBe(true);
@@ -65,13 +66,12 @@ describe('balance: bot that watches every rewarded ad', () => {
   afterAll(() => setPace(1));
   const P = () => BAL.pace;
   for (const seed of [1, 7]) {
-    it(`seed ${seed}: same range, at most 25% faster than the plain bot`, () => {
+    it(`seed ${seed}: takes at most 25% less time than the plain bot`, () => {
       const dt = Math.max(0.25, Math.min(1, P() / 10));
       const plain = playthrough(seed, 6 * P(), dt);
       const r = playthrough(seed, 6 * P(), dt, undefined, undefined, undefined, { ads: true });
       expect(r.ended).toBe(true);
-      expect(r.minutes).toBeGreaterThan(P() * 50);
-      expect(r.goalMinutes[LIFTOFF]).toBeGreaterThan(P() * 25);
+      expect(r.goalMinutes[LIFTOFF]).toBeGreaterThanOrEqual(plain.goalMinutes[LIFTOFF] * 0.75);
       expect(r.minutes).toBeGreaterThanOrEqual(plain.minutes * 0.75);
       expect(r.minutes).toBeLessThanOrEqual(plain.minutes);
     }, 300_000);
