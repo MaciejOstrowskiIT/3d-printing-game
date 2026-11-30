@@ -2,7 +2,7 @@ import { TREE } from '../../../content/tree';
 import { freePts } from '../../../core/formulas';
 import { has } from '../../../core/state';
 import { nodeStatus, researchUnlocked } from '../../../systems/research';
-import { t } from '../../i18n';
+import { fmt, t } from '../../i18n';
 import { newContent } from '../../newContent';
 import { ui, useS } from '../../store';
 import { MAIN_PANEL_ID, tabId } from '../../tablist';
@@ -23,7 +23,7 @@ export function useBadges() {
 export const AlertDot = () => <><span class="dot" aria-hidden="true">!</span><span class="sr-only">{t('tabAlert')}</span></>;
 export const CountDot = ({ n, fresh }: { n: number; fresh: boolean }) =>
   <>
-    <span class={'dot ready-count' + (fresh ? ' new-ready' : '')} key={n} aria-hidden="true">{n}</span>
+    <span class={'dot ready-count' + (fresh ? ' new-ready' : '')} key={n} aria-hidden="true">{fmt(n)}</span>
     <span class="sr-only">{t('tabReady', n)}</span>{fresh && <NewContentText />}
   </>;
 

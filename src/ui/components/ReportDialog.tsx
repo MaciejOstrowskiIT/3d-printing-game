@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { REPORT_MAX, REPORT_MIN } from '../../platform/report';
-import { prefs, t } from '../i18n';
+import { fmt, prefs, t } from '../i18n';
 import { reporter } from '../report';
 import { game, dialog } from '../store';
 
@@ -47,7 +47,7 @@ export function ReportDialog() {
         <p class="hint">{t('rHint')}</p>
         <textarea aria-label={t('rField')} placeholder={t('rPh')} rows={5} maxLength={REPORT_MAX} value={text} autofocus
           onInput={e => { setText((e.currentTarget as HTMLTextAreaElement).value); if (status !== 'idle') setStatus('idle'); }} />
-        <div class="count-row"><span class={'chars' + (text.length >= REPORT_MAX * 0.9 ? ' near' : '')} aria-live="off">{text.length}/{REPORT_MAX}</span></div>
+        <div class="count-row"><span class={'chars' + (text.length >= REPORT_MAX * 0.9 ? ' near' : '')} aria-live="off">{fmt(text.length)}/{fmt(REPORT_MAX)}</span></div>
         <div class="report-actions">
           <button type="button" onClick={close}>{t('sClose')}</button>
           <button type="submit" class="btn-main" disabled={wait > 0 || text.trim().length < REPORT_MIN}>{wait > 0 ? t('rWait', wait) : t('rSend')}</button>

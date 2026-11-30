@@ -48,7 +48,7 @@ export function PriceEditor({ id, advice }: { id: string; advice?: ComponentChil
         ['percent', PERCENT_STEPS, t('priceRelative')],
         ['delta', CENT_STEPS, t('priceFixed')],
       ] as const).map(([mode, steps, label]) => {
-        const amountOf = (step: number) => mode === 'percent' ? `${step}%` : step < 100 ? t('priceMinor', step) : t('priceMajor', step / 100);
+        const amountOf = (step: number) => mode === 'percent' ? `${fmt(step)}%` : step < 100 ? t('priceMinor', step) : t('priceMajor', step / 100);
         const side = (direction: -1 | 1) => (direction < 0 ? [...steps].reverse() : steps).map(step => (
           <button type="button" key={direction * step}
             aria-label={t(direction < 0 ? 'priceDecrease' : 'priceIncrease', amountOf(step))}
