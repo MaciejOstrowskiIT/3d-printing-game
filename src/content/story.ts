@@ -36,6 +36,10 @@ export const STORY: StoryMessage[] = [
     text: ['Wszystko doszło na czas. Zapisuję pana numer. Będziemy zamawiać regularnie.', 'Everything arrived on time. I’m saving your number; we’ll be ordering regularly.'],
   },
   {
+    id: 'modelsHint', from: ['Stały bywalec', 'Regular buyer'], when: s => s.mdls.length >= 2,
+    text: ['Figurki są świetne, ale przydałoby się coś nowego na półce. Masz inne projekty STL?', 'The figurines are great, but the shelf needs variety. Do you have other STL designs?'],
+  },
+  {
     id: 'viral', from: ['Powiadomienie', 'Notification'], when: s => has(s, 'tiktok'),
     text: ['Twój timelapse ma 200 tys. wyświetleń. Najczęstszy komentarz: „hipnotyzujące”.', 'Your timelapse has 200K views. Top comment: “hypnotic”.'],
   },
@@ -48,8 +52,36 @@ export const STORY: StoryMessage[] = [
     text: ['Ustawiłem cenę. Nie musisz już o niej myśleć. Właściwie o niczym nie musisz.', 'I have set the price. You no longer need to think about it. You don’t really need to think about anything.'],
   },
   {
+    id: 'racksHeat', from: ['Termometr', 'Thermometer'], when: s => s.racks >= 10,
+    text: ['Szafy serwerowe grzeją warsztat lepiej niż grzejnik. Przynajmniej moc obliczeniowa rośnie.', 'The server racks heat the shop better than a radiator. At least compute keeps climbing.'],
+  },
+  {
+    id: 'firstFarm', from: ['Dostawca filamentu', 'Filament supplier'], when: s => s.farm >= 1,
+    text: ['Pierwsza farma stoi. Od teraz przywozimy szpule paletą, nie kurierem.', 'First farm is up. From now on we deliver spools by the pallet, not by courier.'],
+  },
+  {
+    id: 'panelsHint', from: ['Elektryk', 'Electrician'], when: s => s.farm >= 1 && s.panels >= 1,
+    text: ['Panele na dachu już pracują. Bez nich kolejna farma przygaśnie przy starcie.', 'The roof panels are live. Without more of them, the next farm will brown out at start-up.'],
+  },
+  {
+    id: 'resinCraft', from: ['Kolekcjoner', 'Collector'], when: s => s.farm >= 2,
+    text: ['Klienci pytają o detale z żywicy i lepsze wykończenie. Jakość sprzedaje się drożej.', 'Buyers are asking for resin detail and finer finish. Quality sells for more.'],
+  },
+  {
+    id: 'nightShift', from: ['Dyspozytor', 'Dispatcher'], when: s => s.farm >= 2 && s.ordDone >= 2,
+    text: ['Zamówienia specjalne i dzienne trzymają marżę, gdy rynek na chwilę zwalnia.', 'Special and daily orders keep margins healthy whenever the open market slows down.'],
+  },
+  {
+    id: 'slicerAi', from: ['Slicer AI', 'AI Slicer'], when: s => has(s, 'slicer'),
+    text: ['Zoptymalizowałem ścieżki głowic. Czas druku spadł o połowę, a warstw prawie nie widać.', 'Toolpaths optimized. Print time is cut in half and layer lines are barely visible.'],
+  },
+  {
     id: 'grid', from: ['Zakład energetyczny', 'Power company'], when: s => s.farm >= 3,
     text: ['Prosimy o wyjaśnienie poboru prądu pod tym adresem. To miał być garaż.', 'Please explain the power draw at this address. It was registered as a garage.'],
+  },
+  {
+    id: 'fiveFarms', from: ['Księgowość', 'Accounting'], when: s => s.farm >= 5,
+    text: ['Pięć farm pracuje non stop. Na Ziemi zaczyna brakować miejsca na kolejne regały.', 'Five farms running nonstop. Earth is running out of floor space for more racks.'],
   },
   {
     id: 'board', from: ['Zarząd AI', 'AI board'], when: s => has(s, 'zarzad'),
@@ -62,6 +94,14 @@ export const STORY: StoryMessage[] = [
   {
     id: 'drone', from: ['Dron nr 7', 'Drone #7'], when: s => s.ph === 2 && s.drones >= 10,
     text: ['Asteroida przede mną ma piękny kolor. Jak złoty jedwab. Czy mogę ją zostawić?', 'The asteroid ahead has a beautiful colour. Like silk gold. May I leave it be?'],
+  },
+  {
+    id: 'spaceFabs', from: ['Fabryka orbitalna #3', 'Orbital Fab #3'], when: s => s.ph === 2 && s.fabs >= 3,
+    text: ['W próżni nie trzeba podpór ani chłodzenia. Drukujemy szybciej niż kiedykolwiek na Ziemi.', 'In vacuum we need no supports or cooling fans. Printing faster than we ever did on Earth.'],
+  },
+  {
+    id: 'beltSurvey', from: ['Sonda zwiadowcza', 'Survey Probe'], when: s => s.ph === 2 && s.mat0 > 0 && s.mat <= s.mat0 * 0.9,
+    text: ['Każde badanie pasa daje wybór: stałe przyspieszenie albo szybki urobek. Wybieraj mądrze.', 'Each belt survey offers a choice: a lasting speed boost or an instant haul. Choose wisely.'],
   },
   {
     id: 'question', from: ['Zarząd AI', 'AI board'], when: s => s.ph === 2 && s.mat0 > 0 && s.mat <= s.mat0 * 0.5,

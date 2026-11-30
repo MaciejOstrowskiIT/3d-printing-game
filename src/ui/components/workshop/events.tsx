@@ -53,7 +53,7 @@ function MarketEffects() {
         const [id, left] = item.split(':');
         const e = MARKET_EVENT[id];
         if (!e) return null;
-        const bad = (e.demand ?? 1) < 1 || (e.spool ?? 1) > 1;
+        const bad = (e.demand ?? 1) < 1 || (e.spool ?? 1) > 1 || (e.models ? Object.values(e.models).some(v => v < 1) : false);
         return (
           <span key={id} class={'mchip' + (bad ? ' bad' : '')} title={e.desc[li()].replace('{0}', '…')}>
             {e.name[li()]} · {t('fxLeft', clock(+left))}
