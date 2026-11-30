@@ -6,10 +6,9 @@ import { curingPieces } from '../../../systems/printerTypes';
 import { piecesInStock } from '../../../systems/inventory';
 import { MODEL, MODELS, type PrintModel } from '../../../content/models';
 import { designCost, designVisible } from '../../../systems/models';
-import { act, game, useS } from '../../store';
-import { useShown } from '../../uiClock';
+import { act, game, useDisplayS, useS } from '../../store';
 import { fmt, li, money, nf, t } from '../../i18n';
-import { BuyButton, CardHead, Meter } from '../common';
+import { CardHead, Meter, WalletBuyButton } from '../common';
 import { salesPick } from './salesPick';
 
 /** Silhouette of a model, drawn from the same layer widths the printer animation uses. */
@@ -56,26 +55,29 @@ function TypeFoot({ m, type, n, pool, idle, curing, rate }: { m: PrintModel; typ
  *  manual printing and new printers. Tile click shows the model in Sales. Data: content/models.ts. */
 export function ProductionLine() {
   const v = useS(s => ({
-    stock: Object.fromEntries(s.mdls.map(id => [id, piecesInStock(s, id)])),
-    rate: Object.fromEntries(s.mdls.map(id => [id, rateOn(s, id)])),
     printers: Object.fromEntries(s.mdls.map(id => [id, printersOn(s, id)])),
-    progress: Object.fromEntries(s.mdls.map(id => [id, s.modelStock[id]?.progress ?? 0])),
-    cur: s.mdl, owned: s.mdls.join(','), zl: s.zl, slow: s.slow || 1, auto: s.auto, farm: s.farm,
-    split: splitUnlocked(s), free: s.auto - dedicated(s) > 0 ? 1 : 0, total: s.total, sales: s.goal >= 1,
+    cur: s.mdl, owned: s.mdls.join(','), slow: s.slow || 1, auto: s.auto, farm: s.farm,
+    split: splitUnlocked(s), free: s.auto - dedicated(s) > 0 ? 1 : 0, sales: s.goal >= 1,
     visible: MODELS.filter(m => designVisible(s, m)).map(m => m.id).join(','),
     idle: Object.fromEntries(EXTRA_PRINTER_TYPES.map(type => [type.id, idlePrinters(s, type)])),
     pool: Object.fromEntries(EXTRA_PRINTER_TYPES.map(type => [type.id, s.printers[type.id] ?? 0])),
-    curing: Object.fromEntries(s.mdls.map(id => [id, Math.round(curingPieces(s, id))])),
   }));
-  // Stock, rates and curing counts change every tick: they follow the display clock, the buttons do not.
-  const d = useShown(v);
+  // Fast-changing display values are independent of model unlocks and control state.
+  const d = useDisplayS(s => ({
+    stock: Object.fromEntries(s.mdls.map(id => [id, piecesInStock(s, id)])),
+    rate: Object.fromEntries(s.mdls.map(id => [id, rateOn(s, id)])),
+    progress: Object.fromEntries(s.mdls.map(id => [id, s.modelStock[id]?.progress ?? 0])),
+    curing: Object.fromEntries(s.mdls.map(id => [id, Math.round(curingPieces(s, id))])),
+    total: s.total,
+  }));
   const picked = salesPick.value;
   const owned = v.owned.split(',');
   // Main model first, then the other owned ones, then designs to buy.
   const rank = (id: string) => id === v.cur ? 0 : owned.includes(id) ? 1 : 2;
-  const visible = MODELS.filter(m => v.visible.split(',').includes(m.id)).sort((a, b) => rank(a.id) - rank(b.id));
+  const visibleIds = v.visible.split(',');
+  const visible = MODELS.filter(m => visibleIds.includes(m.id)).sort((a, b) => rank(a.id) - rank(b.id));
   if (visible.length < 2) return null;
-  const next = MODELS.find(m => !v.visible.split(',').includes(m.id));
+  const next = MODELS.find(m => !visibleIds.includes(m.id));
   const max = { pay: Math.max(...visible.map(m => modelValue(m))), mkt: Math.max(...visible.map(m => m.market)), mat: Math.max(...visible.map(m => m.material)) };
   const shown = picked && owned.includes(picked) ? picked : v.cur;
   return (
@@ -95,7 +97,7 @@ export function ProductionLine() {
               <button class="mt-head" disabled={!have || !v.sales} aria-pressed={have && v.sales ? m.id === shown : undefined}
                 onClick={() => { salesPick.value = m.id; }} title={m.desc[li()]}>
                 <Shape m={m} size={34} />
-                <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', nf(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(d.stock[m.id] ?? v.stock[m.id])) : ''}</small></span>
+                <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', nf(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(d.stock[m.id] ?? 0)) : ''}</small></span>
               </button>
               <div class="mbars">
                 <Bar label={t('barPay')} v={modelValue(m) / max.pay} kind="pay" />
@@ -103,9 +105,9 @@ export function ProductionLine() {
                 <Bar label={fdm ? t('barMat') : MATERIAL[type.material]?.name[li()] ?? t('barMat')} v={m.material / max.mat} kind="mat" />
               </div>
               {!have
-                ? <BuyButton action={`stl:${m.id}`} cost={designCost(game.s, m)} have={v.zl} label={t('mdlBuyDesign', money(designCost(game.s, m)))} />
+                ? <WalletBuyButton wallet="zl" action={`stl:${m.id}`} cost={designCost(game.s, m)} label={t('mdlBuyDesign', money(designCost(game.s, m)))} />
                 : !fdm
-                  ? <TypeFoot m={m} type={type} n={n} pool={v.pool[type.id]} idle={v.idle[type.id]} curing={d.curing[m.id] ?? v.curing[m.id]} rate={d.rate[m.id] ?? v.rate[m.id]} />
+                  ? <TypeFoot m={m} type={type} n={n} pool={v.pool[type.id]} idle={v.idle[type.id]} curing={d.curing[m.id] ?? 0} rate={d.rate[m.id] ?? 0} />
                 : v.split
                   ? <div class="mt-foot">
                       {main
@@ -116,10 +118,10 @@ export function ProductionLine() {
                             <button aria-label={t('lineMore', m.name[li()])} disabled={!v.free} onClick={() => act(`fleet:${m.id}:${n + 1}`)}>+</button>
                           </div>}
                       {!main && <button class="mt-mk" onClick={() => act(`mdl:${m.id}`)}>{t('lineMakeMain')}</button>}
-                      <small class="mt-rate">{main || n > 0 ? t('fleetRate', nf(60 * (d.rate[m.id] ?? v.rate[m.id]) / m.seconds, 1)) : '\u00a0'}</small>
+                      <small class="mt-rate">{main || n > 0 ? t('fleetRate', nf(60 * (d.rate[m.id] ?? 0) / m.seconds, 1)) : '\u00a0'}</small>
                     </div>
                   : <button class={main ? 'on' : ''} disabled={main} onClick={e => { if (act(`mdl:${m.id}`) && e.detail > 0) e.currentTarget.blur(); }}>{main ? t('mdlOn') : t('mdlUse')}</button>}
-              {have && (v.split || main || (!fdm && v.pool[type.id] > 0)) && <Meter pct={100 * (v.progress[m.id] ?? 0) / m.seconds} style={!main && n === 0 ? { opacity: '.35' } : undefined} />}
+              {have && (v.split || main || (!fdm && v.pool[type.id] > 0)) && <Meter pct={100 * (d.progress[m.id] ?? 0) / m.seconds} style={!main && n === 0 ? { opacity: '.35' } : undefined} />}
             </div>
           );
         })}
@@ -127,7 +129,7 @@ export function ProductionLine() {
           <div class="mtile next">
             <b>{t('lineNext')}</b>
             <small>{t('mdlNext', fmt(next.unlockAt))}</small>
-            <Meter pct={100 * v.total / next.unlockAt} />
+            <Meter pct={100 * d.total / next.unlockAt} />
           </div>
         )}
       </div>

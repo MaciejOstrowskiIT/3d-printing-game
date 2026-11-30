@@ -20,6 +20,8 @@ export default defineConfig(({ command, mode }) => {
     define: { __BUILD__: JSON.stringify(buildId()), __PAGES_PWA__: JSON.stringify(pages) },
     // Relative base so the build works under /3d-printing-game/ on GitHub Pages and from a plain file.
     base: './',
+    // Keep component names in opt-in QA render counts. Release bundles stay minified as before.
+    esbuild: mode === 'qa' ? { keepNames: true } : undefined,
     build: { target: 'es2020', assetsInlineLimit: 100_000_000 },
     // css.include: tests/contrast.test.ts reads the colour tokens as raw text (CSS is stubbed out in tests otherwise).
     test: { environment: 'node', include: ['tests/**/*.test.{ts,tsx}'], setupFiles: ['tests/setup.ts'], css: { include: [/01-base\.css/] } },

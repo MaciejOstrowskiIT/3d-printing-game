@@ -9,6 +9,7 @@ import { initAnalytics } from './ui/analytics';
 import { reloadPrefs } from './ui/i18n';
 import { installDebugHook } from './ui/debug';
 import { loadSavedGame, startLoop } from './ui/store';
+import { installPerformanceRecorder } from './ui/qaPerformance';
 import { installGoalUnlocks } from './ui/goalUnlocks';
 
 async function boot() {
@@ -17,6 +18,7 @@ async function boot() {
   reloadPrefs();
   installGoalUnlocks();
   loadSavedGame();
+  if (import.meta.env.MODE === 'qa') installPerformanceRecorder();
   render(__PAGES_PWA__ ? <><App /><PagesUpdate /></> : <App />, document.getElementById('app')!);
   const splash = document.getElementById('boot');
   splash?.classList.add('gone');

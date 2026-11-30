@@ -12,7 +12,8 @@ import { platform } from './platform';
 import { setTrackContext, track } from './analytics';
 import { serverTime, WorkshopClock } from './workshopClock';
 import { ACH_TOAST_MS, addAchievementToast, expireAchievementToasts, type AchToast } from './achievementToasts';
-import { displayNow, displayTick } from './uiClock';
+import { finishTickSample, startTickSample } from './qaPerformance';
+import { displayNow, displayTick, displayVer } from './uiClock';
 
 function loadSaved() {
   try { const raw = platform.loadGame(); return raw ? migrate(JSON.parse(raw)) : undefined; } catch { return undefined; }
@@ -41,12 +42,12 @@ const bump = (tick = false) => { ver.value++; if (tick) displayTick(); else disp
 /** State selector: the component re-renders only when the returned value changes. A fresh object or array counts as
  *  unchanged when it holds the same values (see sameValue), so selectors may return `{ a, b }` without re-rendering
  *  every tick. */
-export function useS<T>(fn: (s: GameState) => T): T {
+export function useS<T>(fn: (s: GameState) => T, version = ver): T {
   const ref = useRef(fn);
   ref.current = fn;
   const last = useRef<{ v: T } | null>(null);
   const c = useComputed(() => {
-    void ver.value; void prefs.value;
+    void version.value; void prefs.value;
     const next = ref.current(game.s);
     const prev = last.current;
     if (prev && sameValue(prev.v, next)) return prev.v;
@@ -55,6 +56,9 @@ export function useS<T>(fn: (s: GameState) => T): T {
   });
   return c.value;
 }
+
+/** Sample display-only state on the display clock without rendering on every simulation tick. */
+export const useDisplayS = <T>(fn: (s: GameState) => T): T => useS(fn, displayVer);
 
 /** Structural equality for selector results: primitives by value (NaN equals NaN), plain arrays and objects by their
  *  entries. A nested object that is the very same reference is treated as changed, because it may be game state that
@@ -249,7 +253,9 @@ export function loadDebugState(s: GameState) {
 function tickGame(seconds: number, maxStep = seconds) {
   for (let remaining = seconds; remaining > 0;) {
     const dt = Math.min(remaining, maxStep);
+    const sample = import.meta.env.MODE === 'qa' ? startTickSample() : 0;
     game.tick(dt);
+    if (import.meta.env.MODE === 'qa') finishTickSample(sample);
     remaining -= dt;
   }
 }

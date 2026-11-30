@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/preact';
 import { DISPLAY_MS, displayNow, displayTick, displayVer, useShown } from '../src/ui/uiClock';
-import { BuyButton } from '../src/ui/components/common';
+import { game, ver } from '../src/ui/store';
+import { BuyButton, WalletBuyButton } from '../src/ui/components/common';
 import { money } from '../src/ui/i18n';
 
 describe('display clock', () => {
@@ -66,5 +67,27 @@ describe('buy button on the display clock', () => {
     view.rerender(<BuyButton cost={100} have={99} label="Buy" action="print" />);
     expect(button().disabled).toBe(true);
     expect(button().textContent).toContain(money(60));
+  });
+
+  it('keeps a wallet purchase live without a display refresh when the balance crosses the cost', () => {
+    const previous = game.s.zl;
+    game.s.zl = 60;
+    const view = render(<WalletBuyButton cost={100} wallet="zl" label="Buy" action="print" />);
+    const button = view.container.querySelector('button')!;
+    const balance = (value: number) => act(() => { game.s.zl = value; ver.value++; });
+    try {
+      expect(button.disabled).toBe(true);
+      expect(button.textContent).toContain(money(40));
+      balance(80);
+      expect(button.textContent).toContain(money(40));
+      balance(100);
+      expect(button.disabled).toBe(false);
+      balance(90);
+      expect(button.disabled).toBe(true);
+      act(() => { displayNow(); });
+      expect(button.textContent).toContain(money(10));
+    } finally {
+      balance(previous);
+    }
   });
 });
