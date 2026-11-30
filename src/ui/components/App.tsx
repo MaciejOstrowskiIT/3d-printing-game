@@ -81,7 +81,9 @@ export function App() {
   const sp = useS(s => s.ph === 2);
   const lang = prefs.value.lang;
   const theme = prefs.value.theme ?? 'system';
+  const textScale = prefs.value.textScale ?? 100;
   useLayoutEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useLayoutEffect(() => { document.documentElement.dataset.textScale = String(textScale); }, [textScale]);
   const motionReduced = reducedMotion();
   // Settings → Reduce motion (or the system setting) switches every animation off through one CSS hook.
   useEffect(() => { document.documentElement.dataset.motion = motionReduced ? 'reduced' : 'full'; }, [motionReduced]);

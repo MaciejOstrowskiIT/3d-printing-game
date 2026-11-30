@@ -1,14 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { supportsHaptics } from '../../platform/haptics';
-import { fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type Theme } from '../i18n';
+import { fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type TextScale, type Theme } from '../i18n';
 import { dialog, resetGame } from '../store';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
 import { PlaytimeSetting } from './hud/playtime';
 
 const NOTATIONS: [Notation, 'setNotationShort' | 'setNotationScientific' | 'setNotationFull'][] =
   [['short', 'setNotationShort'], ['scientific', 'setNotationScientific'], ['full', 'setNotationFull']];
-const THEMES = [['system', 'setThemeSystem'], ['light', 'setThemeLight'], ['dark', 'setThemeDark']] as const satisfies
-  readonly [Theme, 'setThemeSystem' | 'setThemeLight' | 'setThemeDark'][];
+const THEMES = [['system', 'setThemeSystem'], ['light', 'setThemeLight'], ['dark', 'setThemeDark'], ['contrast', 'setThemeContrast']] as const satisfies
+  readonly [Theme, 'setThemeSystem' | 'setThemeLight' | 'setThemeDark' | 'setThemeContrast'][];
+const TEXT_SCALES = [[100, 'setTextSize100'], [115, 'setTextSize115'], [130, 'setTextSize130']] as const satisfies
+  readonly [TextScale, 'setTextSize100' | 'setTextSize115' | 'setTextSize130'][];
 
 /** Player preferences and access to save and reset actions. */
 export function SettingsDialog() {
@@ -72,6 +74,15 @@ export function SettingsDialog() {
           <div class="set-choice" role="group" aria-labelledby="set-theme">
             {THEMES.map(([theme, key]) => (
               <button key={theme} aria-pressed={(p.theme ?? 'system') === theme} onClick={() => setPrefs({ theme })}>{t(key)}</button>
+            ))}
+          </div>
+        </div>
+
+        <div class="set-row">
+          <b id="set-text-size">{t('setTextSize')}</b>
+          <div class="set-choice" role="group" aria-labelledby="set-text-size">
+            {TEXT_SCALES.map(([textScale, key]) => (
+              <button key={textScale} aria-pressed={(p.textScale ?? 100) === textScale} onClick={() => setPrefs({ textScale })}>{t(key)}</button>
             ))}
           </div>
         </div>

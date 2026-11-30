@@ -3,7 +3,7 @@ import { fireEvent, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createState } from '../src/core/state';
 import { PREF_KEY } from '../src/platform/Platform';
-import { fmt, fmtAs, prefs, reloadPrefs, reducedMotion, setPrefs } from '../src/ui/i18n';
+import { fmt, fmtAs, prefs, reducedMotion, reloadPrefs, setPrefs } from '../src/ui/i18n';
 import { dialog, game as currentGame } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
@@ -106,5 +106,20 @@ describe('Settings dialog', () => {
     setPrefs({ hints: false, motion: true });
     await waitFor(() => expect(c.querySelector('.onboarding-hint')).toBeNull());
     await waitFor(() => expect(document.documentElement.dataset.motion).toBe('reduced'));
+  });
+
+  it('switches to high-contrast theme and 130% text size and persists them', async () => {
+    const c = renderHealthyApp(game(), 'en');
+    fireEvent.click(within(c.querySelector('.side .settings')!).getByRole('button', { name: 'Settings' }));
+    const settings = within(c.querySelector('.settings-dialog')!);
+    fireEvent.click(settings.getByRole('button', { name: 'High contrast' }));
+    fireEvent.click(settings.getByRole('button', { name: '130%' }));
+    expect(prefs.value.theme).toBe('contrast');
+    expect(prefs.value.textScale).toBe(130);
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('contrast'));
+    await waitFor(() => expect(document.documentElement.dataset.textScale).toBe('130'));
+    reloadPrefs();
+    expect(prefs.value.theme).toBe('contrast');
+    expect(prefs.value.textScale).toBe(130);
   });
 });
