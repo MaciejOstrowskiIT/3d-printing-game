@@ -6,7 +6,7 @@ import { CLIENT } from '../../../content/clients';
 import type { GameState } from '../../../core/state';
 import { clientOf, clientRep } from '../../../systems/clients';
 import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
-import { clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
+import { count, clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
 import { notifications } from '../../notifications';
 import { platform } from '../../platform';
 import { act, mobileView, ui, useS } from '../../store';
@@ -54,7 +54,7 @@ function Countdown({ left, total }: { left: number; total: number }) {
   const sec = Math.max(0, Math.ceil(left));
   const frac = total > 0 ? Math.min(1, Math.max(0, left / total)) : 0;
   return (
-    <div class={'countdown' + (sec <= URGENT_SECONDS ? ' urgent' : '')} role="timer" aria-label={`${t('timeLeft')}: ${clock(sec)}`} style={{ '--t': frac.toFixed(3) }}>
+    <div class={'countdown' + (sec <= URGENT_SECONDS ? ' urgent' : '')} role="timer" aria-label={`${t('timeLeft')}: ${clock(sec)}`} style={{ '--t': Math.round(frac * 1000) / 1000 }}>
       <span aria-hidden="true">⏱</span> <b>{clock(sec)}</b>
     </div>
   );
@@ -67,9 +67,9 @@ const IconButton = ({ icon, label, main, disabled, onClick }: { icon: string; la
   </button>
 );
 
-/** One order row. Every state fills the same slots, and the row has a fixed height (16-orders.css), so switching
+/** One order row. Every state fills the same slots, and the row has a fixed height, so switching
  *  between offer, progress and empty never moves the page. `detail` is the second line on desktop, `short` the only
- *  line on a phone. */
+ *  summary in a narrow card. */
 function Row({ kind, state, icon, title, tag, detail, short, meter, side, children }: {
   kind: string; state: string; icon: string; title: string; tag?: string; detail: string; short: ComponentChildren;
   meter?: number; side?: ComponentChildren; children?: ComponentChildren;
@@ -80,7 +80,7 @@ function Row({ kind, state, icon, title, tag, detail, short, meter, side, childr
       <div class="ord-main">
         <p class="ord-l1"><b>{title}</b>{tag && <span class="ord-tag">{tag}</span>}</p>
         <p class="ord-l2 ord-long" title={detail}>{detail}</p>
-        <p class="ord-l2 ord-short">{short}</p>
+        <p class="ord-l2 ord-short" title={detail}>{short}</p>
         <div class="ord-meter">{meter !== undefined && <Meter tone="or" pct={meter} />}</div>
       </div>
       <div class="ord-side">{side}</div>
@@ -105,7 +105,7 @@ function SpecialOrderRow() {
     const urgent = o.offer <= URGENT_SECONDS;
     return (
       <Row kind="special" state={'offer' + (urgent ? ' urgent' : '')} icon="📦" title={title} tag={`${repTag} · ${t('ordersWaiting')}`}
-        detail={t('ordersOffer', fmt(o.n), fmt(o.time), money(o.pay))} short={<b>{t('ordersShort', fmt(o.n), money(o.pay))}</b>}
+        detail={t('ordersOffer', count('figurines', o.n), fmt(o.time), money(o.pay))} short={<b>{t('ordersShort', fmt(o.n), money(o.pay))}</b>}
         meter={(100 * o.offer) / BAL.orderOffer} side={<Countdown left={o.offer} total={BAL.orderOffer} />}>
         <IconButton main icon="✓" label={t('accept')} onClick={() => act('oacc')} />
         <IconButton icon="✕" label={t('decline')} onClick={() => act('odec')} />
@@ -142,15 +142,15 @@ function DailyOrderRow() {
   if (!d) return <Row kind="daily" state="none" icon="📅" title={t('dTitle')} detail={t('ordersDailySoon')} short={t('ordersDailySoon')} />;
   const rescue = d.rescue && <RewardedButton id="dailyRescue" class="ord-rescue">{t('dRescue')}</RewardedButton>;
   if (d.done) {
-    return <Row kind="daily" state="done" icon="📅" title={t('dTitle')} tag={t('dStreak', d.streak)} detail={t('ordersDailyDone')}
-      short={<><b>{t('ordersStreakShort', d.streak)}</b> · {t('ordersDailyDone')}</>}>{rescue}</Row>;
+    return <Row kind="daily" state="done" icon="📅" title={t('dTitle')} tag={t('dStreak', fmt(d.streak))} detail={t('ordersDailyDone')}
+      short={<><b>{t('ordersStreakShort', fmt(d.streak))}</b> · {t('ordersDailyDone')}</>}>{rescue}</Row>;
   }
   const ready = d.inv >= d.n;
   const streak = d.streak + 1;
   return (
-    <Row kind="daily" state={ready ? 'ready' : 'todo'} icon="📅" title={t('dTitle')} tag={t('dStreak', streak)}
-      detail={t('ordersDailyDesc', dict().clients[d.c] ?? '', fmt(d.n), money(d.pay))}
-      short={<><b>{t('ordersStreakShort', streak)}</b> · {t('ordersProgShort', fmt(Math.min(d.inv, d.n)), fmt(d.n), money(d.pay))}</>}
+    <Row kind="daily" state={ready ? 'ready' : 'todo'} icon="📅" title={t('dTitle')} tag={t('dStreak', fmt(streak))}
+      detail={t('ordersDailyDesc', dict().clients[d.c] ?? '', count('figurines', d.n), money(d.pay))}
+      short={<><b>{t('ordersStreakShort', fmt(streak))}</b> · {t('ordersProgShort', fmt(Math.min(d.inv, d.n)), fmt(d.n), money(d.pay))}</>}
       meter={Math.min(100, (100 * d.inv) / d.n)} side={<span class="ord-stock">{t('dNeed', fmt(Math.min(d.inv, d.n)), fmt(d.n))}</span>}>
       {rescue}
       <IconButton main icon="🚚" label={t('dBtn', fmt(d.n))} disabled={!ready} onClick={() => act('daily')} />

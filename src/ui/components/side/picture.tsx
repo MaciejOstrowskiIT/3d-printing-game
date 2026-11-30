@@ -63,7 +63,7 @@ export function Picture({ onToggleExpand }: { onToggleExpand: () => void }) {
     <figure class="pic">
       <svg id="roomSvg" ref={roomRef} viewBox="0 0 320 240" role="img" aria-label={cap} hidden={!canRoom}
         class={(canRoom && view === 'close' ? 'inset' : '')} onClick={click('room')} />
-      <svg ref={closeRef} viewBox="0 0 320 240" role="img" aria-label="3D printer"
+      <svg ref={closeRef} viewBox="0 0 320 240" role="img" aria-label={t('capPrinter')}
         class={canRoom && view === 'room' ? 'inset' : ''} onClick={click('close')} />
       {canRoom && view === 'room' && <span class="cap">{cap}</span>}
       {canRoom && view === 'room' && info.hidden > 0 && <span class="more">+{fmt(info.hidden)}</span>}

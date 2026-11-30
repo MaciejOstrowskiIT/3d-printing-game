@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createState } from '../../core/state';
 import { AlphaBadge } from './AlphaBadge';
-import { fmt, t } from '../i18n';
+import { count, fmt, t } from '../i18n';
 import { mountPrinter } from '../scene/printer';
 import { storageGet, storageSet } from '../../platform/Platform';
 import { TUTORIAL_KEY } from '../../systems/tutorial';
@@ -35,7 +35,7 @@ export function Title() {
         <figure class="title-pic"><svg ref={svgRef} viewBox="0 0 320 240" role="img" aria-hidden="true" /></figure>
         <h1>{t('title')}</h1>
         <p class="tagline">{t('tagline')}</p>
-        {hadSave && <p class="summary">{t('tSummary', fmt(v.total), v.line)}</p>}
+        {hadSave && <p class="summary">{t('tSummary', count('figurines', v.total), fmt(v.line))}</p>}
         {offer && (
           <div class="tut-offer" role="group" aria-label={t('tutOpen')}>
             <p>{t('tutOfferText')}</p>
@@ -56,7 +56,7 @@ export function Title() {
         <Settings class="settings title-settings" />
       </div>
       <AlphaBadge />
-      <p class="build-id">v{__BUILD__}</p>
+      <p class="build-id">{t('buildLabel', __BUILD__)}</p>
     </div>
   );
 }

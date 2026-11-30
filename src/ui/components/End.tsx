@@ -1,4 +1,4 @@
-import { fmt, t } from '../i18n';
+import { count, fmt, t } from '../i18n';
 import { runSummary } from '../../systems/runSummary';
 import { resetGame, useS } from '../store';
 import { PatentBonusOffer } from './PatentBonus';
@@ -14,9 +14,9 @@ export function End() {
       <div class="end-box">
         <h2 id="end-title">{t('endTitle')}</h2>
         {r.workshopName && <p class="end-workshop-name"><bdi>{r.workshopName}</bdi></p>}
-        <p>{t('endTxt', fmt(r.prints))}</p>
+        <p>{t('endTxt', count('figurines', r.prints))}</p>
         <section class="run-block">
-          <h3>{t('sumTitle')} · {t(r.realistic ? 'sumLineR' : 'sumLine', r.line)}</h3>
+          <h3>{t('sumTitle')} · {t(r.realistic ? 'sumLineR' : 'sumLine', fmt(r.line))}</h3>
           <RunStats r={r} />
         </section>
         <section class="run-block run-cta">

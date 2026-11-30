@@ -4,7 +4,7 @@ import { PATENTS } from '../../content/patents';
 import { canPrestige, nextPatentAt, patentsFor } from '../../core/prestige';
 import { patLvl } from '../../core/state';
 import { runSummary } from '../../systems/runSummary';
-import { fmt, li, t } from '../i18n';
+import { count, fmt, li, t } from '../i18n';
 import { act, useS } from '../store';
 import { CardHead, showValue } from './common';
 import { PatentBonusOffer } from './PatentBonus';
@@ -32,7 +32,7 @@ export function PrestigeCard() {
     <section class="card wide prestige">
       <CardHead title={t('prTitle')} aside={v.real ? t('prRealNow', BAL.realisticPatentMult) : undefined} />
       <p class="hint" style={{ marginTop: 0 }}>{t('prDesc', fmt(v.gain))} {t('prKeep')}</p>
-      <p class="hint">{t('prMore', fmt(v.next))}</p>
+      <p class="hint">{t('prMore', count('figurinesAt', v.next))}</p>
       <RunStats r={v.run} />
       <PatentPreview />
       <PatentBonusOffer />
@@ -66,11 +66,11 @@ export function PatentsCard() {
           return (
             <div class="item pat" key={p.id}>
               <div class="it">
-                <b>{p.n[li()]} <span class="lvl">{t('patLvl', lvl, p.max)}</span></b>
+                <b>{p.n[li()]} <span class="lvl">{t('patLvl', fmt(lvl), fmt(p.max))}</span></b>
                 <small>{p.d[li()].replace('{0}', showValue(p.show(maxed ? lvl : lvl + 1, li())))}</small>
               </div>
               <button class={'buy' + (ok ? ' ok' : '')} disabled={!ok} onClick={() => act(`pat:${p.id}`)}>
-                {maxed ? t('patMax') : t('patCost', cost)}
+                {maxed ? t('patMax') : t('patCost', fmt(cost))}
               </button>
             </div>
           );

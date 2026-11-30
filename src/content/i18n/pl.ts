@@ -1,3 +1,4 @@
+import { counts } from './pl/counts';
 import { dialogsTexts } from './pl/dialogs';
 import { eventsTexts } from './pl/events';
 import { gameStatsTexts } from './pl/gameStats';
@@ -41,6 +42,7 @@ export const pl = {
   ...surveyTexts,
   ...workshopTexts,
   ...workshopNameTexts,
+  counts,
   L: logTexts,
   clients,
   causes,

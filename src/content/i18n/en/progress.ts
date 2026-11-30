@@ -11,7 +11,7 @@ export const progressTexts = {
   prBtn: 'New line (+{0} pat.)',
   prSure: 'Sure? Click again',
   prKeep: 'You keep: patents, achievements and colours. Everything else starts from zero.',
-  prMore: 'The more you print, the more patents: the next one at {0} figurines.',
+  prMore: 'The more you print, the more patents: the next one at {0}.',
   achTitle: 'Achievements',
   achToast: 'Achievement unlocked',
   achToastMany: 'Achievements unlocked: {0}',

@@ -1,7 +1,7 @@
 /* Orders card at the very top of the Workshop (workshop/orders.tsx): the special order and the order of the day.
-   Every row has a fixed height and single-line, ellipsised texts, so switching between offer, progress and empty
+   Every row reserves a fixed height for the title or compact summary, so switching between offer, progress and empty
    never changes the card's height and nothing on the page moves. */
-.orders-card{margin:0 0 14px;padding:0;overflow:hidden;border:1.5px solid var(--or);scroll-margin-block:140px}
+.orders-card{margin:0 0 14px;padding:0;overflow:hidden;border:1.5px solid var(--or);scroll-margin-block:140px;container-type:inline-size}
 .orders-card:focus{outline:none}
 .orders-card .ch{box-sizing:border-box;block-size:40px;margin:0;padding:0 16px;align-items:center;background:var(--orS);border-bottom:1px solid color-mix(in srgb,var(--or) 35%,var(--line))}
 .orders-card h2{font-size:19px;color:var(--orT)}
@@ -38,7 +38,7 @@
 @keyframes ordFlash{0%,40%{box-shadow:0 0 0 8px color-mix(in srgb,var(--or) 70%,transparent),var(--sh)}}
 @media(prefers-reduced-motion:reduce){.ord-row.urgent,.orders-card.flash{animation:none}}
 
-/* Phone: one line per order, icon buttons (their text stays the accessible name). */
+/* Phone: place the card above the sidebar and HUD. */
 @media(max-width:820px){
   /* The card's own slot above the side panel and the HUD (OrdersSlot top), right under the top edge. */
   .orders-top{padding:max(10px,env(safe-area-inset-top)) 14px 0}
@@ -49,10 +49,13 @@
   .orders-card{margin-bottom:10px}
   .orders-card .ch{block-size:34px;padding:0 12px}
   .orders-card h2{font-size:17px}
-  .ord-row{block-size:56px;grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;padding:6px 12px}
+}
+/* The compact view follows the card width, including a narrow desktop column. */
+@container(max-width:640px){
+  .ord-row{block-size:64px;grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;padding:6px 12px}
   .ord-ico{font-size:18px}
   .ord-l1,.ord-long,.ord-stock{display:none}
-  .ord-short{display:block;font-size:14.5px;line-height:22px}
+  .ord-main .ord-short{display:block;font-size:14px;line-height:16px;white-space:normal;overflow-wrap:anywhere}
   .ord-meter{margin-top:3px;block-size:4px}
   .ord-meter .meter{block-size:4px}
   .ord-bi{display:inline}

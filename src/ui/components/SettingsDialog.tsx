@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { supportsHaptics } from '../../platform/haptics';
-import { fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type TextScale, type Theme } from '../i18n';
+import { fmt, fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type TextScale, type Theme } from '../i18n';
 import { dialog, resetGame } from '../store';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
 import { PlaytimeSetting } from './hud/playtime';
@@ -49,9 +49,9 @@ export function SettingsDialog() {
         <div class="set-row">
           <label class="set-check"><input type="checkbox" checked={!p.mute} onChange={e => setPrefs({ mute: !e.currentTarget.checked })} />{t('setSound')}</label>
           <label class="set-range">{t('setVolume')}
-            <input type="range" min="0" max="100" step="5" value={volume} disabled={p.mute} aria-valuetext={volume + '%'}
+            <input type="range" min="0" max="100" step="5" value={volume} disabled={p.mute} aria-valuetext={fmt(volume) + '%'}
               onInput={e => setPrefs({ volume: Number(e.currentTarget.value) / 100 })} />
-            <output>{volume}%</output>
+            <output>{fmt(volume)}%</output>
           </label>
         </div>
 
@@ -64,8 +64,8 @@ export function SettingsDialog() {
         <div class="set-row">
           <b id="set-lang">{t('setLanguage')}</b>
           <div class="set-choice" role="group" aria-labelledby="set-lang">
-            <button aria-pressed={p.lang === 'pl'} onClick={() => setPrefs({ lang: 'pl' })}>Polski</button>
-            <button aria-pressed={p.lang === 'en'} onClick={() => setPrefs({ lang: 'en' })}>English</button>
+            <button aria-pressed={p.lang === 'pl'} onClick={() => setPrefs({ lang: 'pl' })} lang="pl">{t('setLangPl')}</button>
+            <button aria-pressed={p.lang === 'en'} onClick={() => setPrefs({ lang: 'en' })} lang="en">{t('setLangEn')}</button>
           </div>
         </div>
 

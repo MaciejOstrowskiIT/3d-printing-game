@@ -1,6 +1,6 @@
 import { rackOpsRate, rackCost, racksUnlocked } from '../../../systems/serverRacks';
 import { opsCap } from '../../../core/formulas';
-import { fmt, money, nf, t } from '../../i18n';
+import { count, fmt, money, t } from '../../i18n';
 import { useS } from '../../store';
 import { BuyButton, CardHead, Item } from '../common';
 
@@ -13,8 +13,8 @@ export function ServerRacks() {
   if (!v.show) return null;
   return (
     <section class="card racks">
-      <CardHead title={t('rackTitle')} aside={v.n ? t('opsRate', nf(v.all, 2)) : undefined} />
-      <Item name={t('rackItem')} sub={t('rackSub', fmt(v.n), nf(v.each, 2))}>
+      <CardHead title={t('rackTitle')} aside={v.n ? t('opsRate', fmt(v.all, 2)) : undefined} />
+      <Item name={t('rackItem')} sub={t('rackSub', count('racks', v.n), fmt(v.each, 2))}>
         <BuyButton action="rack" cost={v.cost} have={v.zl} label={money(v.cost)} />
       </Item>
       <p class={'hint' + (v.full ? ' bad' : '')}>{t(v.full ? 'rackFull' : 'rackHint')}</p>

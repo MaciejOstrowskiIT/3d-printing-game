@@ -27,9 +27,8 @@ async function expectReadable(text: Locator) {
 for (const copy of languages) {
   test.describe(copy.locale, () => {
     test.use({ locale: copy.locale, viewport: { width: 375, height: 667 } });
-    test.skip(({ isMobile }) => !isMobile, 'phone viewport only');
-
-    test('fits Materials, research effects and the space HUD on a 375 px phone', async ({ page }) => {
+    test('fits Materials, research effects and the space HUD on a 375 px phone', async ({ page, isMobile }) => {
+      test.skip(!isMobile, 'phone viewport only');
       await page.goto('/#debug');
       await page.waitForFunction(() => Boolean(window.__drk?.advanceBot));
       await page.evaluate(() => { window.__drk!.advanceBot!(0); });
@@ -54,6 +53,23 @@ for (const copy of languages) {
 
       await loadStage(page, 'space');
       await expectReadable(page.locator('.hud .chip-head').getByText(copy.matter, { exact: true }));
+      const compute = page.locator('.compute-chip');
+      await expectReadable(compute.locator('.chip-head small'));
+      await expectReadable(compute.locator('b'));
+      await loadStage(page, 'workshop');
+      await expectReadable(page.locator('.orders-card:visible .special.offer .ord-short'));
+      await expectReadable(page.locator('.journal-toggle span'));
+    });
+
+    test('fits the order summary in a narrow desktop column', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'desktop viewport only');
+      await page.setViewportSize({ width: 900, height: 800 });
+      await page.goto('/#debug');
+      await page.waitForFunction(() => Boolean(window.__drk?.advanceBot));
+      await page.evaluate(() => { window.__drk!.advanceBot!(0); });
+      await loadStage(page, 'workshop');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await expectReadable(page.locator('.orders-card:visible .special.offer .ord-short'));
     });
   });
 }

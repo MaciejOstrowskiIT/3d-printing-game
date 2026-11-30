@@ -30,10 +30,11 @@ export function Hud() {
   const d = useDisplayS(s => ({
     zl: s.zl, inv: s.ph === 2 ? Math.floor(s.inv) : MODELS.reduce((sum, m) => sum + piecesInStock(s, m.id), 0),
     fil: mass(s.fil), earn: s.ph === 1 ? currentSecondIncome(s) : 0, run: s.ph === 1 ? filamentRunway(s) : Infinity,
-    en: Math.round(eff(s) * 100), ops: fmt(Math.floor(s.ops)) + ' / ' + fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
+    en: Math.round(eff(s) * 100), ops: fmt(Math.floor(s.ops)), cap: fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
   }));
   const unlocked = useResearchUnlocked();
-  const compute = <Chip show={unlocked} icon="compute" label={t('compute')} value={d.ops} onAct={goToResearch} actHint={t('hudGoResearch')} />;
+  const compute = <Chip show={unlocked} class="compute-chip" icon="compute" label={t('compute')}
+    value={<><span>{d.ops}</span>{' '}<span>/ {d.cap}</span></>} onAct={goToResearch} actHint={t('hudGoResearch')} />;
   const hud = useRef<HTMLElement>(null);
   const [pop, setPop] = useState<{ id: PopId; left: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();

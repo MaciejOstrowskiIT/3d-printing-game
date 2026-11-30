@@ -19,7 +19,7 @@ export function Quantum() {
       {v.on ? (
         <div class="comp">
           <div class="cell"><small>{t('qPoints')}</small><div class="cv"><b>{fmt(Math.floor(v.qp))}</b></div></div>
-          <div class="cell"><small>{t('qLevel')}</small><div class="cv"><b>{v.lvl} / {BAL.quantumMaxLevel}</b></div></div>
+          <div class="cell"><small>{t('qLevel')}</small><div class="cv"><b>{fmt(v.lvl)} / {fmt(BAL.quantumMaxLevel)}</b></div></div>
           <div class="cell"><div class="cv">
             {max ? <span class="hint">{t('qMax')}</span>
               : <button disabled={v.ops < v.up} onClick={() => act('qup')}>{t('qUp', fmt(v.up))}</button>}
