@@ -44,6 +44,7 @@ button.rqchip{cursor:pointer}
 .node.done em{color:var(--acc)}
 .brsel{display:none;gap:6px;overflow-x:auto;margin-bottom:12px}
 .brsel button{flex:none;min-height:36px}.brsel button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:820px){.cell .pts button,.brsel button{min-height:44px}}
 
 .dock{display:none}
 .mset{display:none}

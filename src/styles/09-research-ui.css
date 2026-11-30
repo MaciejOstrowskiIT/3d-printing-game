@@ -33,11 +33,11 @@
   .rprev .rp-head{flex-wrap:nowrap;margin-bottom:6px}
   .rprev .rp-head h2{min-width:0;font-size:18px}
   .rprev .rp-badge{padding:1px 8px}
-  .rprev .rp-all{flex:none;min-height:28px;padding:2px 10px;font-size:13px}
+  .rprev .rp-all{flex:none;min-height:44px;padding:4px 10px;font-size:13px}
   .rprev .rp-points{flex-wrap:nowrap;margin-bottom:6px;padding:3px 3px 3px 10px;font-size:13px}
   .rprev .rp-points>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rprev .rp-points .pts{flex:none;gap:4px}
-  .rprev .rp-points button{min-height:26px;padding:2px 8px;font-size:13px}
+  .rprev .rp-points button{min-height:44px;padding:4px 10px;font-size:13px}
   .rprev .rp-list{grid-template-columns:minmax(0,1fr);gap:4px}
   .rprev .rp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name act" "desc info";align-items:center;gap:1px 8px;position:relative;overflow:hidden;padding:4px 8px 6px 10px;border-radius:10px}
   .rprev .rp-row .it{display:contents}
@@ -48,10 +48,8 @@
   .rprev .rp-row .it .rp-info{grid-area:info;max-inline-size:min(11.5rem,48vw);text-align:right}
   .rprev .rp-row.ready .rp-info{display:none}
   .rprev .rp-row .meter{position:absolute;left:0;right:0;bottom:0;height:3px;margin:0;border-radius:0}
-  .rprev .rp-row .buy{grid-area:act;position:relative;align-self:center;min-width:0;height:26px;min-height:26px;padding:0 12px;font-size:14px}
-  /* A larger hit area than the drawn button, still inside the row. */
-  .rprev .rp-row .buy::after{content:'';position:absolute;inset:-5px -8px}
-  .rprev .rp-pct{grid-area:act;min-block-size:26px}
+  .rprev .rp-row .buy{grid-area:act;position:relative;align-self:center;min-width:0;min-height:44px;padding:4px 12px;font-size:14px}
+  .rprev .rp-pct{grid-area:act;min-block-size:44px}
 }
 .space-belt .item .buy{min-block-size:47px}
 /* Belt surveys: the status keeps two lines of room, so a new survey or a longer message does not move the page. */
