@@ -2,6 +2,7 @@
 
 /** Build id injected by vite.config.ts (package version + git short sha). */
 declare const __BUILD__: string;
+declare const __PAGES_PWA__: boolean;
 
 interface ImportMetaEnv {
   readonly VITE_PLATFORM?: 'crazygames' | 'poki';

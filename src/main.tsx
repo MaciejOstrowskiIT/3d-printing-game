@@ -2,6 +2,7 @@ import { render } from 'preact';
 // Fonts are bundled (Latin + Latin Extended for Polish) so the game makes no third-party requests.
 import './fonts.css';
 import './styles/index.css';
+import { PagesUpdate, startPagesUpdates } from './ui/components/PagesUpdate';
 import { App } from './ui/components/App';
 import { platform } from './ui/platform';
 import { initAnalytics } from './ui/analytics';
@@ -16,12 +17,13 @@ async function boot() {
   reloadPrefs();
   installGoalUnlocks();
   loadSavedGame();
-  render(<App />, document.getElementById('app')!);
+  render(__PAGES_PWA__ ? <><App /><PagesUpdate /></> : <App />, document.getElementById('app')!);
   const splash = document.getElementById('boot');
   splash?.classList.add('gone');
   setTimeout(() => splash?.remove(), 400);
   if (import.meta.env.DEV || (import.meta.env.MODE === 'qa' && location.hash === '#debug')) installDebugHook();
   startLoop();
+  if (__PAGES_PWA__) startPagesUpdates();
   platform.loadingFinished();
   initAnalytics();
 }
