@@ -82,6 +82,7 @@
   .workshop-layout[data-view=p] .v-s,.workshop-layout[data-view=s] .v-p{display:none}
   .mtiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .mtile{padding:10px}
+  .mt-mk,.seg button,.price-side button{min-height:44px}
   /* HUD on a phone (#224): one row of up to three main tiles (funds, filament, stock; in space stock, matter,
      compute) with big values, and a slim line of secondary values below. The tiles have a fixed height, so a sub
      line or meter that comes and goes never moves the page. */
@@ -99,7 +100,7 @@
   .hud .chips-main .chip-meter{position:absolute;left:8px;right:8px;bottom:3px;margin:0;min-width:0;height:3px}
   .hud .chips-more{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
   .hud .chips-more:has(>.chip:not(.playtime)){margin-top:6px}
-  .hud .chips-more>.chip{flex:none;flex-direction:row;align-items:center;gap:6px;height:28px;box-sizing:border-box;padding:0 10px;border-radius:999px}
+  .hud .chips-more>.chip{flex:none;flex-direction:row;align-items:center;gap:6px;height:44px;box-sizing:border-box;padding:0 10px;border-radius:999px}
   .hud .chips-more .chip b{font-size:16px}
   .hud .chips-more .chip-chev{margin-left:0;transform:none}
   .hud .chip.playtime{display:none}

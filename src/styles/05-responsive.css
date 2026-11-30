@@ -38,6 +38,6 @@
   /* Disabled only when a press does nothing (no filament): a hollow, muted button that says why, never a grey "Print!". */
   .dock .pbtn:disabled{background:var(--sub);border-color:var(--line);color:var(--mute);opacity:1;box-shadow:none}
   .mset{display:grid;margin-top:20px}
-  .mset button{min-height:36px;font-size:13.5px}
+  .settings button,.mset button{min-height:44px;font-size:13.5px}
 }
 @media(max-width:420px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{padding:6px 8px}.tile b{font-size:17px}.buy{min-width:104px}}

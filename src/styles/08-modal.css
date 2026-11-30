@@ -53,7 +53,7 @@
   .side:not(.expand) .pic{width:76px}
   .goal{padding:6px 12px}
   .goal-title,.goal p:not(.expanded){display:none}
-  .goal-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;min-height:32px;font:inherit;text-align:left;background:transparent;border:0}
+  .goal-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;min-height:44px;font:inherit;text-align:left;background:transparent;border:0}
 }
 @media(min-width:1520px){
   .hud{max-width:1180px}
