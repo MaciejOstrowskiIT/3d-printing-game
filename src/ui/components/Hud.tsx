@@ -72,8 +72,7 @@ export function Hud() {
   // A click on a notification toast opens the panel.
   const request = notifRequest.value;
   useEffect(() => {
-    // Two buttons exist (in the bar on desktop, floating on a phone); use the one that is on screen.
-    const el = [...document.querySelectorAll<HTMLElement>('.hud-notif .chip, .notif-fab .chip')].find(e => e.getClientRects().length > 0);
+    const el = document.querySelector<HTMLElement>('.hud-notif .chip');
     if (request > 0 && el) show('notif', el);
   }, [request]);
   // Going to the Orders card (a panel entry was clicked): close the panel so it does not cover the card.
@@ -115,7 +114,6 @@ export function Hud() {
         </div>
       )}
     </nav>
-    <div class="notif-fab"><NotificationsButton pop={control} /></div>
     </>
   );
 }
