@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/game';
-import { act, game, useDisplayS, useS } from '../store';
+import { act, game, pageVisible, useDisplayS, useS } from '../store';
 import { money, reducedMotion, t } from '../i18n';
 import { useShown } from '../uiClock';
 
@@ -18,10 +18,13 @@ export function useHold(action: Action) {
   return {
     'data-hold': true,
     onPointerDown: (e: PointerEvent) => {
-      if (e.button > 0 || (e.currentTarget as HTMLButtonElement).disabled) return;
+      if (!pageVisible.peek() || e.button > 0 || (e.currentTarget as HTMLButtonElement).disabled) return;
       act(action);
       stop();
-      timers.current.t = window.setTimeout(() => { timers.current.i = window.setInterval(() => { if (!act(action)) stop(); }, 170); }, 380);
+      timers.current.t = window.setTimeout(() => {
+        if (!pageVisible.peek()) return;
+        timers.current.i = window.setInterval(() => { if (!pageVisible.peek() || !act(action)) stop(); }, 170);
+      }, 380);
     },
     onClick: (e: MouseEvent) => { if (e.detail === 0) act(action); },
     onContextMenu: (e: Event) => e.preventDefault(),

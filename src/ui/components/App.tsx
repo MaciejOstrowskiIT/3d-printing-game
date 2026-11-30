@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { HINTS } from '../../content/hints';
 import { li, prefs, reducedMotion, t } from '../i18n';
 import { monitorNewContent } from '../newContent';
-import { act, dialog, mobileView, screen, ui, useS } from '../store';
+import { act, dialog, mobileView, pageVisible, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
 import { AlphaBadge } from './AlphaBadge';
 import { AwayDialog } from './AwayDialog';
@@ -95,7 +95,7 @@ export function App() {
     // at once, then one every 170 ms after 380 ms. The key's own auto-repeat is ignored, so its rate does not matter.
     let wait = 0, every = 0;
     const release = () => { clearTimeout(wait); clearInterval(every); wait = every = 0; };
-    const press = () => screen.value === 'game' && !dialog.value && act('print');
+    const press = () => pageVisible.peek() && screen.value === 'game' && !dialog.value && act('print');
     const onKey = (e: KeyboardEvent) => {
       // Space on a focused control activates that control instead (the HUD chips are role="button" elements).
       const editing = document.activeElement?.matches('button:enabled, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])');
@@ -104,7 +104,10 @@ export function App() {
         e.preventDefault();
         if (e.repeat) return;
         release();
-        if (press()) wait = window.setTimeout(() => { every = window.setInterval(() => { if (!press()) release(); }, 170); }, 380);
+        if (press()) wait = window.setTimeout(() => {
+          if (!pageVisible.peek()) return;
+          every = window.setInterval(() => { if (!press()) release(); }, 170);
+        }, 380);
       }
     };
     const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') release(); };
