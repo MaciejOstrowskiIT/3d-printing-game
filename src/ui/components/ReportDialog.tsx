@@ -2,13 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { REPORT_MAX, REPORT_MIN } from '../../platform/report';
 import { fmt, prefs, t } from '../i18n';
 import { reporter } from '../report';
-import { game, dialog } from '../store';
+import { game, dialog, pageVisible } from '../store';
 
 type Status = 'idle' | 'sent' | 'short';
 
 /** "Report a bug": one free-text field, no personal data, 15 s between reports. */
 export function ReportDialog() {
   const open = dialog.value === 'report';
+  const visible = pageVisible.value;
   const [text, setText] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [wait, setWait] = useState(0);
@@ -22,10 +23,12 @@ export function ReportDialog() {
     return () => modal.close();
   }, [open]);
   useEffect(() => {
-    if (!open || wait <= 0) return;
+    if (!open || !visible || wait <= 0) return;
+    const remaining = Math.ceil(reporter.wait() / 1000);
+    if (remaining !== wait) { setWait(remaining); return; }
     const id = setTimeout(() => setWait(Math.ceil(reporter.wait() / 1000)), 1000);
     return () => clearTimeout(id);
-  }, [open, wait]);
+  }, [open, visible, wait]);
 
   const close = () => { dialog.value = null; };
   const submit = (e: Event) => {

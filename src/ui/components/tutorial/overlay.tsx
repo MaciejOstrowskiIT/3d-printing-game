@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TUTORIAL_STEPS } from '../../../content/tutorial';
 import { li, reducedMotion, t } from '../../i18n';
-import { advanceTutorial, dialog, exitTutorial, hudPop, tutorial, tutorialStepDone, useS } from '../../store';
+import { advanceTutorial, dialog, exitTutorial, hudPop, pageVisible, tutorial, tutorialStepDone, useS } from '../../store';
 
 interface Box { left: number; top: number; width: number; height: number }
 
@@ -18,6 +18,7 @@ function findTarget(selectors: string[]): HTMLElement | null {
  *  Escape skips the tutorial (unless a panel or dialog is open, where Escape closes that first). */
 export function TutorialOverlay() {
   const state = tutorial.value;
+  const visible = pageVisible.value;
   const step = state?.step ?? 0;
   const def = TUTORIAL_STEPS[step];
   const [box, setBox] = useState<Box | null>(null);
@@ -27,14 +28,15 @@ export function TutorialOverlay() {
   void dialog.value; void hudPop.value;
   const done = tutorialStepDone() || finished;
   useEffect(() => {
-    if (!state || !def || !done) return;
-    const id = setTimeout(advanceTutorial, 700);
+    if (!visible || !state || !def || !done) return;
+    const id = setTimeout(() => { if (pageVisible.peek()) advanceTutorial(); }, 700);
     return () => clearTimeout(id);
-  }, [step, done, !!state]);
+  }, [step, done, !!state, visible]);
 
   // Follow the target through layout changes (scrolling, resize, a panel opening).
   useLayoutEffect(() => {
     if (!def) { setBox(null); return; }
+    if (!visible) return;
     let last = '';
     const measure = () => {
       const el = findTarget(def.targets);
@@ -49,7 +51,7 @@ export function TutorialOverlay() {
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => { clearInterval(id); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
-  }, [step]);
+  }, [step, visible]);
 
   // Scroll the target into view once per step, and put the focus on the card.
   useEffect(() => {

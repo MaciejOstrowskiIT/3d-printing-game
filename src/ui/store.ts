@@ -15,7 +15,7 @@ import { pauseTracking, setTrackContext, track } from './analytics';
 import { serverTime, WorkshopClock } from './workshopClock';
 import { ACH_TOAST_MS, addAchievementToast, expireAchievementToasts, type AchToast } from './achievementToasts';
 import { finishTickSample, startTickSample } from './qaPerformance';
-import { displayNow, displayTick, displayVer } from './uiClock';
+import { displayNow, displayTick, displayVer, pauseDisplay } from './uiClock';
 
 function loadSaved() {
   try { const raw = platform.loadGame(); return raw ? migrate(JSON.parse(raw)) : undefined; } catch { return undefined; }
@@ -293,6 +293,8 @@ setTrackContext(() => ({
 
 /** Title screen first; the simulation only runs on the game screen. */
 export const screen = signal<'title' | 'game'>('title');
+/** Shared with presentation work that should stop on visibility changes and pagehide. */
+export const pageVisible = signal(true);
 /** Open modal dialog, if any. */
 export const dialog = signal<null | 'save' | 'report' | 'settings' | 'menu' | 'stats'>(null);
 
@@ -367,11 +369,11 @@ function restartClock() {
 
 async function synchronizeClock() {
   const current = clock;
-  if (pendingSync === current) return;
+  if (!pageVisible.peek() || tutorial.peek() || pendingSync === current) return;
   pendingSync = current;
   try {
     const sample = await serverTime();
-    if (sample === null || current !== clock) return;
+    if (sample === null || current !== clock || !pageVisible.peek() || tutorial.peek()) return;
     const now = performance.now();
     const missing = clock.synchronize(sample, now);
     if (missing > 0 && !adState.playing && !suspendedDuringAd) {
@@ -393,7 +395,7 @@ let manualDebugTime = false;
 export const pauseDebugLoop = () => { manualDebugTime = true; };
 
 export function startLoop() {
-  let suspended = false;
+  let timer: ReturnType<typeof setInterval> | undefined;
   let lastSave = performance.now();
   let lastWall = Date.now();
   let lastClockCheck = lastSave;
@@ -439,24 +441,40 @@ export function startLoop() {
   }
 
   function suspend() {
-    if (suspended) return;
+    if (!pageVisible.peek()) return;
     advance();
-    suspended = true;
+    pageVisible.value = false;
+    clearInterval(timer);
+    timer = undefined;
+    pauseDisplay();
     suspendedDuringAd = adState.playing;
     if (screen.value === 'game') save();
   }
 
   function resume() {
-    if (!suspended || document.hidden) return;
-    suspended = false;
-    advance(true);
+    if (pageVisible.peek() || document.hidden) return;
+    pageVisible.value = true;
+    if (tutorial.peek()) {
+      // The guided lesson resumes at the same point. Offline catch-up belongs to the main game.
+      lastT = performance.now();
+      lastWall = Date.now();
+    } else {
+      advance(true);
+    }
+    startTimer();
   }
 
-  setInterval(() => { if (!suspended && !document.hidden) advance(); }, 100);
+  function startTimer() {
+    timer = setInterval(() => { if (!document.hidden) advance(); }, 100);
+  }
+
   document.addEventListener('visibilitychange', () => document.hidden ? suspend() : resume());
   window.addEventListener('pagehide', suspend);
   window.addEventListener('pageshow', resume);
   window.addEventListener('online', synchronizeClock);
-  void synchronizeClock();
   if (document.hidden) suspend();
+  else {
+    startTimer();
+    void synchronizeClock();
+  }
 }

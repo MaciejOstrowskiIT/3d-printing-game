@@ -23,6 +23,12 @@ function flush(now: number) {
 /** The player did something, or the state was replaced: show it right away. */
 export function displayNow() { flush(now()); }
 
+/** The next visible tick will refresh the display after a suspension. */
+export function pauseDisplay() {
+  clearTimeout(timer);
+  timer = undefined;
+}
+
 /** A game tick happened: show it if the last refresh is DISPLAY_MS old, otherwise once it is (ticks in between are
  *  coalesced into that one refresh). */
 export function displayTick() {
