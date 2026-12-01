@@ -39,6 +39,8 @@ body.space .side{background-color:var(--bg);color:var(--ink)}
 .station-readout,.journal-toggle{display:none}
 @media(min-width:821px){
   .side{padding:10px 14px 14px;gap:10px;height:100dvh}
+  .side-journal{display:flex;flex-direction:column;overflow:hidden}
+  .side-journal .log{flex:1 1 auto;overflow-y:auto}
   .side .brand{padding:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);border-radius:14px;gap:10px}
   .side .brand h1{grid-row:1;font-size:24px}
   .side .pic{aspect-ratio:16/10;border:1px solid var(--line);border-radius:10px}
