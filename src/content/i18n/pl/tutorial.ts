@@ -12,4 +12,7 @@ export const tutorialTexts = {
   tutOfferPlay: 'Zagraj samouczek',
   tutOfferSkip: 'Pomiń',
   tutContinue: 'Kontynuuj samouczek',
+  tutOpenFilament: 'Każda figurka zużywa filament. Dotknij kafelka Filament, aby otworzyć panel.',
+  tutOpenEmptyFilament: 'Gdy filament się kończy, kafelek czerwienieje, a drukarki stają. Dotknij kafelka Filament.',
+  tutBuySpool: 'Kup jedną szpulę podświetlonym przyciskiem.',
 };

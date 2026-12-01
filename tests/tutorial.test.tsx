@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TUTORIAL_STEPS } from '../src/content/tutorial';
+import { NODE } from '../src/content/tree';
 import { createState } from '../src/core/state';
 import { serialize } from '../src/core/save';
 import { GAME_KEY } from '../src/platform/Platform';
 import { TUTORIAL_KEY, tutorialBase, tutorialState } from '../src/systems/tutorial';
+import { nodeShown, nodeStatus } from '../src/systems/research';
 import { act, advanceTutorial, exitTutorial, game, loadSavedGame, renameWorkshop, screen, startTutorial, tutorial, tutorialStepDone } from '../src/ui/store';
 
 const mainSave = () => serialize({ ...createState(), total: 777, zl: 123, workshopName: 'Main' }, 1);
@@ -61,6 +63,32 @@ describe('tutorial mode', () => {
         false,
       );
     }
+  });
+
+  it.each(['filament', 'out'])('guides the %s step from the Filament tile to the first spool button', id => {
+    const step = TUTORIAL_STEPS.find(step => step.id === id)!;
+    const targets = step.targets;
+    expect(typeof targets).toBe('function');
+    if (typeof targets !== 'function') return;
+
+    const hud = document.createElement('div');
+    hud.innerHTML = '<button data-pop="fil"></button><div class="pop-fil"><div class="pop-buy"><button id="spool"></button><button id="bulk"></button></div></div>';
+    const closed = { dialog: null, pop: null };
+    const open = { dialog: null, pop: 'fil' };
+    expect(hud.querySelector(targets(closed).join(','))).toBe(hud.querySelector('[data-pop=fil]'));
+    expect([...hud.querySelectorAll(targets(open).join(','))]).toEqual([hud.querySelector('#spool')]);
+    expect(step.accent?.(closed)).toBe(false);
+    expect(step.accent?.(open)).toBe(true);
+  });
+
+  it('opens the research branch with a visible, ready profile node', () => {
+    const step = TUTORIAL_STEPS.find(step => step.id === 'research')!;
+    const s = tutorialState();
+    step.prepare?.(s);
+    expect(s.br).toBe(NODE.profil.col);
+    expect(nodeShown(s, NODE.profil)).toBe(true);
+    expect(nodeStatus(s, NODE.profil)).toBe('ready');
+    expect(Array.isArray(step.targets) && step.targets[0]).toBe('#n-profil');
   });
 
   it('resumes from its own slot', () => {

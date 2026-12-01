@@ -12,4 +12,7 @@ export const tutorialTexts = {
   tutOfferPlay: 'Play the tutorial',
   tutOfferSkip: 'Skip',
   tutContinue: 'Continue tutorial',
+  tutOpenFilament: 'Every figurine uses filament. Tap the Filament tile to open the panel.',
+  tutOpenEmptyFilament: 'When filament runs out, the tile turns red and the printers stop. Tap the Filament tile.',
+  tutBuySpool: 'Buy one spool with the highlighted button.',
 };
