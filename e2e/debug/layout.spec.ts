@@ -78,3 +78,38 @@ for (const { locale, sales, fast, growth } of [
     });
   });
 }
+
+for (const viewport of [
+  { width: 941, height: 1353 },
+  { width: 1353, height: 941 },
+]) {
+  test(`workshop journal stays inside its card at ${viewport.width}x${viewport.height}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'tablet viewport test');
+    await page.setViewportSize(viewport);
+    await openWorkshop(page);
+    const fullLog = Array.from({ length: 20 }, () => ({ k: 'qBought', a: [] }));
+    await page.evaluate(log => {
+      window.__drk!.load(JSON.stringify({ ...window.__drk!.state(), log }));
+    }, fullLog);
+    await expect(page.locator('.side-journal .log li')).toHaveCount(20);
+
+    const bounds = await page.evaluate(() => {
+      const card = document.querySelector('.side-journal')!.getBoundingClientRect();
+      const log = document.querySelector('.side-journal .log')!;
+      const logRect = log.getBoundingClientRect();
+      const lastItem = log.querySelector('li:last-child')!.getBoundingClientRect();
+      const settings = document.querySelector('.side .settings')!.getBoundingClientRect();
+      return {
+        cardBottom: card.bottom,
+        logBottom: logRect.bottom,
+        lastItemBottom: lastItem.bottom,
+        settingsTop: settings.top,
+        overflowY: getComputedStyle(log).overflowY,
+      };
+    });
+
+    expect(bounds.logBottom).toBeLessThanOrEqual(bounds.cardBottom + 1);
+    expect(bounds.cardBottom).toBeLessThanOrEqual(bounds.settingsTop + 1);
+    expect(bounds.overflowY).toBe('auto');
+  });
+}
