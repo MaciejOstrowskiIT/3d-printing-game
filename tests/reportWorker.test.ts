@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { containsProfanity } from '../infra/report-worker/src/profanity';
-import { MODERATION_MODEL, fence, handle, moderationOk, issueFrom, originAllowed, parseReport, type Env } from '../infra/report-worker/src/index';
+import { MODERATION_MODEL, fence, handle, moderationOk, issueFrom, shortTitle, originAllowed, parseReport, type Env } from '../infra/report-worker/src/index';
 
 const env: Env = { GITHUB_TOKEN: 't0ken', GITHUB_REPO: 'me/game', ALLOWED_ORIGINS: 'https://me.github.io,*.crazygames.com' };
 const post = (body: unknown, origin = 'https://me.github.io') =>
@@ -58,6 +58,39 @@ describe('report worker', () => {
     const issue = issueFrom(parseReport({ description: '@everyone [click](http://x) ```\nhi there friend' })!);
     expect(issue.title.replace('[Bug report] ', '')).not.toMatch(/[@\[\]`]/);
     expect(issue.body.startsWith('````text')).toBe(true);
+  });
+
+  describe('issue title', () => {
+    it('keeps a short first line as it is', () => {
+      expect(shortTitle('Nie działa przycisk')).toBe('Nie działa przycisk');
+    });
+
+    it('cuts a long line at a word boundary and adds an ellipsis', () => {
+      const t = shortTitle('Dziennik warsztatu sypie się i jak obróci się tablet to wychodzą poza niego wpisy');
+      expect(t).toBe('Dziennik warsztatu sypie się i jak obróci się tablet to\u2026');
+      expect(Array.from(t).length).toBeLessThanOrEqual(60);
+    });
+
+    it('hard-cuts one very long word', () => {
+      const t = shortTitle('x'.repeat(200));
+      expect(Array.from(t).length).toBe(60);
+      expect(t.endsWith('\u2026')).toBe(true);
+    });
+
+    it('never splits an emoji', () => {
+      const t = shortTitle('😀'.repeat(100));
+      expect(Array.from(t).length).toBe(60);
+      expect(t).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
+    });
+
+    it('drops the characters that would mention or link and collapses spaces', () => {
+      expect(shortTitle('@all   [x]  `y` #1')).toBe('all x y 1');
+    });
+
+    it('is used for the issue title', () => {
+      const r = parseReport({ description: 'To jest bardzo długi opis błędu który nie mieści się w tytule zgłoszenia na GitHubie' })!;
+      expect(issueFrom(r).title).toBe('[Bug report] To jest bardzo długi opis błędu który nie mieści się w\u2026');
+    });
   });
 
   it('keeps only whitelisted, sanitised context', () => {
