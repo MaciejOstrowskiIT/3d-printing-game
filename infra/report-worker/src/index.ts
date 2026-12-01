@@ -78,8 +78,22 @@ export function parseReport(raw: unknown): Report | null {
   return { description, context };
 }
 
+const TITLE_MAX = 60;
+
+/** Title text from the first line of a report: at most `max` characters, cut at a word boundary with an ellipsis when
+ *  it was shortened (a single very long word is cut hard). Works on code points, so an emoji is never split. */
+export function shortTitle(line: string, max = TITLE_MAX): string {
+  const chars = Array.from(line.replace(/[@#`\[\]]/g, '').replace(/\s+/g, ' ').trim());
+  if (chars.length <= max) return chars.join('');
+  const head = chars.slice(0, max - 1);
+  // The cut falls inside a word when the next character is not a space; back up to the last space then.
+  const space = chars[max - 1] === ' ' ? max - 1 : head.lastIndexOf(' ');
+  const kept = space > max / 3 ? head.slice(0, space) : head;
+  return kept.join('').replace(/[\s,;:.\-–—]+$/, '') + '\u2026';
+}
+
 export function issueFrom(r: Report): { title: string; body: string; labels: string[] } {
-  const first = r.description.split('\n')[0].replace(/[@#`\[\]]/g, '').slice(0, 60).trim();
+  const first = shortTitle(r.description.split('\n')[0]);
   const rows = Object.entries(r.context).map(([k, v]) => `| ${k} | ${v} |`).join('\n');
   return {
     title: `[Bug report] ${first}`,
