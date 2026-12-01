@@ -45,7 +45,7 @@ export function ReportDialog() {
       <form class="modal-box" onSubmit={submit}>
         <div class="ch"><h2 id="report-title">{t('rTitle')}</h2><button type="button" class="x" onClick={close} aria-label={t('sClose')}>×</button></div>
         <p class="hint">{t('rHint')}</p>
-        <textarea aria-label={t('rField')} placeholder={t('rPh')} rows={5} maxLength={REPORT_MAX} value={text} autofocus
+        <textarea class="report-text" aria-label={t('rField')} placeholder={t('rPh')} rows={5} maxLength={REPORT_MAX} value={text} autofocus
           onInput={e => { setText((e.currentTarget as HTMLTextAreaElement).value); if (status !== 'idle') setStatus('idle'); }} />
         <div class="count-row"><span class={'chars' + (text.length >= REPORT_MAX * 0.9 ? ' near' : '')} aria-live="off">{fmt(text.length)}/{fmt(REPORT_MAX)}</span></div>
         <div class="report-actions">
