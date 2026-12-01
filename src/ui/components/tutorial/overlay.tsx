@@ -21,11 +21,13 @@ export function TutorialOverlay() {
   const visible = pageVisible.value;
   const step = state?.step ?? 0;
   const def = TUTORIAL_STEPS[step];
+  const ui = { dialog: dialog.value, pop: hudPop.value };
+  const targets = typeof def?.targets === 'function' ? def.targets(ui) : def?.targets;
+  const accent = def?.accent?.(ui);
   const [box, setBox] = useState<Box | null>(null);
   const card = useRef<HTMLDivElement>(null);
   // Re-check "done" on every game change; a short pause shows the finished step before the next one.
   const finished = useS(() => tutorialStepDone());
-  void dialog.value; void hudPop.value;
   const done = tutorialStepDone() || finished;
   useEffect(() => {
     if (!visible || !state || !def || !done) return;
@@ -33,15 +35,23 @@ export function TutorialOverlay() {
     return () => clearTimeout(id);
   }, [step, done, !!state, visible]);
 
-  // Follow the target through layout changes (scrolling, resize, a panel opening).
+  // Follow the target through layout changes and bring newly mounted controls into view.
   useLayoutEffect(() => {
-    if (!def) { setBox(null); return; }
+    if (!targets) { setBox(null); return; }
     if (!visible) return;
     let last = '';
+    let target: HTMLElement | null = null;
     const measure = () => {
-      const el = findTarget(def.targets);
-      if (!el) { if (last) { last = ''; setBox(null); } return; }
-      const r = el.getBoundingClientRect();
+      const el = findTarget(targets);
+      if (!el) { last = ''; target = null; setBox(null); return; }
+      let r = el.getBoundingClientRect();
+      if (el !== target) {
+        target = el;
+        if (r.top < 0 || r.bottom > window.innerHeight || r.left < 0 || r.right > window.innerWidth) {
+          el.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+          r = el.getBoundingClientRect();
+        }
+      }
       const b = { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
       const key = `${b.left},${b.top},${b.width},${b.height}`;
       if (key !== last) { last = key; setBox(b); }
@@ -51,15 +61,12 @@ export function TutorialOverlay() {
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => { clearInterval(id); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
-  }, [step, visible]);
+  }, [targets, visible]);
 
-  // Scroll the target into view once per step, and put the focus on the card.
+  // Move focus only on step changes so opening a HUD panel can keep its own focus.
   useEffect(() => {
-    if (!def) return;
-    const el = findTarget(def.targets);
-    el?.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    card.current?.focus({ preventScroll: true });
-  }, [step]);
+    if (def) card.current?.focus({ preventScroll: true });
+  }, [def]);
 
   useEffect(() => {
     if (!state) return;
@@ -76,15 +83,14 @@ export function TutorialOverlay() {
   const last = step >= TUTORIAL_STEPS.length;
   // The card sits on the half of the screen away from the spotlight.
   const high = !box || box.top + box.height / 2 > window.innerHeight / 2;
-  // With a panel or dialog open the card shrinks to its title and buttons, so it never covers what the step asks for.
-  const compact = !!(hudPop.value || dialog.value);
+  const compact = !!(ui.dialog || (ui.pop && !accent));
   return (
     <div class="tut" data-step={def?.id ?? 'end'}>
-      {box && !last && <div class={'tut-spot' + (done ? ' ok' : '')} style={{ left: box.left - 6 + 'px', top: box.top - 6 + 'px', width: box.width + 12 + 'px', height: box.height + 12 + 'px' }} />}
+      {box && !last && <div class={'tut-spot' + (accent ? ' buy' : '') + (done ? ' ok' : '')} style={{ left: box.left - 6 + 'px', top: box.top - 6 + 'px', width: box.width + 12 + 'px', height: box.height + 12 + 'px' }} />}
       <div ref={card} class={'tut-card ' + (compact ? 'bottom compact' : high ? 'top' : 'bottom')} role="dialog" aria-labelledby="tut-title" aria-describedby="tut-text" tabIndex={-1}>
         <small class="tut-count">{last ? t('tutDone') : t('tutStep', step + 1, TUTORIAL_STEPS.length)}</small>
         <h2 id="tut-title">{last ? t('tutEndTitle') : def.title[li()]}</h2>
-        <p id="tut-text">{last ? t('tutEndText') : def.text[li()]}</p>
+        <p id="tut-text">{last ? t('tutEndText') : typeof def.text === 'function' ? t(def.text(ui)) : def.text[li()]}</p>
         <div class="tut-actions">
           {last
             ? <button class="pbtn" onClick={exitTutorial}>{t('tutStartReal')}</button>

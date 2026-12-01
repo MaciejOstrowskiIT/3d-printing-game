@@ -1,7 +1,10 @@
 import { autoCost, spoolPrice } from '../core/formulas';
 import type { GameState } from '../core/state';
+import type { tutorialTexts } from './i18n/pl/tutorial';
+import { NODE } from './tree';
 
 type L = [string, string];
+type TutorialTextKey = keyof typeof tutorialTexts;
 
 /** What the tutorial may look at besides the game state: open dialog and HUD panel. */
 export interface TutorialUi { dialog: string | null; pop: string | null }
@@ -13,13 +16,22 @@ export interface TutorialStep {
   /** Workshop view on phones: production, sales. The tab is the Workshop for every step. */
   view: 'p' | 's';
   /** CSS selectors for the spotlight, the first one that is on screen wins (phone dock vs desktop tabs). */
-  targets: string[];
+  targets: string[] | ((ui: TutorialUi) => string[]);
   title: L;
-  text: L;
+  text: L | ((ui: TutorialUi) => TutorialTextKey);
+  accent?: (ui: TutorialUi) => boolean;
   /** Sets the shop up so the step can be done (money for the thing it asks for, and so on). */
   prepare?: (s: GameState) => void;
   done: (s: GameState, base: TutorialBase, ui: TutorialUi) => boolean;
 }
+
+const filamentTile = ['[data-pop=fil]'];
+const spoolButton = ['.pop-fil .pop-buy button:first-child'];
+const filamentOpen = (ui: TutorialUi) => ui.pop === 'fil';
+const filamentGuidance = {
+  targets: (ui: TutorialUi) => filamentOpen(ui) ? spoolButton : filamentTile,
+  accent: filamentOpen,
+};
 
 /** Scripted steps of the tutorial (systems/tutorial.ts runs them). Each waits for the player's own action. */
 export const TUTORIAL_STEPS: TutorialStep[] = [
@@ -37,9 +49,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     done: (s, b) => s.sold > b.sold,
   },
   {
-    id: 'filament', view: 'p', targets: ['.materials'],
+    id: 'filament', view: 'p', ...filamentGuidance,
     title: ['Filament', 'Filament'],
-    text: ['Każda figurka zużywa filament. Kup szpulę tutaj albo przełącz materiał.', 'Every figurine uses filament. Buy a spool here, or switch the material.'],
+    text: ui => filamentOpen(ui) ? 'tutBuySpool' : 'tutOpenFilament',
     prepare: s => { s.fil = Math.min(s.fil, 60); s.zl = Math.max(s.zl, spoolPrice(s) + 20); },
     done: (s, b) => s.fil > b.fil + 400 || s.materialId !== b.materialId,
   },
@@ -57,16 +69,21 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     done: (_s, _b, ui) => ui.pop === 'funds',
   },
   {
-    id: 'research', view: 'p', targets: ['.tree .node.ready', '.dock [data-tut=research]', '[data-tut=research]'],
+    id: 'research', view: 'p', targets: ['#n-profil', '.tree .node.ready', '.dock [data-tut=research]', '[data-tut=research]'],
     title: ['Pierwsze badanie', 'Your first research'],
     text: ['Otwórz Rozwój i wydaj moc obliczeniową na węzeł podświetlony na pomarańczowo.', 'Open Research and spend compute on an orange node.'],
-    prepare: s => { s.ops = Math.max(s.ops, 320); s.sold = Math.max(s.sold, 55); s.total = Math.max(s.total, s.sold); },
+    prepare: s => {
+      s.ops = Math.max(s.ops, 320);
+      s.sold = Math.max(s.sold, 55);
+      s.total = Math.max(s.total, s.sold);
+      s.br = NODE.profil.col;
+    },
     done: (s, b) => s.done.length > b.research,
   },
   {
-    id: 'out', view: 'p', targets: ['[data-pop=fil]'],
+    id: 'out', view: 'p', ...filamentGuidance,
     title: ['Gdy zabraknie filamentu', 'When filament runs out'],
-    text: ['Gdy filament się kończy, kafelek Filament się czerwieni, a drukarki stają. Kup szpulę w panelu Filament, żeby ruszyć dalej.', 'When filament runs out, the Filament tile turns red and the printers stop. Buy a spool from the Filament panel to get going again.'],
+    text: ui => filamentOpen(ui) ? 'tutBuySpool' : 'tutOpenEmptyFilament',
     prepare: s => { s.fil = 0; s.inv = 0; s.zl = Math.max(s.zl, spoolPrice(s) + 5); },
     done: (s, b) => s.fil > b.fil + 400,
   },
