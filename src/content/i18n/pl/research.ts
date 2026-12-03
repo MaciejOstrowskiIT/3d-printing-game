@@ -22,6 +22,7 @@ export const researchTexts = {
   lgNeed: 'Wymaga postępu',
   lgDone: 'Ukończone',
   lgAlt: 'Droga alternatywna (wystarczy jedna)',
+  treeHelp: 'Jak czytać drzewko?',
   rqChip: 'wymaga: {0} ({1})',
   rqAlt: 'lub: {0} ({1})',
   rqGo: 'Przejdź do: {0}',

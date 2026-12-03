@@ -100,6 +100,8 @@ function useTreeLines(treeRef: { current: HTMLDivElement | null }, svgRef: { cur
 }
 
 type TreeFilter = 'now' | 'all' | 'done';
+/** Phones show the tree search from this many visible nodes on. */
+const SEARCH_FROM = 15;
 const FILTERS: [TreeFilter, 'trfNow' | 'trfAll' | 'trfDone'][] = [['now', 'trfNow'], ['all', 'trfAll'], ['done', 'trfDone']];
 
 /** Does a node pass the filter ("now" = can buy now, "done" = unlocked) and the search (name or effect, current language)? */
@@ -182,17 +184,26 @@ export function Tree() {
     (el.disabled ? el.parentElement : el)?.focus({ preventScroll: true });
     setJump(null);
   }, [jump, selectedBranch, doneKey]);
+  const legend = (
+    <div class="legend">
+      <span><i style={{ borderColor: 'var(--or)', background: 'var(--orS)' }} />{t('lgReady')}</span>
+      <span><i style={{ borderColor: 'var(--acc)' }} />{t('lgAvail')}</span>
+      <span><i style={{ borderColor: 'var(--line)', borderStyle: 'dashed' }} />{t('lgNeed')}</span>
+      <span><i style={{ borderColor: 'var(--acc)', background: 'var(--accS)' }} />{t('lgDone')}</span>
+      <span><i class="lg-alt" />{t('lgAlt')}</span>
+    </div>
+  );
   return (
     <section class="card" style={{ marginTop: '14px' }}>
       <CardHead title={t('tree')} />
-      <div class="legend">
-        <span><i style={{ borderColor: 'var(--or)', background: 'var(--orS)' }} />{t('lgReady')}</span>
-        <span><i style={{ borderColor: 'var(--acc)' }} />{t('lgAvail')}</span>
-        <span><i style={{ borderColor: 'var(--line)', borderStyle: 'dashed' }} />{t('lgNeed')}</span>
-        <span><i style={{ borderColor: 'var(--acc)', background: 'var(--accS)' }} />{t('lgDone')}</span>
-        <span><i class="lg-alt" />{t('lgAlt')}</span>
-      </div>
-      <p class="hint tree-hint">{t('tHint')}</p>
+      {/* Phones (#317): the legend and the hint fold under one line, so the tree is not pushed down by six rows. */}
+      {isWide ? <>{legend}<p class="hint tree-hint">{t('tHint')}</p></> : (
+        <details class="tree-help">
+          <summary>{t('treeHelp')}</summary>
+          {legend}
+          <p class="hint tree-hint">{t('tHintTouch')}</p>
+        </details>
+      )}
       {/* Always the same height (any of its texts), so the tree below never moves when something becomes ready. */}
       <ReadyLine readyTotal={readyTotal} onGo={id => {
         if (!treeMatch(nodeStatus(game.s, NODE[id]), NODE[id], filter, query, lang)) { setFilter('all'); setQuery(''); }
@@ -214,8 +225,9 @@ export function Tree() {
         <div class="seg" role="group" aria-label={t('trfLabel')}>
           {FILTERS.map(([id, key]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(key)}</button>)}
         </div>
-        <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
-          onInput={e => setQuery(e.currentTarget.value)} />
+        {/* Phones show the search once there is something to search through. */}
+        {(isWide || allVisible.length >= SEARCH_FROM) && <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
+          onInput={e => setQuery(e.currentTarget.value)} />}
       </div>
       <div class="brsel">
         {branches.map(i => (
