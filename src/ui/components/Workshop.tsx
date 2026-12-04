@@ -3,6 +3,7 @@ import { useResearchUnlocked } from './hud/tabs';
 import { AUTOMATIONS } from '../../content/tree';
 import { has } from '../../core/state';
 import { qualityUnlocked } from '../../systems/printQuality';
+import { weeklyUnlocked } from '../../systems/weeklyChallenges';
 import { useS } from '../store';
 import { PrestigeCard } from './Prestige';
 import { Automation } from './workshop/automation';
@@ -16,6 +17,7 @@ import { ProductionLine } from './workshop/productionLine';
 import { SalesDialog } from './workshop/sales';
 import { Space } from './workshop/space';
 import { BeltSurvey } from './workshop/beltSurvey';
+import { WeeklyChallenges } from './workshop/weekly';
 
 /** Research, equipment, power and automation: always visible, no collapsible wrapper. */
 function WorkshopSupport({ research, farm }: { research: boolean; farm: boolean }) {
@@ -23,6 +25,7 @@ function WorkshopSupport({ research, farm }: { research: boolean; farm: boolean 
     <div class="workshop-support">
       <div class="workshop-stack">
         {research && <ResearchPreview />}
+        <WeeklyChallenges />
         <PrintQuality />
         {farm && <Energy />}
         <Automation />
@@ -34,7 +37,7 @@ function WorkshopSupport({ research, farm }: { research: boolean; farm: boolean 
 export function Workshop() {
   const v = useS(s => ({
     sp: s.ph === 2, sales: s.goal >= 1, farm: s.farmOn,
-    support: qualityUnlocked(s) || s.farmOn || AUTOMATIONS.some(id => has(s, id)),
+    support: qualityUnlocked(s) || s.farmOn || AUTOMATIONS.some(id => has(s, id)) || (weeklyUnlocked(s) && s.wchal.length > 0),
   }));
   const research = useResearchUnlocked();
 

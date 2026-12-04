@@ -12,14 +12,20 @@ test.describe('research tree filters', () => {
 
   test('phones start on what can be bought now, so a ready research is one tap away', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'the default filter only applies on phones');
-    await expect(page.locator('.tfilter .seg button[aria-pressed="true"]')).toHaveText(/Available now/);
     const nodes = page.locator('.tree .ncell:not(.off) .node');
     await expect(nodes.first()).toBeVisible();
     await expect(page.locator('.tree .ncell:not(.off) .node:not(.ready)')).toHaveCount(0);
+    await page.locator('.tree-info-btn').click();
+    await expect(page.locator('#tree-help-pop .legend')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#tree-help-pop')).toHaveCount(0);
+    await page.locator('.tree-filter-btn').click();
+    await expect(page.locator('.tfilter .seg button[aria-pressed="true"]')).toHaveText(/Available now/);
   });
 
-  test('All and Unlocked change the list, and the search finds a research', async ({ page }) => {
+  test('All and Unlocked change the list, and the search finds a research', async ({ page, isMobile }) => {
     const shown = page.locator('.tree .ncell:not(.off) .node');
+    if (isMobile) await page.locator('.tree-filter-btn').click();
     await page.locator('.tfilter .seg button', { hasText: 'All' }).click();
     const all = await page.locator('.tree .node').count();
     await page.locator('.tfilter .seg button', { hasText: 'Unlocked' }).click();

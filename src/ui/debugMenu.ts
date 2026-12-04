@@ -36,7 +36,7 @@ export const GIFTS: DebugGift[] = [
 
 /** Menu texts. English only: this is a developer tool behind `?debug`, not player-facing text, so it stays out of the dictionaries. */
 export const TEXT = {
-  menu: 'Debug menu', title: 'Debug', close: 'Close',
+  staging: 'STAGING', menu: 'Debug menu', title: 'Debug', close: 'Close',
   note: 'Changes are not saved: reload the page to get your real save back.',
   goal: 'Goal', jump: 'Jump', allDone: 'all done', now: (n: number) => `Now: goal ${n}.`,
   research: 'Research', earth: 'Unlock Earth', space: 'Unlock all + liftoff',
