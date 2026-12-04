@@ -79,14 +79,15 @@ test.describe('phone', () => {
     await expect(page.locator('.dock .tab', { hasText: 'Research' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('the stock panel goes to the Sales view', async ({ page }) => {
+  test('the stock panel opens the Sales dialog', async ({ page }) => {
     await start(page);
     await tile(page, 'In stock').tap();
     await page.locator('.hud-pop.pop-stock').getByRole('button', { name: 'Go to Sales' }).tap();
     await expect(page.locator('.hud-pop')).toHaveCount(0);
-    await expect(page.locator('.workshop-layout')).toHaveAttribute('data-view', 's');
-    await expect(page.locator('.workshop-sales')).toBeVisible();
-    await expect(page.locator('.dock .tab', { hasText: 'Sales' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('dialog', { name: /^Sales:/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Close Sales' }).tap();
+    await expect(page.getByRole('dialog', { name: /^Sales:/ })).toBeHidden();
+    await expect(page.locator('.dock .tab').first()).toHaveAttribute('aria-current', 'page');
   });
 
   test('total playtime is in Settings', async ({ page }) => {

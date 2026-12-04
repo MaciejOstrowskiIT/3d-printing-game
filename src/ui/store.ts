@@ -152,7 +152,7 @@ const save = () => {
 /** The guided tutorial (systems/tutorial.ts): its step and baseline, or null when it is not running. While it runs, the
  *  game holds the tutorial's own state, the main state waits in `mainState`, and nothing is saved to the main slot,
  *  counted by analytics or shown as an achievement. */
-export const tutorial = signal<{ step: number; base: TutorialBase } | null>(null);
+export const tutorial = signal<{ step: number; base: TutorialBase; salesSeen?: boolean } | null>(null);
 /** HUD panel that is open (funds, filament, stock, notifications); the tutorial waits for the player to open one. */
 export const hudPop = signal<string | null>(null);
 let mainState: GameState | null = null;
@@ -184,7 +184,6 @@ export function startTutorial() {
   awayReport.value = undefined;
   clearAllNotes();
   dialog.value = null;
-  mobileView.value = 'p';
   screen.value = 'game';
   bump();
 }
@@ -196,7 +195,6 @@ function enterTutorialStep(step: number) {
     def.prepare?.(game.s);
     game.s.tab = 'w';
     quiet(game.s);
-    mobileView.value = def.view;
   }
   tutorial.value = { step, base: tutorialBase(game.s) };
 }
@@ -212,7 +210,7 @@ export function advanceTutorial() {
 /** True when the current step's action has been done. */
 export function tutorialStepDone() {
   const t = tutorial.value;
-  return !!t && stepDone(t.step, game.s, t.base, { dialog: dialog.value, pop: hudPop.value });
+  return !!t && stepDone(t.step, game.s, t.base, { dialog: dialog.value, pop: hudPop.value, salesSeen: t.salesSeen });
 }
 
 /** Leaves the tutorial (finished or skipped) for the title screen, with the main game exactly as it was. */
@@ -228,7 +226,6 @@ export function exitTutorial() {
   clearAllNotes();
   dialog.value = null;
   hudPop.value = null;
-  mobileView.value = 'p';
   screen.value = 'title';
   bump();
 }
@@ -291,8 +288,6 @@ export const hudOpenRequest = signal<{ id: PopId; n: number } | null>(null);
 /** True while a rewarded ad is being requested or shown. */
 export const adPending = signal(false);
 
-/** Workshop view on phones: production or sales (bottom nav). Desktop shows both. */
-export const mobileView = signal<'p' | 's'>('p');
 let suspendedDuringAd = false;
 
 /** Shows a rewarded ad and runs `reward` only if the platform confirms it was watched. */
@@ -357,7 +352,7 @@ export const screen = signal<'title' | 'game'>('title');
 /** Shared with presentation work that should stop on visibility changes and pagehide. */
 export const pageVisible = signal(true);
 /** Open modal dialog, if any. */
-export const dialog = signal<null | 'save' | 'report' | 'settings' | 'menu' | 'stats' | 'debug'>(null);
+export const dialog = signal<null | 'save' | 'report' | 'settings' | 'menu' | 'stats' | 'debug' | 'sales'>(null);
 
 /** Local calendar day number, for the order of the day. The core only accepts days moving forward. */
 export const localDay = (now = new Date()) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
@@ -438,7 +433,6 @@ export function loadDebugState(s: GameState) {
   toasts.value = [];
   clearAllNotes();
   dialog.value = null;
-  mobileView.value = 'p';
   screen.value = 'game';
   bump();
 }

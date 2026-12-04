@@ -56,8 +56,10 @@ test('starts a fresh workshop, prints and switches game tabs', async ({ page, is
   if (isMobile) {
     const sales = view('Sales');
     await press(sales);
-    await expectCurrent(sales);
-    await expect(page.getByRole('heading', { name: 'Sales', exact: true })).toBeVisible();
+    const salesDialog = page.getByRole('dialog', { name: 'Sales: Figurine' });
+    await expect(salesDialog).toBeVisible();
+    await press(salesDialog.getByRole('button', { name: 'Close Sales' }));
+    await expect(salesDialog).toBeHidden();
     await expectHealthy(page);
   }
 
