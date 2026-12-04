@@ -192,14 +192,23 @@ test.describe('keyboard', () => {
       await expect(btn).toBeFocused();
     }
 
-    // Price editor: adjust with button and reset draft with Escape (manual pricing).
+    // The Sales dialog opens by keyboard and Escape discards an unsaved draft.
     await page.evaluate(save => window.__drk!.load(save), JSON.stringify({ ...createState(), goal: 1, total: 10 }));
+    const stock = page.locator('[data-pop=stock]');
+    const openSales = async () => {
+      await stock.press('Enter');
+      await page.getByRole('button', { name: 'Go to Sales' }).press('Enter');
+    };
+    await openSales();
     const priceInput = page.locator('.price-form input');
-    await priceInput.focus();
     const before = await priceInput.inputValue();
     await priceInput.fill('99.99');
     await page.keyboard.press('Escape');
+    await expect(priceInput).toBeHidden();
+    await expect(stock).toBeFocused();
+    await openSales();
     await expect(priceInput).toHaveValue(before);
+    await page.keyboard.press('Escape');
 
     // Research tree: filter, search, and prerequisite jump work via keyboard.
     await loadStage(page, 'research');

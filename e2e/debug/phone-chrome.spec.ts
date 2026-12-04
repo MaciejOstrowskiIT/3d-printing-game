@@ -94,7 +94,8 @@ test.describe('phone App Shell (#343)', () => {
     expect(atBottom.badgeBottom).toBeLessThanOrEqual(atBottom.headerBottom);
 
     // Switching tabs resets .app scrollTop back to 0.
-    await page.locator('.dock .tab').nth(1).click();
+    // (The Sales button opens a dialog; Research is a real tab switch.)
+    await page.locator('.dock .tab', { hasText: 'Research' }).click();
     const afterSwitch = await page.evaluate(() => document.querySelector<HTMLElement>('.app')!.scrollTop);
     expect(afterSwitch).toBe(0);
   });

@@ -46,6 +46,8 @@ describe('tutorial mode', () => {
     advanceTutorial();
     expect(tutorial.value?.step).toBe(1);
     game.s.sold += 1;
+    expect(tutorialStepDone()).toBe(false);
+    tutorial.value = { ...tutorial.value!, salesSeen: true };
     expect(tutorialStepDone()).toBe(true);
     advanceTutorial();
     expect(tutorial.value?.step).toBe(2); // filament: the shop is set up so a spool is affordable

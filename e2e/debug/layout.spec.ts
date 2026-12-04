@@ -42,13 +42,14 @@ test('switching material does not resize the Materials card or its buttons', asy
 });
 
 for (const { locale, sales, fast, growth } of [
-  { locale: 'pl-PL', sales: 'Sprzedaż', fast: 'Wszystko schodzi od ręki', growth: 'Zapas rośnie' },
-  { locale: 'en-US', sales: 'Sales', fast: 'Everything sells instantly', growth: 'Stock is growing' },
+  { locale: 'pl-PL', sales: 'Przejdź do sprzedaży', fast: 'Wszystko schodzi od ręki', growth: 'Zapas rośnie' },
+  { locale: 'en-US', sales: 'Go to Sales', fast: 'Everything sells instantly', growth: 'Stock is growing' },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
 
-    test('sales advice does not resize the Sales card', async ({ page, isMobile }) => {
+    test('sales advice does not resize the Sales dialog', async ({ page, isMobile }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       if (isMobile) await page.setViewportSize({ width: 320, height: 844 });
       await page.goto('/#debug');
       await page.waitForFunction(() => Boolean(window.__drk));
@@ -59,7 +60,8 @@ for (const { locale, sales, fast, growth } of [
       const advice = card.locator('.sales-flow');
       const load = async (save: typeof state) => {
         await page.evaluate(save => window.__drk!.load(save), save);
-        if (isMobile) await page.locator('.dock').getByRole('button', { name: sales, exact: true }).click();
+        await page.locator('[data-pop=stock]').click();
+        await page.getByRole('button', { name: sales, exact: true }).click();
       };
 
       await load(state);

@@ -1,5 +1,6 @@
+import { useSignal } from '@preact/signals';
 import { dedicated, idlePrinters, printersOn, rateOn, splitUnlocked } from '../../../systems/fleet';
-import { EXTRA_PRINTER_TYPES, FDM, typeOf, type PrinterType } from '../../../content/printerTypes';
+import { EXTRA_PRINTER_TYPES, FDM, PRINTER_TYPES, typeOf, type PrinterType } from '../../../content/printerTypes';
 import { modelValue } from '../../../core/formulas';
 import { MATERIAL } from '../../../content/materials';
 import { curingPieces } from '../../../systems/printerTypes';
@@ -9,7 +10,7 @@ import { designCost, designVisible } from '../../../systems/models';
 import { act, game, useDisplayS, useS } from '../../store';
 import { noun, count, fmt, li, money, t } from '../../i18n';
 import { CardHead, Meter, WalletBuyButton } from '../common';
-import { salesPick } from './salesPick';
+import { openSales } from './salesPick';
 
 /** Silhouette of a model, drawn from the same layer widths the printer animation uses. */
 function Shape({ m, size = 36 }: { m: PrintModel; size?: number }) {
@@ -58,7 +59,7 @@ export function ProductionLine() {
     printers: Object.fromEntries(s.mdls.map(id => [id, printersOn(s, id)])),
     cur: s.mdl, owned: s.mdls.join(','), slow: s.slow || 1, auto: s.auto, farm: s.farm,
     split: splitUnlocked(s), free: s.auto - dedicated(s) > 0 ? 1 : 0, sales: s.goal >= 1,
-    visible: MODELS.filter(m => designVisible(s, m)).map(m => m.id).join(','),
+    visible: MODELS.filter(m => s.mdls.includes(m.id) || designVisible(s, m)).map(m => m.id).join(','),
     idle: Object.fromEntries(EXTRA_PRINTER_TYPES.map(type => [type.id, idlePrinters(s, type)])),
     pool: Object.fromEntries(EXTRA_PRINTER_TYPES.map(type => [type.id, s.printers[type.id] ?? 0])),
   }));
@@ -70,7 +71,7 @@ export function ProductionLine() {
     curing: Object.fromEntries(s.mdls.map(id => [id, Math.round(curingPieces(s, id))])),
     total: s.total,
   }));
-  const picked = salesPick.value;
+  const filter = useSignal<string | null>(null);
   const owned = v.owned.split(',');
   // Main model first, then the other owned ones, then designs to buy.
   const rank = (id: string) => id === v.cur ? 0 : owned.includes(id) ? 1 : 2;
@@ -79,7 +80,15 @@ export function ProductionLine() {
   if (visible.length < 2) return null;
   const next = MODELS.find(m => !visibleIds.includes(m.id));
   const max = { pay: Math.max(...visible.map(m => modelValue(m))), mkt: Math.max(...visible.map(m => m.market)), mat: Math.max(...visible.map(m => m.material)) };
-  const shown = picked && owned.includes(picked) ? picked : v.cur;
+  const counts = new Map<string, number>();
+  for (const m of visible) {
+    const id = typeOf(m).id;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const selected = filter.value && counts.has(filter.value) ? filter.value : null;
+  const chip = (id: string | null, label: string, count: number) => (
+    <button key={id ?? 'all'} aria-pressed={selected === id} onClick={() => { filter.value = id; }}>{label} ({fmt(count)})</button>
+  );
   return (
     <section class="card line v-p">
       <CardHead title={t('lineTitle')} aside={v.split ? t('linePrinters', count('extraPrinters', v.auto)) : t('mdlAside', MODEL[v.cur].name[li()])} />
@@ -87,15 +96,21 @@ export function ProductionLine() {
       {v.split && <div class="alloc" aria-hidden="true">
         {owned.filter(id => typeOf(MODEL[id]) === FDM && v.printers[id] > 0).map(id => <i key={id} style={{ flexGrow: v.printers[id], background: tone(id) }} title={MODEL[id].name[li()]} />)}
       </div>}
+      <div class="seg model-filters" role="group" aria-label={t('lineFilter')}>
+        {chip(null, t('lineFilterAll'), visible.length)}
+        <div class="model-types">
+          {PRINTER_TYPES.filter(type => counts.has(type.id)).map(type => chip(type.id, type.tag[li()], counts.get(type.id)!))}
+        </div>
+      </div>
       <div class="mtiles">
-        {visible.map(m => {
+        {visible.filter(m => !selected || typeOf(m).id === selected).map(m => {
           const have = owned.includes(m.id), main = m.id === v.cur, n = v.printers[m.id] ?? 0;
           const type = typeOf(m), fdm = type === FDM;
           const secs = m.seconds * v.slow / type.speed;
           return (
-            <div key={m.id} class={'mtile' + (main ? ' main' : '') + (have ? '' : ' locked') + (have && v.sales && m.id === shown ? ' picked' : '')} style={{ '--tone': tone(m.id) }}>
-              <button class="mt-head" disabled={!have || !v.sales} aria-pressed={have && v.sales ? m.id === shown : undefined}
-                onClick={() => { salesPick.value = m.id; }} title={m.desc[li()]}>
+            <div key={m.id} class={'mtile' + (main ? ' main' : '') + (have ? '' : ' locked')} style={{ '--tone': tone(m.id) }}>
+              <button class="mt-head" disabled={!have || !v.sales} aria-haspopup={have && v.sales ? 'dialog' : undefined}
+                onClick={() => openSales(m.id)} title={m.desc[li()]}>
                 <Shape m={m} size={34} />
                 <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', fmt(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(d.stock[m.id] ?? 0)) : ''}</small></span>
               </button>
@@ -125,7 +140,7 @@ export function ProductionLine() {
             </div>
           );
         })}
-        {next && (
+        {next && !selected && (
           <div class="mtile next">
             <b>{t('lineNext')}</b>
             <small>{t('mdlNext', count('figurinesAt', next.unlockAt))}</small>
