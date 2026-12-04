@@ -178,4 +178,26 @@ describe('getting to the Orders card', () => {
     fireEvent.click(button(c, 'Accept')); // still in the DOM; CSS hides it in the Sales view
     await waitFor(() => expect(prod().querySelector('.dot')).toBeNull());
   });
+
+  it('renders Weekly challenges in its own Workshop card outside .orders-card (#360)', () => {
+    const wchal = [
+      { id: 'wPrint', target: 500, progress: 250, reward: 1200, claimed: false },
+      { id: 'wEarn', target: 2000, progress: 2000, reward: 1800, claimed: true },
+    ];
+    const c = renderHealthyApp(shop({ wchal, wbonus: false }), 'en');
+    expect(c.querySelector('.orders-card .weekly-card')).toBeNull();
+    expect(c.querySelector('.orders-card .wk-list')).toBeNull();
+    expect(rows(c)).toHaveLength(2);
+
+    const card = c.querySelector('.workshop-support .weekly-card');
+    expect(card).not.toBeNull();
+    expect(card?.querySelector('#weekly-title')?.textContent).toContain('Weekly');
+    expect(card?.querySelector('.wk-bonus')?.textContent).toBeTruthy();
+    const wkRows = card!.querySelectorAll('.wk-row');
+    expect(wkRows).toHaveLength(2);
+    expect(wkRows[0].querySelector('.wk-top b')?.textContent).toBeTruthy();
+    expect(wkRows[0].querySelector('.wk-reward')?.textContent).toBeTruthy();
+    expect(wkRows[0].querySelector('.wk-meter .meter')).not.toBeNull();
+    expect(wkRows[1].classList.contains('done')).toBe(true);
+  });
 });
