@@ -20,6 +20,9 @@ describe('transfer codes', () => {
   it('normalizes case, spaces and dashes and rejects look-alikes and wrong lengths', () => {
     expect(normalizeCode(' k7f-9qx ')).toBe('K7F9QX');
     expect(normalizeCode('K7F 9QX')).toBe('K7F9QX');
+    // Pasted from chat apps and terminals: box lines, quotes, dots, en dashes around or inside the code.
+    expect(normalizeCode('5BC-ETC ──')).toBe('5BCETC');
+    expect(normalizeCode('„5BC–ETC”.')).toBe('5BCETC');
     expect(normalizeCode('K0F9QX')).toBeNull();
     expect(normalizeCode('K1F9QX')).toBeNull();
     expect(normalizeCode('K7F9Q')).toBeNull();

@@ -8,7 +8,8 @@ import { localTime, t, type Key } from '../i18n';
 import { requestSaveImport } from '../store';
 import { transfer as defaultTransfer } from '../transfer';
 
-const ERRORS: Record<TransferError, Key> = {
+/** Player-facing text for each transfer failure; also used by the long-code field when it gets a short code. */
+export const TRANSFER_ERRORS: Record<TransferError, Key> = {
   offline: 'stOffline',
   notFound: 'stNotFound',
   badCode: 'stBadCode',
@@ -62,7 +63,7 @@ export function SaveTransfer({ open, save, client = defaultTransfer }: { open: b
     setLoading(true); setMsg(null);
     const r = await client.redeem(input);
     setLoading(false);
-    if (!r.ok) { setMsg({ kind: 'bad', text: t(ERRORS[r.error]) }); return; }
+    if (!r.ok) { setMsg({ kind: 'bad', text: t(TRANSFER_ERRORS[r.error]) }); return; }
     const s = importSave(r.value);
     if (!s) { setMsg({ kind: 'bad', text: t('sBad') }); return; }
     track('save_transfer', { step: 'redeem' });
@@ -84,7 +85,7 @@ export function SaveTransfer({ open, save, client = defaultTransfer }: { open: b
           ? <button class="btn-main" onClick={copy}>{copied ? t('sCopied') : t('stCopy')}</button>
           : <button class="btn-main" disabled={creating} onClick={create}>{creating ? t('stCreating') : t('stCreate')}</button>}
       </div>
-      {createErr && <p class="hint bad" role="status">{t(ERRORS[createErr])}</p>}
+      {createErr && <p class="hint bad" role="status">{t(TRANSFER_ERRORS[createErr])}</p>}
 
       <form class="transfer-redeem" onSubmit={e => { e.preventDefault(); if (input.trim() && !loading) void redeem(); }}>
         <label for="transfer-input">{t('stEnter')}</label>

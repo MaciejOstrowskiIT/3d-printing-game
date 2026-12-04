@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { EXPORT_PREFIX, exportSave, importSave } from '../../core/save';
+import { normalizeCode } from '../../platform/transferCode';
 import { t } from '../i18n';
 import { platform } from '../platform';
 import { currentSave, dialog, requestSaveImport, useS } from '../store';
 import { useModalDialog } from './common';
-import { SaveTransfer } from './SaveTransfer';
+import { SaveTransfer, TRANSFER_ERRORS } from './SaveTransfer';
+import { transfer } from '../transfer';
 
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 
@@ -16,6 +18,7 @@ export function SaveDialog() {
   const [msg, setMsg] = useState<Msg>(null);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
   const fileRead = useRef(0);
   const modalRef = useRef<HTMLDialogElement>(null);
   const activeSave = useS(currentSave);
@@ -58,7 +61,17 @@ export function SaveDialog() {
       if (read === fileRead.current) setMsg({ kind: 'bad', text: t('sBad') });
     }
   };
-  const load = () => {
+  const load = async () => {
+    // A short transfer code typed here instead of in "Quick transfer" above: fetch the save it stands for.
+    if (transfer.enabled && input.trim().length <= 24 && normalizeCode(input)) {
+      setLoading(true); setMsg(null);
+      const r = await transfer.redeem(input);
+      setLoading(false);
+      const s = r.ok ? importSave(r.value) : null;
+      if (!s) { setMsg({ kind: 'bad', text: t(r.ok ? 'sBad' : TRANSFER_ERRORS[r.error]) }); return; }
+      requestSaveImport(s, () => setMsg({ kind: 'ok', text: t('sOk') }));
+      return;
+    }
     const s = importSave(input);
     // A code with our prefix that does not decode was almost always cut off on the way (chat apps, phone clipboards).
     if (!s) { setMsg({ kind: 'bad', text: t(input.trim().startsWith(EXPORT_PREFIX) ? 'sTruncated' : 'sBad') }); return; }
@@ -85,7 +98,7 @@ export function SaveDialog() {
         <textarea aria-label={t('sImport')} value={input} rows={3} placeholder={t('sImportPh')} onInput={e => { fileRead.current++; setInput((e.currentTarget as HTMLTextAreaElement).value); setMsg(null); }} />
         <div class="ctl">
           <label class="file-btn"><input type="file" accept=".txt,.json,text/plain,application/json" onChange={fromFile} />{t('sFile')}</label>
-          <button class="btn-main" disabled={!input.trim()} onClick={load}>{t('sLoad')}</button>
+          <button class="btn-main" disabled={!input.trim() || loading} onClick={() => void load()}>{loading ? t('stLoading') : t('sLoad')}</button>
         </div>
         {msg && <p class={'hint ' + (msg.kind === 'bad' ? 'bad' : 'good')} role="status">{msg.text}</p>}
       </div>
