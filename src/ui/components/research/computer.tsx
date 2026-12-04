@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { freePts, opsCap, opsRate, repNext, repPrev } from '../../../core/formulas';
 import { count, fmt, t } from '../../i18n';
 import { act, useS } from '../../store';
@@ -18,6 +18,13 @@ export function Computer() {
   const [openPick, setOpen] = useState<boolean | null>(null);
   const [openAtStart] = useState(() => v.fp >= 1);
   const open = wide || (openPick ?? openAtStart);
+  const body = useRef<HTMLDivElement>(null);
+  const focusUpgrade = useRef(false);
+  useEffect(() => {
+    if (!open || !focusUpgrade.current) return;
+    focusUpgrade.current = false;
+    body.current?.querySelector<HTMLButtonElement>('.pts button')?.focus();
+  }, [open]);
   const noPts = v.fp < 1;
   const power = <b>{fmt(Math.floor(v.ops))} / {fmt(v.cap)}</b>;
   return (
@@ -32,12 +39,12 @@ export function Computer() {
           <div class="comp-line"><span>{t('compute')} {power}</span><small>{t('opsRate', fmt(v.rate))}</small></div>
           <Meter pct={(100 * v.ops) / v.cap} />
           {!open && !noPts && (
-            <button type="button" class="comp-pts" onClick={() => setOpen(true)}>{t('compPts', count('points', Math.floor(v.fp)))}</button>
+            <button type="button" class="comp-pts" onClick={() => { focusUpgrade.current = true; setOpen(true); }}>{t('compPts', count('points', Math.floor(v.fp)))}</button>
           )}
         </div>
       )}
       {open && (
-        <div id="comp-body">
+        <div id="comp-body" ref={body}>
           <div class="comp">
             <div class="cell"><small>{t('freePts')}</small><div class="cv"><b>{fmt(v.fp)}</b></div><Meter pct={v.repPct} /></div>
             <div class="cell"><small>{t('procs')}</small><div class="cv"><b>{fmt(v.proc)}</b><span class="pts">

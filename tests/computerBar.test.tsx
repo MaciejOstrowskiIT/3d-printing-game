@@ -34,13 +34,17 @@ describe('Computer bar on a phone', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('opens by itself when there are reputation points to spend', async () => {
+  it('opens by itself when there are reputation points to spend and restores focus from the points button', async () => {
     const c = renderHealthyApp(state(3), 'en');
     await waitFor(() => expect(c.querySelector('.comp-card .comp')).not.toBeNull());
     expect(c.querySelector('.comp-toggle')?.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(c.querySelector('.comp-toggle')!);
     // Folded again by the player: the points it hides get their own button.
     await waitFor(() => expect(c.querySelector('.comp-pts')?.textContent).toMatch(/points? to spend$/));
+    const ptsBtn = c.querySelector<HTMLButtonElement>('.comp-pts')!;
+    ptsBtn.focus();
+    fireEvent.click(ptsBtn);
+    await waitFor(() => expect(document.activeElement).toBe(c.querySelector('#comp-body .pts button')));
   });
 
   it('keeps the full card on a wide screen', async () => {
