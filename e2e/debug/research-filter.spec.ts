@@ -15,6 +15,10 @@ test.describe('research tree filters', () => {
     const nodes = page.locator('.tree .ncell:not(.off) .node');
     await expect(nodes.first()).toBeVisible();
     await expect(page.locator('.tree .ncell:not(.off) .node:not(.ready)')).toHaveCount(0);
+    await page.locator('.tree-info-btn').click();
+    await expect(page.locator('#tree-help-pop .legend')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#tree-help-pop')).toHaveCount(0);
     await page.locator('.tree-filter-btn').click();
     await expect(page.locator('.tfilter .seg button[aria-pressed="true"]')).toHaveText(/Available now/);
   });

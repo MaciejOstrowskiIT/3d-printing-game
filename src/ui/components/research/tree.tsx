@@ -180,23 +180,27 @@ export function Tree() {
   const pages = TREE_PAGES.map((cols, i) => ({ i, cols: cols.filter(c => allVisible.some(n => n.col === c)) })).filter(p => p.cols.length);
   const page = pages.find(p => p.cols.includes(selectedBranch)) ?? pages[0];
   const branches = page?.cols ?? [];
-  // On opening the phone tree, use the first page with ready research if the current page has none.
+  const allBranches = pages.flatMap(p => p.cols);
+  // On opening the phone tree, use the first branch with ready research if the current page has none.
   useLayoutEffect(() => {
     if (isWide || filter !== 'now' || branches.some(c => counts[c] > 0)) return;
-    const firstReadyBranch = pages.flatMap(p => p.cols).find(c => counts[c] > 0);
+    const firstReadyBranch = allBranches.find(c => counts[c] > 0);
     if (firstReadyBranch !== undefined) ui(s => { s.br = firstReadyBranch; });
   }, []);
-  const pageNodes = allVisible.filter(n => branches.includes(n.col));
+  const activeBranches = isWide ? branches : allBranches;
+  const scopeNodes = isWide ? allVisible.filter(n => branches.includes(n.col)) : allVisible;
   const lang = li();
   const matches = (n: TreeNode) => treeMatch(nodeStatus(game.s, n), n, filter, query, lang);
-  const visibleNodes = pageNodes.filter(matches);
-  const matchCount = (c: number) => visibleNodes.filter(n => n.col === c).length;
-  const br = branches.includes(selectedBranch) ? selectedBranch : branches[0];
-  // The open branch has no match (the default filter, or a search): open the first branch that has one.
-  const firstWithMatch = branches.find(c => matchCount(c) > 0);
+  const allMatched = scopeNodes.filter(matches);
+  const visibleNodes = isWide ? allMatched : allMatched.filter(n => branches.includes(n.col));
+  const matchCount = (c: number) => allMatched.filter(n => n.col === c).length;
+  const br = activeBranches.includes(selectedBranch) ? selectedBranch : activeBranches[0];
+  // When the filter, search query, or unlocked set changes and the open branch has no match, jump to the first branch that has one.
+  // Do not depend on `br` so manually tapping an empty branch chip stays on that branch instead of snapping back.
+  const firstWithMatch = activeBranches.find(c => matchCount(c) > 0);
   useEffect(() => {
     if (firstWithMatch !== undefined && matchCount(br) === 0) ui(s => { s.br = firstWithMatch; });
-  }, [filter, query, firstWithMatch, br, doneKey]);
+  }, [filter, query, doneKey]);
   // Rows with nothing visible yet collapse, so the tree has no empty gaps (row 1 holds the branch headers).
   const rows = [...new Set(visibleNodes.map(n => n.row))].sort((a, b) => a - b);
   const treeRef = useRef<HTMLDivElement>(null), svgRef = useRef<SVGSVGElement>(null);
@@ -225,7 +229,6 @@ export function Tree() {
       <span><i class="lg-alt" />{t('lgAlt')}</span>
     </div>
   );
-  const allBranches = pages.flatMap(p => p.cols);
   const phoneFilterActive = query.trim().length > 0 || filter !== phoneDefault;
   const showSearch = isWide || query.length > 0 || allVisible.length >= SEARCH_FROM;
   const filterControls = (
@@ -296,7 +299,7 @@ export function Tree() {
           <button key={i} aria-pressed={i === br} onClick={() => ui(s => { s.br = i; })}>{BRANCHES[i][li()][0]}{counts[i] ? ` (${counts[i]})` : ''}</button>
         ))}
       </div>
-      {visibleNodes.length === 0 && <p class="hint tree-none">{t('trfNone')}</p>}
+      {allMatched.length === 0 && <p class="hint tree-none">{t('trfNone')}</p>}
       <div class="tscroll">
         <div class="tree" ref={treeRef} style={{ '--branch-count': branches.length }} onKeyDown={e => { if (e.key === 'Escape') setPin(null); }}>
           <svg ref={svgRef} />

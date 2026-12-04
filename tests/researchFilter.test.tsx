@@ -173,6 +173,21 @@ describe('research tree on a phone (#318)', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(c.querySelector('#tree-filter-pop')).toBeNull());
   });
+
+  it('searches across all unlocked branches on phones even when the match is on another page (#348)', async () => {
+    const done = ['profil', 'dysza', 'chlodzenie', 'sklep', 'reklama', 'b2b', 'kolejka', 'autokup', 'monitoring'];
+    const c = renderHealthyApp({ ...createState(), goal: 12, tab: 'r', br: 0, total: 1e6, ops: 1e9, zl: 1e9, done }, 'en');
+    fireEvent.click(c.querySelector<HTMLButtonElement>('.tree-filter-btn')!);
+    fireEvent.click([...c.querySelectorAll<HTMLButtonElement>('#tree-filter-pop .tfilter .seg button')].find(b => b.textContent === 'All')!);
+    const input = await waitFor(() => {
+      const el = c.querySelector<HTMLInputElement>('#tree-filter-pop .tsearch');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    fireEvent.input(input, { target: { value: NODE.chlodzenie.n[1] } });
+    await waitFor(() => expect(c.querySelector('.ncell:not(.off) #n-chlodzenie')).not.toBeNull());
+    expect(c.querySelector('.tree-none')).toBeNull();
+  });
 });
 
 describe('nodeProgress and tree node progress (#347)', () => {

@@ -26,8 +26,8 @@
 .tree-pop .tfilter{margin-bottom:0}
 .tfilter-active-search{margin:0 0 8px}
 @media(max-width:820px){
-  .tree-card .ch{align-items:center;margin-bottom:6px}
-  .brsel{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 20px 2px 0;mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent)}
+  .tree-card .ch{align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .brsel{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 20px 2px 0;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent)}
   .brsel button{scroll-snap-align:start}
   .tree .bh{display:none}
 }
