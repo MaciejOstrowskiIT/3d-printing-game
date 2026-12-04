@@ -152,6 +152,24 @@ export function Tree() {
   const [phoneDefault] = useState<TreeFilter>(() => (TREE.some(n => nodeShown(game.s, n) && nodeStatus(game.s, n) === 'ready') ? 'now' : 'all'));
   const filter = filterPick ?? (isWide ? 'all' : phoneDefault);
   const [query, setQuery] = useState('');
+  const [openPop, setOpenPop] = useState<'help' | 'filter' | null>(null);
+  const helpBtn = useRef<HTMLButtonElement>(null), filterBtn = useRef<HTMLButtonElement>(null);
+  const closePop = (restoreFocus = false) => {
+    const opener = openPop === 'help' ? helpBtn.current : openPop === 'filter' ? filterBtn.current : null;
+    setOpenPop(null);
+    if (restoreFocus) opener?.focus();
+  };
+  useEffect(() => {
+    if (isWide) setOpenPop(null);
+  }, [isWide]);
+  useLayoutEffect(() => {
+    if (!openPop) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') closePop(true); };
+    const away = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('.tree-pop, .tree-head-acts')) closePop(false); };
+    document.addEventListener('keydown', key);
+    document.addEventListener('pointerdown', away);
+    return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); };
+  }, [openPop]);
   const selectedBranch = useS(s => s.br);
   const doneKey = useS(s => s.done.join(','));
   const ready = useS(s => BRANCHES.map((_, c) => TREE.filter(n => n.col === c && nodeStatus(s, n) === 'ready').length).join(','));
@@ -207,23 +225,60 @@ export function Tree() {
       <span><i class="lg-alt" />{t('lgAlt')}</span>
     </div>
   );
+  const allBranches = pages.flatMap(p => p.cols);
+  const phoneFilterActive = query.trim().length > 0 || filter !== phoneDefault;
+  const showSearch = isWide || query.length > 0 || allVisible.length >= SEARCH_FROM;
+  const filterControls = (
+    <div class="tfilter">
+      <div class="seg" role="group" aria-label={t('trfLabel')}>
+        {FILTERS.map(([id, key]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(key)}</button>)}
+      </div>
+      {showSearch && <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
+        onInput={e => setQuery(e.currentTarget.value)} />}
+    </div>
+  );
   return (
-    <section class="card" data-note-destination="research" tabIndex={-1} style={{ marginTop: '14px' }}>
-      <CardHead title={t('tree')} />
-      {/* Phones (#317): the legend and the hint fold under one line, so the tree is not pushed down by six rows. */}
-      {isWide ? <>{legend}<p class="hint tree-hint">{t('tHint')}</p></> : (
-        <details class="tree-help">
-          <summary>{t('treeHelp')}</summary>
+    <section class="card tree-card" data-note-destination="research" tabIndex={-1} style={{ marginTop: '14px' }}>
+      <CardHead title={t('tree')} aside={isWide ? undefined : (
+        <div class="tree-head-acts">
+          <button ref={filterBtn} type="button" class={'tree-filter-btn' + (phoneFilterActive ? ' active' : '')}
+            aria-expanded={openPop === 'filter'} aria-controls="tree-filter-pop"
+            onClick={() => setOpenPop(p => (p === 'filter' ? null : 'filter'))}>
+            <span>{t('trfBtn')}</span>
+            {phoneFilterActive && <span class="tree-filter-dot" aria-hidden="true" />}
+          </button>
+          <button ref={helpBtn} type="button" class="tree-info-btn" aria-label={t('treeHelp')}
+            aria-expanded={openPop === 'help'} aria-controls="tree-help-pop"
+            onClick={() => setOpenPop(p => (p === 'help' ? null : 'help'))}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
+          </button>
+        </div>
+      )} />
+      {isWide && <>{legend}<p class="hint tree-hint">{t('tHint')}</p></>}
+      {!isWide && openPop === 'help' && (
+        <div id="tree-help-pop" class="tree-pop" role="region" aria-label={t('treeHelp')}>
           {legend}
           <p class="hint tree-hint">{t('tHintTouch')}</p>
-        </details>
+        </div>
+      )}
+      {!isWide && openPop === 'filter' && (
+        <div id="tree-filter-pop" class="tree-pop" role="region" aria-label={t('trfLabel')}>
+          {filterControls}
+        </div>
+      )}
+      {/* Keep an active search visible and clearable on phones even when the Filter popover is closed. */}
+      {!isWide && openPop !== 'filter' && query.length > 0 && (
+        <div class="tfilter tfilter-active-search">
+          <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
+            onInput={e => setQuery(e.currentTarget.value)} />
+        </div>
       )}
       {/* Always the same height (any of its texts), so the tree below never moves when something becomes ready. */}
       <ReadyLine readyTotal={readyTotal} onGo={id => {
         if (!treeMatch(nodeStatus(game.s, NODE[id]), NODE[id], filter, query, lang)) { setFilter('all'); setQuery(''); }
         jumpTo(id);
       }} />
-      {pages.length > 1 && (
+      {isWide && pages.length > 1 && (
         <div class="tpages" role="tablist" aria-label={t('tree')} onKeyDown={onTablistKey}>
           {pages.map(p => {
             const n = p.cols.reduce((a, c) => a + counts[c], 0);
@@ -235,16 +290,9 @@ export function Tree() {
           })}
         </div>
       )}
-      <div class="tfilter">
-        <div class="seg" role="group" aria-label={t('trfLabel')}>
-          {FILTERS.map(([id, key]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(key)}</button>)}
-        </div>
-        {/* Keep an active search visible after resizing to a phone. */}
-        {(isWide || query.length > 0 || allVisible.length >= SEARCH_FROM) && <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
-          onInput={e => setQuery(e.currentTarget.value)} />}
-      </div>
+      {isWide && filterControls}
       <div class="brsel">
-        {branches.map(i => (
+        {(isWide ? branches : allBranches).map(i => (
           <button key={i} aria-pressed={i === br} onClick={() => ui(s => { s.br = i; })}>{BRANCHES[i][li()][0]}{counts[i] ? ` (${counts[i]})` : ''}</button>
         ))}
       </div>

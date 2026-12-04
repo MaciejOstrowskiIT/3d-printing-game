@@ -64,7 +64,7 @@ describe('research tree filters', () => {
 
     wide.matches = false;
     wide.dispatchEvent(new Event('change'));
-    await waitFor(() => expect(c.querySelector('.tree-help')).not.toBeNull());
+    await waitFor(() => expect(c.querySelector('.tree-info-btn')).not.toBeNull());
     expect(search()?.value).toBe(query);
 
     fireEvent.input(search()!, { target: { value: '' } });
@@ -125,7 +125,8 @@ describe('research tree on a phone (#318)', () => {
   it('opens on all nodes and names the next one to save up for', async () => {
     const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r' as const, total: 1e6, ops: 0, zl: 0, done: [] }, 'en');
     await waitFor(() => expect(c.querySelector('.tree-next')).not.toBeNull());
-    const pressed = c.querySelector('.tfilter .seg button[aria-pressed="true"]');
+    fireEvent.click(c.querySelector<HTMLButtonElement>('.tree-filter-btn')!);
+    const pressed = c.querySelector('#tree-filter-pop .tfilter .seg button[aria-pressed="true"]');
     expect(pressed?.textContent).toBe('All');
     expect(c.querySelectorAll('.tree .node').length).toBeGreaterThan(0);
     expect(c.querySelector('.tree-none')).toBeNull();
@@ -138,19 +139,39 @@ describe('research tree on a phone (#318)', () => {
   it('still opens on what can be bought now when something can', async () => {
     const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r' as const, total: 1e6, ops: 1e9, zl: 1e9, done: [] }, 'en');
     await waitFor(() => expect(c.querySelector('.tree')).not.toBeNull());
-    expect(c.querySelector('.tfilter .seg button[aria-pressed="true"]')?.textContent).toBe('Available now');
+    fireEvent.click(c.querySelector<HTMLButtonElement>('.tree-filter-btn')!);
+    expect(c.querySelector('#tree-filter-pop .tfilter .seg button[aria-pressed="true"]')?.textContent).toBe('Available now');
     expect(c.querySelector('.tree-next')).toBeNull();
   });
 
-  it('opens the page with ready research when the selected page has none', async () => {
+  it('opens the branch with ready research across pages in one chip row (#318, #348)', async () => {
     const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r', br: 0, ops: NODE.chlodzenie.ops }, 'en');
-    await waitFor(() => expect(c.querySelector('.tpages [aria-selected="true"]')?.textContent).toBe('Back office1'));
-    expect(c.querySelector('.tfilter .seg button[aria-pressed="true"]')?.textContent).toBe('Available now');
-    expect(c.querySelector('.ncell:not(.off) #n-chlodzenie.ready')).not.toBeNull();
+    await waitFor(() => expect(c.querySelector('.ncell:not(.off) #n-chlodzenie.ready')).not.toBeNull());
+    expect(c.querySelector('.tpages')).toBeNull();
+    expect(c.querySelector('.brsel button[aria-pressed="true"]')?.textContent).toMatch(/\(1\)$/);
     expect(c.querySelector('.tree-none')).toBeNull();
 
-    fireEvent.click(c.querySelector('.tpages [aria-selected="false"]')!);
-    await waitFor(() => expect(c.querySelector('.tpages [aria-selected="true"]')?.textContent).toBe('Company'));
+    const other = [...c.querySelectorAll<HTMLButtonElement>('.brsel button')].find(b => b.getAttribute('aria-pressed') === 'false')!;
+    fireEvent.click(other);
+    await waitFor(() => expect(other.getAttribute('aria-pressed')).toBe('true'));
+  });
+
+  it('toggles legend and filter popovers and closes them on Escape (#348)', async () => {
+    const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r', total: 1e6, ops: 1e9, zl: 1e9, done: [] }, 'en');
+    const infoBtn = c.querySelector<HTMLButtonElement>('.tree-info-btn')!;
+    const filterBtn = c.querySelector<HTMLButtonElement>('.tree-filter-btn')!;
+    expect(c.querySelector('#tree-help-pop')).toBeNull();
+    expect(c.querySelector('#tree-filter-pop')).toBeNull();
+
+    fireEvent.click(infoBtn);
+    await waitFor(() => expect(c.querySelector('#tree-help-pop .legend')).not.toBeNull());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(c.querySelector('#tree-help-pop')).toBeNull());
+
+    fireEvent.click(filterBtn);
+    await waitFor(() => expect(c.querySelector('#tree-filter-pop .tfilter')).not.toBeNull());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(c.querySelector('#tree-filter-pop')).toBeNull());
   });
 });
 

@@ -11,5 +11,6 @@ export const researchFilterTexts = {
   trfEta: 'ok. {0}',
   trfOverCap: 'koszt {0} mocy, limit {1}: dodaj pamięć w Komputerze',
   trfLabel: 'Pokaż badania',
+  trfBtn: 'Filtr',
   trfBranchReady: '{0} · {1} dostępne',
 };

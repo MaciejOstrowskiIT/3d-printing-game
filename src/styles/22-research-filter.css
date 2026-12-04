@@ -12,13 +12,22 @@
 .tree-next b,.tree-next small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree-next b{font-weight:600}
 .tree-next small{color:var(--mute);font-size:13.5px}
-/* Tree controls on a phone (#317): the legend and hint fold under one line, the branch chips wrap instead of
-   sliding out of a scroller with no visible scrollbar ("Automatyka" was cut off), and the branch header is not
-   repeated under the chip that already names it. */
-.tree-help{margin:0 0 8px}
-.tree-help summary{display:flex;align-items:center;min-height:44px;color:var(--mute);font-size:14px;cursor:pointer}
-.tree-help[open] summary{margin-bottom:6px}
+/* Tree controls on a phone (#317, #348): legend behind an ⓘ popover and status filter behind a Filter button in
+   CardHead, with all unlocked branches in a single horizontally scrollable snap row. */
+.tree-card{position:relative}
+.tree-head-acts{display:flex;align-items:center;gap:6px}
+.tree-filter-btn,.tree-info-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 12px;font-size:14px}
+.tree-info-btn{min-width:44px;padding:4px}
+.tree-filter-btn.active{border-color:var(--or);background:var(--orS);color:var(--orT)}
+.tree-filter-dot{width:7px;height:7px;border-radius:50%;background:var(--or)}
+.tree-pop{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sub);box-shadow:var(--sh)}
+.tree-pop .legend{margin:0 0 8px}
+.tree-pop .tree-hint{margin:0}
+.tree-pop .tfilter{margin-bottom:0}
+.tfilter-active-search{margin:0 0 8px}
 @media(max-width:820px){
-  .brsel{flex-wrap:wrap;overflow:visible}
+  .tree-card .ch{align-items:center;margin-bottom:6px}
+  .brsel{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 20px 2px 0;mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent)}
+  .brsel button{scroll-snap-align:start}
   .tree .bh{display:none}
 }
