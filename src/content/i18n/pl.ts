@@ -20,6 +20,7 @@ import { summaryTexts } from './pl/summary';
 import { tutorialTexts } from './pl/tutorial';
 import { surveyTexts } from './pl/survey';
 import { workshopTexts } from './pl/workshop';
+import { workshopAccordionTexts } from './pl/workshopAccordion';
 import { workshopNameTexts } from './pl/workshopName';
 import { clients, causes } from './pl/lists';
 import { logTexts } from './pl/log';
@@ -47,6 +48,7 @@ export const pl = {
   ...tutorialTexts,
   ...surveyTexts,
   ...workshopTexts,
+  ...workshopAccordionTexts,
   ...workshopNameTexts,
   counts,
   L: logTexts,

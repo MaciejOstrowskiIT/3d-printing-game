@@ -9,8 +9,10 @@ import { RewardedRow } from '../RewardedOffer';
 export function PrintQuality() {
   const v = useS(s => ({ unlocked: qualityUnlocked(s), precision: s.precision, bed: s.bedCalibrated, dryer: s.dryerInstalled, money: s.zl }));
   if (!v.unlocked) return null;
+  const affordable = (!v.bed && v.money >= BAL.bedCalibrationCost) || (!v.dryer && v.money >= BAL.filamentDryerCost);
   return (
-    <Fold id="quality" class="wide" title={t('qualityTitle')} startOpen={false}>
+    <Fold id="quality" class="wide" title={t('qualityTitle')} startOpen={affordable}
+      summary={t('foldQuality', Number(v.bed) + Number(v.dryer), t(v.precision ? 'qualityOn' : 'qualityOff'))}>
       <Item name={t('calibrateBed')} sub={t('calibrateHint')}>
         {v.bed ? t('qualityInstalled') : <BuyButton action="calibrate" cost={BAL.bedCalibrationCost} have={v.money} label={money(BAL.bedCalibrationCost)} />}
       </Item>

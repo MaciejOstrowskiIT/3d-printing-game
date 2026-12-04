@@ -30,6 +30,8 @@ test('marks newly unlocked content until its view is opened', async ({ page, isM
 
   await workshop.click();
   if (isMobile) await expect(page.locator('.materials .new-content-dot')).toBeVisible();
+  const materialsToggle = page.locator('.materials .fold-btn[aria-expanded="false"]');
+  if (await materialsToggle.count()) await materialsToggle.click();
   const material = page.getByRole('group', { name: 'PETG' });
   await material.scrollIntoViewIfNeeded();
   await expect(workshop.locator('.new-content-dot')).toHaveCount(0);
@@ -37,7 +39,7 @@ test('marks newly unlocked content until its view is opened', async ({ page, isM
 
   await step(2);
   await expect(research).toHaveAccessibleName(/new content/);
-  await expect(page.locator('.rprev .rp-badge')).toHaveClass(/new-ready/);
+  await expect(page.locator('.rprev .new-content-dot')).toBeVisible();
   await research.click();
   await expect(research).not.toHaveAccessibleName(/new content/);
   await expect(research.locator('.ready-count')).toBeVisible();

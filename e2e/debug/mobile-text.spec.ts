@@ -38,8 +38,12 @@ for (const copy of languages) {
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const materials = page.locator('.materials');
+      const materialsToggle = materials.locator('.fold-btn[aria-expanded="false"]');
+      if (await materialsToggle.count()) await materialsToggle.click();
       await expectReadable(materials.getByText(copy.lower, { exact: true }));
       const preview = page.locator('.rprev');
+      const researchToggle = preview.locator('.fold-btn[aria-expanded="false"]');
+      if (await researchToggle.count()) await researchToggle.click();
       const row = preview.locator('.rp-row').filter({ hasText: copy.scanner });
       await expect(row.locator('.rp-pct')).toBeVisible();
       await expectReadable(row.locator('.rp-desc'));

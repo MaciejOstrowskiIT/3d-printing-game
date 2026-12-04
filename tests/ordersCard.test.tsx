@@ -179,7 +179,7 @@ describe('getting to the Orders card', () => {
 
     const card = c.querySelector('.workshop-support .weekly-card');
     expect(card).not.toBeNull();
-    expect(card?.querySelector('#weekly-title')?.textContent).toContain('Weekly');
+    expect(card?.querySelector('h2')?.textContent).toContain('Weekly');
     expect(card?.querySelector('.wk-bonus')?.textContent).toBeTruthy();
     const wkRows = card!.querySelectorAll('.wk-row');
     expect(wkRows).toHaveLength(2);

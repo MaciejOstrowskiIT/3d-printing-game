@@ -21,6 +21,7 @@ import { summaryTexts } from './en/summary';
 import { tutorialTexts } from './en/tutorial';
 import { surveyTexts } from './en/survey';
 import { workshopTexts } from './en/workshop';
+import { workshopAccordionTexts } from './en/workshopAccordion';
 import { workshopNameTexts } from './en/workshopName';
 import { clients, causes } from './en/lists';
 import { logTexts } from './en/log';
@@ -48,6 +49,7 @@ export const en: Dict = {
   ...tutorialTexts,
   ...surveyTexts,
   ...workshopTexts,
+  ...workshopAccordionTexts,
   ...workshopNameTexts,
   counts,
   L: logTexts,
