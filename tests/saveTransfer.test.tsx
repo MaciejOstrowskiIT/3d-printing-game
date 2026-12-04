@@ -89,7 +89,7 @@ describe('quick transfer in the Save dialog', () => {
   it('is hidden in builds without the worker', () => {
     dialog.value = 'save';
     render(<SaveDialog />);
-    expect(dom.queryByText('Quick transfer')).toBeNull();
+    expect(dom.queryByText('Move to another device')).toBeNull();
   });
 
   it('shows a short code for the current save and loads a code through the compare dialog', async () => {
@@ -127,8 +127,8 @@ describe('long save code', () => {
   it('says a cut-off code is incomplete instead of invalid', async () => {
     dialog.value = 'save';
     render(<SaveDialog />);
-    const save = within(dom.getByRole('dialog', { name: 'Saved game' }));
-    const box = save.getByRole('textbox', { name: 'Load a save' });
+    const save = within(dom.getByRole('dialog', { name: 'Save & load' }));
+    const box = save.getByRole('textbox', { name: 'Import save' });
     fireEvent.input(box, { target: { value: exportSave(otherState).slice(0, 400) } });
     fireEvent.click(save.getByRole('button', { name: 'Load' }));
     expect((await save.findByRole('status')).textContent).toMatch(/incomplete/);

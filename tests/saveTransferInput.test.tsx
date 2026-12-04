@@ -44,8 +44,8 @@ describe('a short transfer code in the long-code field', () => {
   it('fetches the save instead of calling the code invalid, whatever was pasted around it', async () => {
     stored.set('5BCETC', serialize(otherState));
     render(<><SaveDialog /><SaveConflictDialog /></>);
-    const save = within(dom.getByRole('dialog', { name: 'Saved game' }));
-    fireEvent.input(save.getByRole('textbox', { name: 'Load a save' }), { target: { value: '5BC-ETC ──' } });
+    const save = within(dom.getByRole('dialog', { name: 'Save & load' }));
+    fireEvent.input(save.getByRole('textbox', { name: 'Import save' }), { target: { value: '5BC-ETC ──' } });
     fireEvent.click(save.getAllByRole('button', { name: 'Load' }).at(-1)!);
     const compare = within(await dom.findByRole('dialog', { name: 'Compare saves' }));
     expect(redeem).toHaveBeenCalledWith('5BC-ETC ──');
@@ -55,16 +55,16 @@ describe('a short transfer code in the long-code field', () => {
 
   it('says when the short code is unknown or expired', async () => {
     render(<SaveDialog />);
-    const save = within(dom.getByRole('dialog', { name: 'Saved game' }));
-    fireEvent.input(save.getByRole('textbox', { name: 'Load a save' }), { target: { value: 'zzz-zzz' } });
+    const save = within(dom.getByRole('dialog', { name: 'Save & load' }));
+    fireEvent.input(save.getByRole('textbox', { name: 'Import save' }), { target: { value: 'zzz-zzz' } });
     fireEvent.click(save.getAllByRole('button', { name: 'Load' }).at(-1)!);
     expect(await save.findByText(/No such code/)).toBeTruthy();
   });
 
   it('leaves long codes and other text to the normal import', async () => {
     render(<SaveDialog />);
-    const save = within(dom.getByRole('dialog', { name: 'Saved game' }));
-    fireEvent.input(save.getByRole('textbox', { name: 'Load a save' }), { target: { value: 'this is not a save at all' } });
+    const save = within(dom.getByRole('dialog', { name: 'Save & load' }));
+    fireEvent.input(save.getByRole('textbox', { name: 'Import save' }), { target: { value: 'this is not a save at all' } });
     fireEvent.click(save.getAllByRole('button', { name: 'Load' }).at(-1)!);
     expect(await save.findByText('That does not look like a valid save.')).toBeTruthy();
     expect(redeem).not.toHaveBeenCalled();

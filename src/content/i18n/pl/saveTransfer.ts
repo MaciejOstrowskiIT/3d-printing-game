@@ -1,6 +1,6 @@
 /** UI texts: short save transfer code in the Save dialog (issue #365). One key per line. */
 export const saveTransferTexts = {
-  stTitle: 'Szybkie przeniesienie',
+  stTitle: 'Przenieś na inne urządzenie',
   stHint: 'Wygeneruj krótki kod i wpisz go na drugim urządzeniu w ciągu 30 minut. Potrzebny jest internet.',
   stCreate: 'Wygeneruj kod',
   stCreating: 'Generuję kod…',

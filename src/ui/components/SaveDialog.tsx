@@ -87,20 +87,24 @@ export function SaveDialog() {
 
         <SaveTransfer open={open} save={activeSave} />
 
-        <h3>{t('sExport')}</h3>
-        <p class="hint">{t('sExportHint')}</p>
-        <textarea id="save-code" aria-label={t('sExport')} readOnly value={code} rows={3} onFocus={e => (e.currentTarget as HTMLTextAreaElement).select()} />
-        <div class="ctl"><button class="btn-main" onClick={copy}>{copied ? t('sCopied') : t('sCopy')}</button><button onClick={download}>{t('sDownload')}</button></div>
-        {copyFailed && <p class="hint bad" role="status">{t('sCopyFail')}</p>}
+        <section class="save-section" aria-labelledby="save-export-title">
+          <h3 id="save-export-title">{t('sExport')}</h3>
+          <p class="hint">{t('sExportHint')}</p>
+          <textarea id="save-code" aria-label={t('sExport')} readOnly value={code} rows={3} onFocus={e => (e.currentTarget as HTMLTextAreaElement).select()} />
+          <div class="ctl"><button class="btn-main" onClick={copy}>{copied ? t('sCopied') : t('sCopy')}</button><button onClick={download}>{t('sDownload')}</button></div>
+          {copyFailed && <p class="hint bad" role="status">{t('sCopyFail')}</p>}
+        </section>
 
-        <h3>{t('sImport')}</h3>
-        <p class="hint">{t('sImportHint')}</p>
-        <textarea aria-label={t('sImport')} value={input} rows={3} placeholder={t('sImportPh')} onInput={e => { fileRead.current++; setInput((e.currentTarget as HTMLTextAreaElement).value); setMsg(null); }} />
-        <div class="ctl">
-          <label class="file-btn"><input type="file" accept=".txt,.json,text/plain,application/json" onChange={fromFile} />{t('sFile')}</label>
-          <button class="btn-main" disabled={!input.trim() || loading} onClick={() => void load()}>{loading ? t('stLoading') : t('sLoad')}</button>
-        </div>
-        {msg && <p class={'hint ' + (msg.kind === 'bad' ? 'bad' : 'good')} role="status">{msg.text}</p>}
+        <section class="save-section" aria-labelledby="save-import-title">
+          <h3 id="save-import-title">{t('sImport')}</h3>
+          <p class="hint">{t('sImportHint')}</p>
+          <textarea aria-label={t('sImport')} value={input} rows={3} placeholder={t('sImportPh')} onInput={e => { fileRead.current++; setInput((e.currentTarget as HTMLTextAreaElement).value); setMsg(null); }} />
+          <div class="ctl">
+            <label class="file-btn"><input type="file" accept=".txt,.json,text/plain,application/json" onChange={fromFile} />{t('sFile')}</label>
+            <button class="btn-main" disabled={!input.trim() || loading} onClick={() => void load()}>{loading ? t('stLoading') : t('sLoad')}</button>
+          </div>
+          {msg && <p class={'hint ' + (msg.kind === 'bad' ? 'bad' : 'good')} role="status">{msg.text}</p>}
+        </section>
       </div>
     </dialog>
   );
