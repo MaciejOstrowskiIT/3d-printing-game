@@ -17,6 +17,7 @@ export const hudTexts = {
   toastFilament: 'Filament',
   toastFilLow: 'Running low',
   toastFilOut: 'Ran out',
+  toastFilAuto: 'Ran out · Auto-buy is on',
   dismissHint: 'Dismiss hint',
   popClose: 'Close panel',
   popStock: 'In stock by project',
