@@ -1,0 +1,27 @@
+name = "drukarnia-transfer"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Browsers only: any non-browser client can fake the Origin header, the rate limits below are the real guard.
+ALLOWED_ORIGINS = "https://maciejostrowskiit.github.io,*.crazygames.com,*.poki.com,*.poki-gdn.com"
+
+# Saves waiting to be picked up; each one expires 30 minutes after upload.
+# Create once with `npx wrangler kv namespace create SAVES` and paste the printed id here.
+[[kv_namespaces]]
+binding = "SAVES"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Workers Rate Limiting, per IP. Uploads: a player needs one per transfer.
+[[unsafe.bindings]]
+name = "UPLOAD_LIMITER"
+type = "ratelimit"
+namespace_id = "2001"
+simple = { limit = 5, period = 60 }
+
+# Lookups: enough for typos, far too few to guess codes (887M of them, each alive for 30 minutes).
+[[unsafe.bindings]]
+name = "LOOKUP_LIMITER"
+type = "ratelimit"
+namespace_id = "2002"
+simple = { limit = 20, period = 60 }

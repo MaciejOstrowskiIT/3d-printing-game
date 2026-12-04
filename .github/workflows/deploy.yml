@@ -34,6 +34,8 @@ jobs:
           VITE_UMAMI_ENDPOINT: ${{ vars.UMAMI_ENDPOINT }}
           # Bug report worker (infra/report-worker); empty falls back to an Umami event.
           VITE_REPORT_ENDPOINT: ${{ vars.REPORT_ENDPOINT }}
+          # Save transfer worker (infra/transfer-worker); empty hides the short transfer code.
+          VITE_TRANSFER_ENDPOINT: ${{ vars.TRANSFER_ENDPOINT }}
       # Preview of unmerged work at /staging/ (branch `staging`, see AGENTS.md). It must never block the real deploy,
       # so every step of it may fail without failing the job.
       - name: Check for the staging branch

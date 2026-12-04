@@ -1,0 +1,20 @@
+/** UI texts: short save transfer code in the Save dialog (issue #365). One key per line. */
+export const saveTransferTexts = {
+  stTitle: 'Quick transfer',
+  stHint: 'Get a short code and type it on the other device within 30 minutes. Needs an internet connection.',
+  stCreate: 'Get a code',
+  stCreating: 'Getting a code…',
+  stValid: 'Valid until {0}',
+  stExpired: 'The code has expired. Get a new one.',
+  stCopy: 'Copy code',
+  stEnter: 'Code from another device',
+  stPh: 'e.g. K7F-9QX',
+  stLoading: 'Loading…',
+  stOffline: 'No connection. Try again, or use the save code or file below.',
+  stNotFound: 'No such code, or it has expired (codes last 30 minutes).',
+  stBadCode: 'The code has 6 characters, e.g. K7F-9QX.',
+  stBusy: 'Too many attempts. Wait a minute.',
+  stFailed: 'Something went wrong. Try again, or use the save code or file below.',
+  sCopyFail: 'Could not copy. Select the whole code by hand or download the file.',
+  sTruncated: 'This code is incomplete, probably cut off while copying. Copy the whole code again or use the file.',
+};
