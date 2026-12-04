@@ -1,0 +1,18 @@
+name: Staging
+
+# A push to the `staging` branch redeploys the site: the deploy workflow builds `main` for the root and `staging` for
+# /staging/, runs the e2e suite on main and publishes both. Dispatching with GITHUB_TOKEN does start a run.
+on:
+  push:
+    branches: [staging]
+
+permissions:
+  actions: write
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

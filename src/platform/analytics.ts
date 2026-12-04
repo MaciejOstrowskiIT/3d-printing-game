@@ -2,6 +2,8 @@
  *  Cookieless and anonymous: Umami derives a daily-rotating visitor hash server-side, the game sends no ids.
  *  Disabled unless VITE_UMAMI_HOST and VITE_UMAMI_WEBSITE_ID are set at build time. */
 
+import { STAGING } from './Platform';
+
 export type EventData = Record<string, string | number | boolean>;
 
 export interface Analytics {
@@ -75,7 +77,7 @@ export function analyticsFromEnv(allowed: () => boolean = () => true): Analytics
   const env = import.meta.env;
   const host = env.VITE_UMAMI_HOST as string | undefined;
   const website = env.VITE_UMAMI_WEBSITE_ID as string | undefined;
-  if (!host || !website) return noAnalytics;
+  if (!host || !website || STAGING) return noAnalytics;
   if (env.DEV && !env.VITE_UMAMI_DEV) return noAnalytics;
   return createUmami({ host, website, endpoint: env.VITE_UMAMI_ENDPOINT as string | undefined }, undefined, undefined, allowed);
 }
