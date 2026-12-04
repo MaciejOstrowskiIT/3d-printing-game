@@ -13,6 +13,7 @@ import { progressTexts } from './en/progress';
 import { qualityTexts } from './en/quality';
 import { researchTexts } from './en/research';
 import { researchFilterTexts } from './en/researchFilter';
+import { saveConflictTexts } from './en/saveConflict';
 import { sideTexts } from './en/side';
 import { statsTexts } from './en/stats';
 import { summaryTexts } from './en/summary';
@@ -38,6 +39,7 @@ export const en: Dict = {
   ...qualityTexts,
   ...researchTexts,
   ...researchFilterTexts,
+  ...saveConflictTexts,
   ...sideTexts,
   ...statsTexts,
   ...summaryTexts,

@@ -13,10 +13,11 @@ test('selects chart points and filters the workshop results by period', async ({
   state.financeTime += PERIOD_SECONDS;
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Load a save', exact: true }).click();
+  await page.getByRole('button', { name: 'Move save to another device', exact: true }).click();
   const save = page.getByRole('dialog', { name: 'Saved game' });
   await save.getByRole('textbox', { name: 'Load a save' }).fill(JSON.stringify(state));
   await save.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Compare saves' }).getByRole('button', { name: 'Use imported save' }).click();
   await expect(save.getByRole('status')).toHaveText('Save loaded.');
   await save.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();

@@ -25,6 +25,15 @@ describe('CrazyGames account storage', () => {
     expect(data.m.get('save')).toBe('old-progress');
   });
 
+  it('can check for an account save without first copying the device save', () => {
+    const data = module(), local = mem();
+    local.set('save', 'device-progress');
+    const s = accountStorage(data, local);
+    expect(s.get('save', false)).toBeNull();
+    expect(data.m.has('save')).toBe(false);
+    expect(local.get('save')).toBe('device-progress');
+  });
+
   it('prefers account data over an older local save', () => {
     const data = module(), local = mem();
     data.setItem('save', 'account');

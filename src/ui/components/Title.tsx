@@ -53,7 +53,7 @@ export function Title() {
             <button class="ghost" onClick={() => { if (sure) startGame(true); else setSure(true); }}>{sure ? t('tNewSure') : t('tNew')}</button>
           )}
           <button class="ghost" onClick={() => startTutorial()}>{resume ? t('tutContinue') : t('tutOpen')}</button>
-          <button class="ghost" onClick={() => { dialog.value = 'save'; }}>{t('tLoad')}</button>
+          <button class="ghost" onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>
         </div>
         <Settings class="settings title-settings" />
       </div>
