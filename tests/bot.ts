@@ -49,10 +49,10 @@ export function botDecision(game: Pick<Game, 's' | 'act'>, t: number, opts: BotO
     if (!has(s, 'autocena') && Math.round(t) % 3 === 0) autoPrice(s);
     const reserve = spoolPrice(s) * 2;
     if (s.farmOn && supply(s) < drawP(s) + 20 && panelCost(s) < s.zl - reserve) game.act('panel');
-    else if (!(has(s, 'slicer') && s.farm >= 5) && s.farmOn && farmCost(s) < (s.zl - reserve) * 0.7 && supply(s) >= drawP(s) + 20) game.act('farm');
+    else if (!savingForLiftoff(s) && s.farmOn && farmCost(s) < (s.zl - reserve) * 0.7 && supply(s) >= drawP(s) + 20) game.act('farm');
     // A single FDM printer waits while another printer type returns more for the money.
     else if (autoCost(s) < (s.zl - reserve) * 0.5 && !betterType(s)) game.act('auto');
-    if (!(has(s, 'slicer') && s.farm >= 5) && mktCost(s) < (s.zl - reserve) * 0.3) game.act('mkt');
+    if (!savingForLiftoff(s) && mktCost(s) < (s.zl - reserve) * 0.3) game.act('mkt');
     // Server racks: spare money into compute, like campaigns, until liftoff is within reach.
     if (racksUnlocked(s) && !savingForLiftoff(s) && rackCost(s) < (s.zl - reserve) * 0.3) game.act('rack');
     if (s.ord && !s.ord.acc) game.act('oacc');

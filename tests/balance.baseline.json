@@ -1,29 +1,29 @@
 {
   "phases": {
-    "Workshop": 207.20833333333334,
-    "Space": 84.89166666666665,
-    "Full run": 292.05
+    "Workshop": 216.275,
+    "Space": 85.63333333333333,
+    "Full run": 301.925
   },
   "goals": {
     "Print 10 figurines": 0.16666666666666666,
     "Sell 30 figurines": 0.8166666666666667,
     "Buy an extra printer": 7.008333333333334,
-    "Deliver your first order": 7.908333333333333,
-    "Earn a reputation point": 7.908333333333333,
-    "Unlock your first node": 7.908333333333333,
-    "Grow to 5 printers": 10.291666666666666,
-    "First automation": 18.641666666666666,
-    "Print 10K figurines": 46.075,
-    "Pricing algorithm": 88.74166666666666,
-    "Server room: 50 racks": 105.00833333333334,
-    "Input shaping": 130.49166666666667,
-    "Memory for the farm design": 157.125,
-    "First printer farm": 157.925,
-    "Power the farms: 3 panels": 159.425,
-    "Autonomous board": 209.04166666666666,
-    "Leave Earth": 209.04166666666666,
-    "Self-replication": 210.3,
-    "Process 1% of the belt": 230.49166666666667,
-    "Process the whole belt": 292.05
+    "Deliver your first order": 7.775,
+    "Earn a reputation point": 7.775,
+    "Unlock your first node": 7.775,
+    "Grow to 5 printers": 10.375,
+    "First automation": 18.541666666666668,
+    "Print 10K figurines": 45.13333333333333,
+    "Pricing algorithm": 87.125,
+    "Server room: 50 racks": 106.775,
+    "Input shaping": 128.175,
+    "Memory for the farm design": 151.525,
+    "First printer farm": 154.39166666666668,
+    "Power the farms: 3 panels": 156.925,
+    "Autonomous board": 218.225,
+    "Leave Earth": 218.225,
+    "Self-replication": 219.56666666666666,
+    "Process 1% of the belt": 240.36666666666667,
+    "Process the whole belt": 301.925
   }
 }

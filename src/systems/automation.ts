@@ -17,8 +17,11 @@ import { assignPlannedPoints } from './pointPlan';
 
 const on = (s: GameState, id: string) => has(s, id) && !!s.amOn[id];
 
+const liftoffNode = TREE.find(n => n.liftoff);
+
 /** Liftoff is within reach (its prerequisites are done): automations stop spending so the shop can save up. */
-export const savingForLiftoff = (s: GameState) => !has(s, 'replik') && TREE.some(n => n.liftoff && (n.req ?? []).every(r => has(s, r))) && s.farm >= 5;
+export const savingForLiftoff = (s: GameState) =>
+  !has(s, 'replik') && !!liftoffNode && (liftoffNode.req ?? []).every(r => has(s, r)) && s.farm >= (liftoffNode.need?.target ?? 0);
 
 /** Dynamic pricing, once per second. Aims for the price that sells what the printers make, plus a slow drain of
  *  extra stock (never more than autoPriceMaxDrain × production), and moves there by at most autoPriceStep a second.
