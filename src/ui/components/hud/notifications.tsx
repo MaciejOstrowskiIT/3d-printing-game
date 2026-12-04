@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { STORY_MSG } from '../../../content/story';
 import { MARKET_EVENT } from '../../../content/events';
+import { autobuyOn } from '../../../systems/filament';
 import { clearAllNotes, clearNote, game, hideNoteToast, inbox, noteToasts, pushNote, useS, type Note } from '../../store';
 import { dict, fmt, li, localTime, t } from '../../i18n';
 import { NOTE_TARGETS } from '../../noteTargets';
@@ -79,7 +80,10 @@ function describe(kind: NotificationKind, id: string): { title: string; body: st
     case 'daily': return { title: t('toastDaily'), body: t('dTitle') };
     case 'market': return { title: t('toastMarket'), body: s.mev ? MARKET_EVENT[s.mev.id]?.name[li()] ?? '' : '' };
     case 'breakdown': return { title: t('toastBreakdown'), body: t('brkTitle') };
-    case 'filament': return { title: t('toastFilament'), body: id.endsWith(':out') ? t('toastFilOut') : t('toastFilLow') };
+    case 'filament': return {
+      title: t('toastFilament'),
+      body: t(autobuyOn(s) ? 'toastFilAuto' : id.endsWith(':out') ? 'toastFilOut' : 'toastFilLow'),
+    };
   }
 }
 

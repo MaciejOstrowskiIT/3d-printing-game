@@ -28,7 +28,7 @@ export function FilamentPanel() {
     <section class="pop-body pop-fil-body">
       <h2>{t('popFilNow')}</h2>
       <p class="pop-fil-now"><b>{MATERIAL[v.id].name[li()]}</b><span>{mass(v.fil)}</span><small>{runway}</small></p>
-      <div class="pop-buy" role="group" aria-label={t('popFilBuy')}>
+      <div class="pop-buy" role="group" aria-label={t('popFilBuy')} tabIndex={-1}>
         <BuyButton action={`spool:${v.id}`} cost={v.cost} have={v.funds} label={t('materialBuy', mass(v.grams), money(v.cost))} />
         <BuyButton action={`spool:${v.id}:10`} cost={v.cost10} have={v.funds} label={t('materialBuy', mass(10_000), money(v.cost10))} />
         <BuyButton action={`spool:${v.id}:100`} cost={v.cost100} have={v.funds} label={t('materialBuy', mass(100_000), money(v.cost100))} />

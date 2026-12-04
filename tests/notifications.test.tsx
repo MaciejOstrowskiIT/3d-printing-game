@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createState, type GameState } from '../src/core/state';
 import { NOTE_TARGETS, type NoteTarget } from '../src/ui/noteTargets';
 import { notifications } from '../src/ui/notifications';
-import { clearAllNotes, inbox, loadDebugState, noteToasts } from '../src/ui/store';
+import { act, clearAllNotes, game, inbox, loadDebugState, noteToasts } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -15,6 +15,13 @@ const shop = (over: Partial<GameState> = {}): GameState => ({ ...createState(), 
 const kinds = (s: GameState) => notifications(s).map(n => n.kind).sort();
 
 describe('notifications()', () => {
+  it.each([[1, 'filament:out', true], [100, 'filament:low', false]] as const)(
+    'targets the Filament panel with %i grams left',
+    (fil, id, urgent) => {
+      expect(notifications(shop({ fil }))).toEqual([{ id, kind: 'filament', urgent, target: 'filament' }]);
+    },
+  );
+
   it('assigns targets to order, daily and filament notifications', () => {
     const dord = { day: 3, n: 10, pay: 5, c: 0, done: false };
     const items = notifications(shop({ ord: order, dday: 3, today: 3, dord, fil: 1 }));
@@ -107,6 +114,16 @@ describe('toasts and the notification inbox', () => {
     await waitFor(() => expect(c.querySelector('.note-toast')).not.toBeNull());
   };
 
+  it.each([
+    ['en', true, 'Ran out · Auto-buy is on'],
+    ['pl', true, 'Skończył się · Automatyczny zakup jest włączony'],
+    ['en', false, 'Ran out'],
+  ] as const)('uses the %s warning copy with auto-buy set to %s', async (lang, autobuy, body) => {
+    const c = renderHealthyApp(shop(), lang);
+    loadDebugState(shop({ fil: 1, done: ['dysza', 'autobuy'], amOn: { autobuy } }));
+    await waitFor(() => expect(c.querySelector('.note-toast b')?.textContent).toBe(body));
+  });
+
   it.each(['click', 'Enter', ' '])('takes a filament toast to the purchase action via %j', async activation => {
     const c = renderHealthyApp(shop(), 'en');
     loadDebugState(shop({ fil: 1, zl: 1000 }));
@@ -132,7 +149,7 @@ describe('toasts and the notification inbox', () => {
     expect(inbox.value).toHaveLength(1);
   });
 
-  it('replaces the inbox with Filament and keeps the entry until separately dismissed', async () => {
+  it('focuses the buy group when all purchases are disabled and keeps the inbox entry until dismissed', async () => {
     const c = renderHealthyApp(shop({ fil: 1, zl: 0 }), 'en');
     const bell = c.querySelector('.hud-notif .chip')!;
     fireEvent.click(bell);
@@ -142,15 +159,34 @@ describe('toasts and the notification inbox', () => {
     fireEvent.click(action);
     await waitFor(() => {
       expect(c.querySelector('.pop-notif')).toBeNull();
-      const loan = c.querySelector('.pop-fil .loan-actions button');
-      expect(loan).not.toBeNull();
-      expect(document.activeElement).toBe(loan);
+      const buyGroup = c.querySelector('.pop-fil .pop-buy[aria-label="Buy filament"]');
+      expect(buyGroup?.querySelectorAll('button:disabled')).toHaveLength(3);
+      expect(document.activeElement).toBe(buyGroup);
     });
     expect(inbox.value).toHaveLength(1);
     fireEvent.click(bell);
     fireEvent.click(c.querySelector('.notif-list .notif-clear')!);
     expect(inbox.value).toHaveLength(0);
   });
+
+  it.each([['en', 'Open Filament'], ['pl', 'Otwórz filament']] as const)(
+    'opens Filament from a recovered warning in the %s inbox',
+    async (lang, label) => {
+      const c = renderHealthyApp(shop({ fil: 1, zl: 1000, auto: 0 }), lang);
+      expect(inbox.value).toHaveLength(1);
+      expect(act('spool:pla')).toBe(true);
+      expect(notifications(game.s)).toEqual([]);
+      fireEvent.click(c.querySelector('[data-pop="notif"]')!);
+      expect(c.querySelector('.notif-panel .ev')).toBeNull();
+      fireEvent.click(c.querySelector(`.notif-list button[aria-label="${label}"]`)!);
+      await waitFor(() => {
+        expect(c.querySelector('.pop-fil .pop-fil-now')).not.toBeNull();
+        const buy = c.querySelector<HTMLButtonElement>('.pop-fil .pop-buy button');
+        expect(buy?.disabled).toBe(false);
+        expect(document.activeElement).toBe(buy);
+      });
+    },
+  );
 
   it('takes an order inbox entry to the Orders card', async () => {
     const c = renderHealthyApp(shop({ ord: order, tab: 'r' }), 'en');
