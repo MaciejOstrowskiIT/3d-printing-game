@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { seededRng } from '../../src/core/ctx';
+import { newPeriod, PERIOD_SECONDS } from '../../src/systems/workshopStats';
 import { loadStage, type Stage } from '../fixtures';
 import { expectHealthy, openFundsPanel, openNotifications, test } from '../helpers';
 
@@ -104,7 +105,11 @@ test('notifications panel matches the baseline', async ({ page, isMobile }) => {
 });
 
 test('HUD funds panel matches the baseline', async ({ page, isMobile }) => {
-  await openFrozenStage(page, isMobile, 'factory');
+  const finance = [newPeriod(0), newPeriod(1), newPeriod(2)];
+  finance[0].cash.sales = 140;
+  finance[1].cash.filament = 36;
+  finance[2].cash.sales = 200;
+  await openFrozenStage(page, isMobile, 'factory', { finance, financeTime: 2 * PERIOD_SECONDS });
   await openFundsPanel(page);
   const panel = page.locator('.hud-pop.pop-funds');
   if (isMobile) {
