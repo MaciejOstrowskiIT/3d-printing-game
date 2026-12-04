@@ -118,7 +118,7 @@ export function Hud() {
         <div class="chips-more">
           {!v.sp && compute}
           <Chip show={!v.sp && v.farmOn} icon="power" label={t('power')} value={fmt(d.en) + '%'} warn={v.weakPower}
-            onAct={v.weakPower ? NOTE_TARGETS.power.go : undefined} actHint={NOTE_TARGETS.power.label[li()]} />
+            onAct={NOTE_TARGETS.power.go} actHint={NOTE_TARGETS.power.label[li()]} />
           <Chip show={v.real} icon="real" label={t('realBadge')} value={t('realBadgeV')} />
           <PlaytimeChip />
         </div>

@@ -42,16 +42,16 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
     ['repair', { brk: 0.3 }, 'Repair'],
     ['market', { mev: offer }, 'Buy'],
     ['story', { msg: 'mum' }, 'OK'],
-  ] as const)('opens the %s action in the Workshop from a received notification', async (target, state, action) => {
+  ] as const)('opens the %s card in the notification panel from a received notification', async (target, state, action) => {
     const c = renderShop(shop({ tab: 'r', ...state }));
     openInboxLink(c, target);
     await waitFor(() => {
-      expect(c.querySelector('.hud-pop')).toBeNull();
-      expect(c.querySelector('.workshop-layout')?.getAttribute('data-view')).toBe(phone ? 'p' : 's');
-      const button = c.querySelector(`#main-panel [data-note-destination="${target}"] button`);
+      const button = c.querySelector(`.hud-pop [data-note-destination="${target}"] button`);
       expect(button?.textContent).toBe(action);
       expect(document.activeElement).toBe(button);
     });
+    // The Workshop page itself carries no such card, so it never moves when one arrives.
+    expect(c.querySelector(`#main-panel [data-note-destination="${target}"]`)).toBeNull();
   });
 
   it('links a new low-power toast to the solar panel purchase', async () => {

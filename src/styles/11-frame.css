@@ -30,6 +30,7 @@ body.space .side{background-color:var(--bg);color:var(--ink)}
 .side-journal{min-height:0}
 .side-journal h2{font-size:18px;padding:10px 12px 6px}
 .side-journal .log{background:transparent;color:var(--mute);min-height:0;overflow-wrap:anywhere;flex:none;cursor:default;padding:0 12px 10px}
+.side-journal .log:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;border-radius:10px}
 .side-journal .log li{opacity:1;padding:4px 0}
 .side-journal .log li+li{border-top:1px solid var(--line)}
 .side-journal .log li:first-child{color:var(--ink)}

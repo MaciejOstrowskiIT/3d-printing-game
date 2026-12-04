@@ -3,7 +3,7 @@ import { useRef } from 'preact/hooks';
 import { adState, storageGet, storageSet, storageDelete } from '../platform/Platform';
 import { haptic } from '../platform/haptics';
 import { createGame, type Action } from '../core/game';
-import { importSave, migrate, serialize } from '../core/save';
+import { migrate, serialize } from '../core/save';
 import type { GameState } from '../core/state';
 import { PLACEMENT } from '../systems/rewarded';
 import { TUTORIAL_KEY, TUTORIAL_PACE, quiet, stepDone, tutorialBase, tutorialState } from '../systems/tutorial';
@@ -23,7 +23,11 @@ type SaveSlot = 0 | 1;
 type StoredSaves = [primary: string | null, device: string | null];
 let seenSaves: StoredSaves = [null, null];
 const readSaves = (): StoredSaves => [platform.loadGame(), platform.loadDeviceGame?.() ?? null];
-const parseSave = (raw: string | null) => raw === null ? null : importSave(raw);
+/** A save read from the platform: as lenient as before (migrate fills what is missing), unlike an import code. */
+const parseSave = (raw: string | null) => {
+  if (raw === null) return null;
+  try { return migrate(JSON.parse(raw)); } catch { return null; }
+};
 const sameSave = (a: GameState, b: GameState) => sameValue({ ...a, ts: 0 }, { ...b, ts: 0 });
 
 type SaveConflict = { current: GameState; incoming: GameState } & (
