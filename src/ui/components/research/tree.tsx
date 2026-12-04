@@ -152,6 +152,12 @@ export function Tree() {
   const pages = TREE_PAGES.map((cols, i) => ({ i, cols: cols.filter(c => allVisible.some(n => n.col === c)) })).filter(p => p.cols.length);
   const page = pages.find(p => p.cols.includes(selectedBranch)) ?? pages[0];
   const branches = page?.cols ?? [];
+  // On opening the phone tree, use the first page with ready research if the current page has none.
+  useLayoutEffect(() => {
+    if (isWide || filter !== 'now' || branches.some(c => counts[c] > 0)) return;
+    const firstReadyBranch = pages.flatMap(p => p.cols).find(c => counts[c] > 0);
+    if (firstReadyBranch !== undefined) ui(s => { s.br = firstReadyBranch; });
+  }, []);
   const pageNodes = allVisible.filter(n => branches.includes(n.col));
   const lang = li();
   const matches = (n: TreeNode) => treeMatch(nodeStatus(game.s, n), n, filter, query, lang);

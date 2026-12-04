@@ -1,5 +1,5 @@
 import type { TreeNode } from '../../../content/tree';
-import { opsCap, opsRate } from '../../../core/formulas';
+import { opsBaseRate, opsCap, opsRate } from '../../../core/formulas';
 import type { GameState } from '../../../core/state';
 import { nodeStatus, nodeZl } from '../../../systems/research';
 
@@ -27,6 +27,10 @@ export function nextResearch(s: GameState, nodes: readonly TreeNode[]): NextRese
   const wyd = Math.max(0, (node.wyd ?? 0) - s.inv);
   const overCap = node.ops > opsCap(s);
   const rate = opsRate(s);
-  const eta = !overCap && ops > 0 && !zl && !qp && !wyd && rate > 0 ? ops / rate : null;
+  let eta = null;
+  if (!overCap && ops > 0 && !zl && !qp && !wyd && rate > 0) {
+    const boostedEta = ops / rate;
+    eta = boostedEta <= s.surgeT ? boostedEta : s.surgeT + (ops - s.surgeT * rate) / opsBaseRate(s);
+  }
   return { node, ops, zl, qp, wyd, overCap, eta };
 }

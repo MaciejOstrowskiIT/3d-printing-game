@@ -2,7 +2,7 @@
 import { fireEvent, waitFor } from '@testing-library/preact';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NODE, TREE } from '../src/content/tree';
-import { opsCap, opsRate } from '../src/core/formulas';
+import { opsBaseRate, opsCap, opsRate } from '../src/core/formulas';
 import { createState } from '../src/core/state';
 import { nodeStatus } from '../src/systems/research';
 import { nextResearch } from '../src/ui/components/research/nextResearch';
@@ -71,12 +71,25 @@ describe('nextResearch (#318)', () => {
     expect(x.eta).toBeNull();
   });
 
+  it('uses the base compute rate after the surge expires', () => {
+    const node = NODE.chlodzenie;
+    const s = { ...early(), surgeT: 1 };
+    const computeAfterSurge = node.ops - s.surgeT * opsRate(s);
+    expect(nextResearch(s, [node])?.eta).toBeCloseTo(s.surgeT + computeAfterSurge / opsBaseRate(s));
+  });
+
+  it('uses the boosted rate if the node will be affordable during the surge', () => {
+    const node = NODE.chlodzenie;
+    const s = { ...early(), ops: node.ops - 1, surgeT: 1 };
+    expect(nextResearch(s, [node])?.eta).toBeCloseTo(1 / opsRate(s));
+  });
+
   it('is null when everything is affordable', () => {
     expect(nextResearch({ ...early(), ops: 1e9, zl: 1e9 }, TREE)).toBeNull();
   });
 });
 
-describe('research tree on a phone with nothing to buy (#318)', () => {
+describe('research tree on a phone (#318)', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: media === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
   });
@@ -103,5 +116,16 @@ describe('research tree on a phone with nothing to buy (#318)', () => {
     await waitFor(() => expect(c.querySelector('.tree')).not.toBeNull());
     expect(c.querySelector('.tfilter .seg button[aria-pressed="true"]')?.textContent).toBe('Available now');
     expect(c.querySelector('.tree-next')).toBeNull();
+  });
+
+  it('opens the page with ready research when the selected page has none', async () => {
+    const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r', br: 0, ops: NODE.chlodzenie.ops }, 'en');
+    await waitFor(() => expect(c.querySelector('.tpages [aria-selected="true"]')?.textContent).toBe('Back office1'));
+    expect(c.querySelector('.tfilter .seg button[aria-pressed="true"]')?.textContent).toBe('Available now');
+    expect(c.querySelector('.ncell:not(.off) #n-chlodzenie.ready')).not.toBeNull();
+    expect(c.querySelector('.tree-none')).toBeNull();
+
+    fireEvent.click(c.querySelector('.tpages [aria-selected="false"]')!);
+    await waitFor(() => expect(c.querySelector('.tpages [aria-selected="true"]')?.textContent).toBe('Company'));
   });
 });
