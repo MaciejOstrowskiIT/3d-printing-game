@@ -6,6 +6,10 @@ export const researchFilterTexts = {
   trfSearch: 'Szukaj badań',
   trfSearchHint: 'Nazwa lub efekt',
   trfNone: 'Brak pasujących badań.',
+  trfNext: 'Następne: {0}',
+  trfShort: 'brakuje {0}',
+  trfEta: 'ok. {0}',
+  trfOverCap: 'koszt {0} mocy, limit {1}: dodaj pamięć w Komputerze',
   trfLabel: 'Pokaż badania',
   trfBranchReady: '{0} · {1} dostępne',
 };

@@ -3,7 +3,7 @@ import { useRef } from 'preact/hooks';
 import { adState, storageGet, storageSet, storageDelete } from '../platform/Platform';
 import { haptic } from '../platform/haptics';
 import { createGame, type Action } from '../core/game';
-import { migrate, serialize } from '../core/save';
+import { importSave, migrate, serialize } from '../core/save';
 import type { GameState } from '../core/state';
 import { PLACEMENT } from '../systems/rewarded';
 import { TUTORIAL_KEY, TUTORIAL_PACE, quiet, stepDone, tutorialBase, tutorialState } from '../systems/tutorial';
@@ -19,8 +19,38 @@ import { displayNow, displayTick, displayVer, pauseDisplay } from './uiClock';
 import type { PopId } from './components/hud/chip';
 import type { NoteTarget } from './noteTargets';
 
-function loadSaved() {
-  try { const raw = platform.loadGame(); return raw ? migrate(JSON.parse(raw)) : undefined; } catch { return undefined; }
+type SaveSlot = 0 | 1;
+type StoredSaves = [primary: string | null, device: string | null];
+let seenSaves: StoredSaves = [null, null];
+const readSaves = (): StoredSaves => [platform.loadGame(), platform.loadDeviceGame?.() ?? null];
+const parseSave = (raw: string | null) => raw === null ? null : importSave(raw);
+const sameSave = (a: GameState, b: GameState) => sameValue({ ...a, ts: 0 }, { ...b, ts: 0 });
+
+type SaveConflict = { current: GameState; incoming: GameState } & (
+  { source: 'platform'; slot: SaveSlot; deviceVsAccount?: boolean } | { source: 'import'; onImported: () => void }
+);
+export const saveConflict = signal<SaveConflict | null>(null);
+
+/** Before writing, check for progress from a different tab or an updated platform save. */
+function checkStoredSaves(slots: SaveSlot[] = [0, 1]) {
+  const latest = readSaves();
+  for (const index of slots) {
+    const raw = latest[index];
+    if (raw === seenSaves[index]) continue;
+    seenSaves[index] = raw;
+    const other = index === 0 ? 1 : 0;
+    if (latest[other] === raw) seenSaves[other] = raw;
+    const incoming = parseSave(raw);
+    if (!incoming) continue;
+    const current = currentSave();
+    if (sameSave(current, incoming)) {
+      current.ts = Math.max(current.ts, incoming.ts);
+      continue;
+    }
+    saveConflict.value = { current, incoming, source: 'platform', slot: index };
+    return true;
+  }
+  return false;
 }
 
 /** The game starts empty; loadSavedGame() fills it once the platform is ready (a portal SDK may hold the save). */
@@ -31,11 +61,19 @@ let clock = new WorkshopClock(0, lastT);
 
 /** Loads the save through the platform. Call after platform.init(), before the first render. */
 export function loadSavedGame() {
-  const saved = loadSaved();
+  seenSaves = readSaves();
+  const [primary, device] = seenSaves.map(parseSave);
+  const conflict = device && primary && !sameSave(device, primary);
+  const saved = conflict ? device : primary && (!device || primary.ts >= device.ts) ? primary : device;
+  saveConflict.value = null;
   if (!saved) return;
   game.load(saved);
   lastT = performance.now();
   clock = new WorkshopClock(saved.serverThrough ?? 0, lastT);
+  if (conflict) {
+    saveConflict.value = { current: device, incoming: primary, source: 'platform', slot: 0, deviceVsAccount: true };
+  }
+  bump();
 }
 
 /** State version counter, bumped after every tick and action. Components read state through useS, which depends on it. */
@@ -93,8 +131,16 @@ const save = () => {
   // The tutorial lives in its own slot; the main save is never written while it runs.
   if (tutorial.value) { saveTutorial(); return; }
   if ((import.meta.env.DEV || import.meta.env.MODE === 'qa') && debugStateLoaded) return;
+  if (saveConflict.value || checkStoredSaves()) return;
   game.s.serverThrough = clock.checkpoint(lastT);
-  platform.saveGame(serialize(game.s));
+  const ts = Date.now();
+  const json = serialize(game.s, ts);
+  platform.saveGame(json, seenSaves[1] ?? undefined);
+  const latest = readSaves();
+  for (const index of [0, 1] as const) {
+    if (latest[index] === json || latest[index] === null) seenSaves[index] = latest[index];
+  }
+  if (latest.includes(json)) game.s.ts = ts;
 };
 
 /** The guided tutorial (systems/tutorial.ts): its step and baseline, or null when it is not running. While it runs, the
@@ -104,6 +150,7 @@ export const tutorial = signal<{ step: number; base: TutorialBase } | null>(null
 /** HUD panel that is open (funds, filament, stock, notifications); the tutorial waits for the player to open one. */
 export const hudPop = signal<string | null>(null);
 let mainState: GameState | null = null;
+export const currentSave = () => mainState ?? game.s;
 
 function saveTutorial() {
   const t = tutorial.value;
@@ -180,7 +227,12 @@ export function exitTutorial() {
   bump();
 }
 
-export function act(a: Action) { const ok = game.act(a); bump(); return ok; }
+export function act(a: Action) {
+  if (saveConflict.value) return false;
+  const ok = game.act(a);
+  bump();
+  return ok;
+}
 
 /** The name can be edited on the title screen, where the autosave loop does not run. */
 export function renameWorkshop(name: string) {
@@ -189,6 +241,7 @@ export function renameWorkshop(name: string) {
 /** View-only state changes (active tab, research branch). */
 export function ui(fn: (s: GameState) => void) { fn(game.s); bump(); }
 export function resetGame(logKey?: string) {
+  if (saveConflict.value || (!tutorial.value && !debugStateLoaded && checkStoredSaves())) return;
   game.reset(logKey);
   restartClock();
   lastT = performance.now();
@@ -305,6 +358,7 @@ export const localDay = (now = new Date()) => Math.floor((now.getTime() - now.ge
 const reportDay = () => act(`day:${localDay()}`);
 
 export function startGame(fresh = false) {
+  if (saveConflict.value || (!debugStateLoaded && checkStoredSaves())) return;
   const resumed = game.s.total > 0 || game.s.meta.runs > 0;
   if (fresh) resetGame('fresh');
   reportDay();
@@ -314,8 +368,47 @@ export function startGame(fresh = false) {
   platform.gameplayStart();
 }
 
-/** Replaces the running game with an imported save. */
-export function loadImported(s: GameState) {
+export function requestSaveImport(incoming: GameState, onImported: () => void) {
+  if (saveConflict.value || (!tutorial.value && !debugStateLoaded && checkStoredSaves())) return;
+  const current = currentSave();
+  if (sameSave(current, incoming)) {
+    onImported();
+    return;
+  }
+  saveConflict.value = { current, incoming, source: 'import', onImported };
+}
+
+export function resolveSaveConflict(useIncoming: boolean) {
+  const conflict = saveConflict.value;
+  if (!conflict) return;
+  // An import can simply be dismissed. Before replacing a save, compare any newly arrived copy.
+  const slots = conflict.source === 'platform' ? [conflict.slot] : undefined;
+  if ((useIncoming || slots) && !debugStateLoaded && checkStoredSaves(slots)) return;
+  saveConflict.value = null;
+  lastT = performance.now();
+  if (conflict.source === 'import') {
+    if (useIncoming) {
+      loadImported(conflict.incoming);
+      conflict.onImported();
+    }
+    return;
+  }
+  if (tutorial.value) exitTutorial();
+  if (useIncoming) {
+    game.load(conflict.incoming);
+    clock = new WorkshopClock(game.s.serverThrough, lastT);
+    awayReport.value = undefined;
+    toasts.value = [];
+    clearAllNotes();
+    hudPop.value = null;
+    bump();
+  }
+  save();
+  void synchronizeClock();
+}
+
+/** Replaces the running game with the chosen import. */
+function loadImported(s: GameState) {
   // An import replaces the main game; leave the tutorial so its stashed state cannot bring the old one back.
   if (tutorial.value) { tutorial.value = null; mainState = null; storageDelete(TUTORIAL_KEY); pauseTracking(false); }
   lastT = performance.now();
@@ -331,6 +424,7 @@ export function loadImported(s: GameState) {
 /** Load a fixture for this page. Keep the player's persisted save intact. */
 export function loadDebugState(s: GameState) {
   debugStateLoaded = true;
+  saveConflict.value = null;
   lastT = performance.now();
   clock = new WorkshopClock(0, lastT);
   game.load(s);
@@ -371,11 +465,11 @@ function restartClock() {
 
 async function synchronizeClock() {
   const current = clock;
-  if (!pageVisible.peek() || tutorial.peek() || pendingSync === current) return;
+  if (!pageVisible.peek() || tutorial.peek() || saveConflict.peek() || pendingSync === current) return;
   pendingSync = current;
   try {
     const sample = await serverTime();
-    if (sample === null || current !== clock || !pageVisible.peek() || tutorial.peek()) return;
+    if (sample === null || current !== clock || !pageVisible.peek() || tutorial.peek() || saveConflict.peek()) return;
     const now = performance.now();
     const missing = clock.synchronize(sample, now);
     if (missing > 0 && !adState.playing && !suspendedDuringAd) {
@@ -417,7 +511,8 @@ export function startLoop() {
       void synchronizeClock();
     }
     lastT = now;
-    if (screen.value !== 'game' || adState.playing || dt <= 0) return;
+    if (saveConflict.value || screen.value !== 'game' || adState.playing || dt <= 0) return;
+    if (resuming && !tutorial.value && !debugStateLoaded && checkStoredSaves()) return;
 
     // A long gap with a visible tab can also mean the device was asleep.
     if (resuming || dt > 2) {

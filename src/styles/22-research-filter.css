@@ -5,3 +5,20 @@
 .tsearch{min-width:0;width:100%;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 16px Barlow,sans-serif}
 .tree-none{margin:4px 0 8px}
 @media (min-width:821px){.tfilter{grid-template-columns:auto minmax(180px,320px);align-items:center;justify-content:space-between}.tfilter .seg button,.tsearch{min-height:36px}}
+/* The line above the tree (#318): what is ready, or the research to save up for and what it still needs (a tap shows
+   it). The same height in every state, so the tree below never moves when something becomes ready. */
+.tree-ready{box-sizing:border-box;min-height:52px;margin-bottom:4px}
+.tree-next{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;width:100%;padding:6px 12px;border:1.5px dashed var(--acc);border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;white-space:normal}
+.tree-next b,.tree-next small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-next b{font-weight:600}
+.tree-next small{color:var(--mute);font-size:13.5px}
+/* Tree controls on a phone (#317): the legend and hint fold under one line, the branch chips wrap instead of
+   sliding out of a scroller with no visible scrollbar ("Automatyka" was cut off), and the branch header is not
+   repeated under the chip that already names it. */
+.tree-help{margin:0 0 8px}
+.tree-help summary{display:flex;align-items:center;min-height:44px;color:var(--mute);font-size:14px;cursor:pointer}
+.tree-help[open] summary{margin-bottom:6px}
+@media(max-width:820px){
+  .brsel{flex-wrap:wrap;overflow:visible}
+  .tree .bh{display:none}
+}

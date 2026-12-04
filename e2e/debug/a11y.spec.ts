@@ -104,7 +104,7 @@ test.describe('axe', () => {
     } else {
       await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
     }
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: 'Move save to another device', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Saved game' })).toBeVisible();
     await expectNoViolations(page, 'Save dialog');
     await page.keyboard.press('Escape');

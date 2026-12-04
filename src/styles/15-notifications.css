@@ -38,4 +38,10 @@
   .hud-notif .chip.notif{position:relative;min-width:44px;height:28px;padding:0 12px;border-radius:999px;flex-direction:row;justify-content:center}
   .hud-notif .chip.notif::after{content:'';position:absolute;inset:-8px 0}
   .hud-notif .chip.notif small{display:none}
+  /* The bar only reaches the top of the screen once the page scrolls, so a toast hung under it popped up mid-screen
+     (#316). It is fixed where the stuck bar ends instead (109 px on every stage), at the top of the screen whatever the scroll; while the bar scrolls up through that
+     strip hud/toastAnchor.ts moves the toast under it (--toast-top) so it never covers the tiles (e2e/debug/toast-position.spec). The bar's backdrop filter would be its containing block, so it is dropped
+     while a toast shows, as for the panels (03-hud-cards.css). */
+  .hud:has(>.note-toasts){-webkit-backdrop-filter:none;backdrop-filter:none}
+  .note-toasts{position:fixed;top:var(--toast-top,116px)}
 }

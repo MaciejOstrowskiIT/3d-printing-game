@@ -9,6 +9,7 @@ import { Events } from '../workshop/events';
 import { popHandlers, type PopControl } from './chip';
 import { openHudPanel } from './goTo';
 import { HudIcon } from './icons';
+import { useToastAnchor } from './toastAnchor';
 
 function openNote(note: Note) {
   if (!note.target) {
@@ -123,6 +124,7 @@ function NoteToast({ note }: { note: Note }) {
 /** New notifications, centred under the HUD bell. Hidden while the panel is open (it shows them already). */
 export function NoteToasts({ hidden }: { hidden: boolean }) {
   const list = noteToasts.value;
+  useToastAnchor(hidden ? 0 : list.length);
   if (hidden || !list.length) return null;
   return <div class="note-toasts" aria-live="polite">{list.map(n => <NoteToast key={n.key} note={n} />)}</div>;
 }
