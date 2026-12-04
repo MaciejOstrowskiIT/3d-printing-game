@@ -19,7 +19,7 @@ const inboxTarget: { go(): void; label: [string, string] } = {
   label: [pl.notifOpen, en.notifOpen],
 };
 
-function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:enabled') {
+function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:enabled:not(.fold-btn)') {
   ui(s => { s.tab = tab; });
   // Give the tab and phone view time to render before looking for the card.
   requestAnimationFrame(() => {

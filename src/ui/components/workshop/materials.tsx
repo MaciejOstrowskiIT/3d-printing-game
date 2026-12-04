@@ -4,7 +4,8 @@ import { spoolPrice } from '../../../core/formulas';
 import { act, useS } from '../../store';
 import { li, mass, money, t } from '../../i18n';
 import { markMaterialSeen, newContent } from '../../newContent';
-import { CardHead, Item, WalletBuyButton } from '../common';
+import { Item, WalletBuyButton } from '../common';
+import { Fold } from './fold';
 import { LoanOffer } from './loan';
 import { NewContentDot } from '../hud/newContentDot';
 
@@ -44,8 +45,7 @@ export function Materials() {
   }, [pending]);
 
   return (
-    <section class="card wide v-p materials" ref={section}>
-      <CardHead title={t('materialsTitle')} aside={pending.length > 0 ? <NewContentDot /> : undefined} />
+    <Fold id="materials" class="wide v-p materials" sectionRef={section} title={t('materialsTitle')} startOpen summary={pending.length > 0 ? <NewContentDot /> : undefined}>
       <p class="hint">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
       <LoanOffer />
@@ -69,6 +69,6 @@ export function Materials() {
           </Item>
         );
       })}
-    </section>
+    </Fold>
   );
 }

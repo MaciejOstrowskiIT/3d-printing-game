@@ -55,6 +55,7 @@ export const workshopTexts = {
   spaceHint: 'Drony i fabryki drukujesz z figurek. Drony kopią materię, fabryki robią z niej kolejne figurki.',
   automation: 'Automatyka',
   amHint: 'wyłącz, by przejąć stery',
+  amSummary: 'włączone: {0} z {1}',
   buyPr: 'Kup drukarkę · {0}',
   buyFarm: 'Zbuduj farmę · {0}',
   buyPanel: 'Kup panel · {0}',
