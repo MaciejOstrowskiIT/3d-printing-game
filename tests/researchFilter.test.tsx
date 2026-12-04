@@ -30,6 +30,7 @@ describe('treeMatch', () => {
 
 describe('research tree filters', () => {
   const state = () => ({ ...createState(), goal: 8, tab: 'r' as const, total: 1e6, ops: 1e9, zl: 1e9, done: [] });
+  afterEach(() => vi.restoreAllMocks());
 
   it('the filter and the search narrow the nodes', async () => {
     const c = renderHealthyApp(state(), 'en');
@@ -46,6 +47,28 @@ describe('research tree filters', () => {
     fireEvent.input(input, { target: { value: 'zzzz-no-such-thing' } });
     await waitFor(() => expect(count()).toBe(0));
     expect(c.querySelector('.tree-none')).not.toBeNull();
+  });
+
+  it('keeps an active search visible and clearable after resizing to a phone', async () => {
+    const wide = Object.assign(new EventTarget(), { media: '(min-width: 821px)', matches: true });
+    const matchMedia = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation(media => media === wide.media ? wide as MediaQueryList : matchMedia(media));
+
+    const c = renderHealthyApp({ ...state(), ops: 0, zl: 0 }, 'en');
+    const search = () => c.querySelector<HTMLInputElement>('.tsearch');
+    const query = 'zzzz-no-such-thing';
+    expect(c.querySelectorAll('.tree .node').length).toBeGreaterThan(0);
+    fireEvent.input(search()!, { target: { value: query } });
+    await waitFor(() => expect(c.querySelector('.tree-none')).not.toBeNull());
+
+    wide.matches = false;
+    wide.dispatchEvent(new Event('change'));
+    await waitFor(() => expect(c.querySelector('.tree-help')).not.toBeNull());
+    expect(search()?.value).toBe(query);
+
+    fireEvent.input(search()!, { target: { value: '' } });
+    await waitFor(() => expect(c.querySelectorAll('.tree .node').length).toBeGreaterThan(0));
+    expect(search()).toBeNull();
   });
 });
 
