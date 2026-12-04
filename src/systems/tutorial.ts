@@ -13,7 +13,7 @@ export function quiet(s: GameState) {
   s.brkT = 1e6; s.mevT = BAL.marketEventEvery[1]; s.ordT = 1e6;
 }
 
-/** A small workshop at the point where the Sales, Production and Research views are all open. Nothing random interrupts. */
+/** A small workshop at the point where Sales and Research are unlocked. Nothing random interrupts. */
 export function tutorialState(): GameState {
   const s = createState();
   s.goal = 5;

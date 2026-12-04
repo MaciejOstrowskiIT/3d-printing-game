@@ -6,7 +6,7 @@ import { createState, type GameState } from '../src/core/state';
 import { installGoalUnlocks } from '../src/ui/goalUnlocks';
 import { NOTE_TARGETS, type NoteTarget } from '../src/ui/noteTargets';
 import { notifications } from '../src/ui/notifications';
-import { clearAllNotes, inbox, loadDebugState, mobileView, stepDebugState } from '../src/ui/store';
+import { clearAllNotes, inbox, loadDebugState, stepDebugState } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -34,7 +34,6 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
       addEventListener() {}, removeEventListener() {},
     }));
     const container = renderHealthyApp(state, 'en');
-    mobileView.value = 's';
     return container;
   }
 
@@ -58,7 +57,6 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
     const c = renderShop(shop({ tab: 'r', farmOn: true }));
     expect(notifications(shop({ farmOn: true, farm: 1 }))).toEqual([]);
     loadDebugState(shop({ tab: 'r', farmOn: true, farm: 4 }));
-    mobileView.value = 's';
     const toast = await waitFor(() => {
       expect(inbox.value[0]?.target).toBe('power');
       const el = c.querySelector('.note-toast');
@@ -67,7 +65,6 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
     });
     fireEvent.click(toast);
     await waitFor(() => {
-      expect(c.querySelector('.workshop-layout')?.getAttribute('data-view')).toBe(phone ? 'p' : 's');
       expect(document.activeElement).toBe(c.querySelector('[data-note-destination="power"] .buy'));
     });
   });
@@ -91,7 +88,7 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
   });
 
   it.each([
-    [0, { total: 10, tab: 'w' }, 'sales', '.workshop-sales .sw button'],
+    [0, { total: 10, tab: 'w' }, 'sales', 'dialog[open] .workshop-sales'],
     [4, { total: 500, tab: 'w' }, 'research', '[data-note-destination="research"] button:enabled'],
     [16, { ph: 2, done: ['replik'], tab: 'r', inv: 1e6 }, 'space', '.space-belt .buy:enabled'],
   ] satisfies [number, Partial<GameState>, NoteTarget, string][])('uses the unlock destination declared by goal %s', async (goal, state, target, control) => {
@@ -107,8 +104,8 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
       });
       fireEvent.click(toast);
       await waitFor(() => {
-        expect(document.activeElement).toBe(c.querySelector(control));
-        if (phone && target === 'sales') expect(c.querySelector('.workshop-layout')?.getAttribute('data-view')).toBe('s');
+        if (target === 'sales') expect(c.querySelector(control)?.querySelector('h2')?.textContent).toBe('Sales: Figurine');
+        else expect(document.activeElement).toBe(c.querySelector(control));
       });
     } finally {
       stop();

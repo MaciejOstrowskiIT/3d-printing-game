@@ -3,7 +3,7 @@ import { useResearchUnlocked } from './hud/tabs';
 import { AUTOMATIONS } from '../../content/tree';
 import { has } from '../../core/state';
 import { qualityUnlocked } from '../../systems/printQuality';
-import { mobileView, useS } from '../store';
+import { useS } from '../store';
 import { PrestigeCard } from './Prestige';
 import { Automation } from './workshop/automation';
 import { Energy } from './workshop/energy';
@@ -13,7 +13,7 @@ import { PrintQuality } from './workshop/printQuality';
 import { PrinterTypes } from './workshop/printerTypes';
 import { OrdersSlot } from './workshop/orders';
 import { ProductionLine } from './workshop/productionLine';
-import { Sales } from './workshop/sales';
+import { SalesDialog } from './workshop/sales';
 import { Space } from './workshop/space';
 import { BeltSurvey } from './workshop/beltSurvey';
 
@@ -52,12 +52,11 @@ export function Workshop() {
 
   const support = research || v.support;
   return (
-    <div class="workshop-layout" data-view={mobileView.value}>
+    <div class="workshop-layout">
       <OrdersSlot />
       <div class="workshop-board">
         <div class="workshop-core">
           <ProductionLine />
-          {v.sales && <Sales />}
         </div>
         <div class="workshop-tools v-p">
           <div class="workshop-stack">
@@ -68,6 +67,7 @@ export function Workshop() {
           {support && <WorkshopSupport research={research} farm={v.farm} />}
         </div>
       </div>
+      {v.sales && <SalesDialog />}
     </div>
   );
 }

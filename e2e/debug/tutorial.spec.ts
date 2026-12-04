@@ -34,6 +34,13 @@ for (const [name, size] of [
     await step('print');
     await tap('.pbtn');
     await step('sell');
+    if (size.width <= 820) await tap('.dock [data-tut=sales]');
+    else {
+      await tap('[data-pop=stock]');
+      await tap('.pop-stock .pop-go');
+    }
+    await expect(page.locator('dialog[open] .workshop-sales')).toBeVisible();
+    await tap('.workshop-sales .x');
     await step('filament');
     await buySpool();
     await step('printer');
