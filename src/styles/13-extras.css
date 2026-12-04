@@ -26,3 +26,6 @@
 .print-progress b{font-variant-numeric:tabular-nums}
 .print-progress .meter{grid-column:1/-1;margin:0}
 @media(max-width:820px){.print-progress{grid-column:1/-1}}
+/* /staging/ copy of the game: a bar across the top and a tag, so it is never mistaken for the live game */
+.staging-bar{position:fixed;top:0;left:0;right:0;height:3px;background:#e0007a;z-index:2000;pointer-events:none}
+.staging-tag{position:fixed;top:3px;left:8px;z-index:2000;pointer-events:none;user-select:none;font:800 10px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.16em;color:#fff;background:#e0007a;padding:3px 7px;border-radius:0 0 6px 6px}
