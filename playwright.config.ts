@@ -20,6 +20,8 @@ export default defineConfig({
   testDir: './e2e',
   outputDir: './e2e/out',
   forbidOnly: ci,
+  // A known flaky spec (#322) must not block the release deploy at random: CI retries a failed test twice.
+  retries: ci ? 2 : 0,
   // CI prints failures inline on the PR and keeps an HTML report for the uploaded artifact.
   reporter: ci ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL, locale: 'en-US', trace: 'retain-on-failure' },

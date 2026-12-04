@@ -34,6 +34,18 @@ function goToCard(selector: string, tab: 'w' | 'r' = 'w', view: 'p' | 's' = 'p',
   });
 }
 
+/** Breakdowns, market offers and story messages live as cards in the notification panel, so the Workshop page never
+ *  moves when they arrive (e2e/layout.spec). Open the panel and focus the card's action. */
+function goToPanelCard(destination: string) {
+  openHudPanel('notif');
+  const focus = (tries = 0) => {
+    const card = document.querySelector<HTMLElement>(`.hud-pop [data-note-destination="${destination}"]`);
+    if (!card) { if (tries < 8) requestAnimationFrame(() => focus(tries + 1)); return; }
+    (card.querySelector<HTMLElement>('button:enabled') ?? card).focus();
+  };
+  requestAnimationFrame(() => focus());
+}
+
 export const NOTE_TARGETS: Record<NoteTarget, { go(): void; label: [string, string] }> = {
   orders: {
     go: () => ordersShown(game.s) ? showOrdersCard() : inboxTarget.go(),
@@ -44,15 +56,15 @@ export const NOTE_TARGETS: Record<NoteTarget, { go(): void; label: [string, stri
     label: [pl.notifOpenFilament, en.notifOpenFilament],
   },
   repair: {
-    go: () => game.s.ph === 1 && game.s.brk > 0 ? goToCard('[data-note-destination="repair"]') : inboxTarget.go(),
+    go: () => game.s.ph === 1 && game.s.brk > 0 ? goToPanelCard('repair') : inboxTarget.go(),
     label: [pl.notifOpenRepair, en.notifOpenRepair],
   },
   market: {
-    go: () => game.s.ph === 1 && game.s.mev ? goToCard('[data-note-destination="market"]') : inboxTarget.go(),
+    go: () => game.s.ph === 1 && game.s.mev ? goToPanelCard('market') : inboxTarget.go(),
     label: [pl.notifOpenMarket, en.notifOpenMarket],
   },
   story: {
-    go: () => game.s.msg ? goToCard('[data-note-destination="story"]') : inboxTarget.go(),
+    go: () => game.s.msg ? goToPanelCard('story') : inboxTarget.go(),
     label: [pl.notifOpenStory, en.notifOpenStory],
   },
   power: {

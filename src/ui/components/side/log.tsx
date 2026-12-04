@@ -12,7 +12,7 @@ export function Log() {
         <span>{open ? t('stationLog') : entries[0] ?? t('stationLog')}</span>
         <b aria-hidden="true">{open ? '▴' : '▾'}</b>
       </button>
-      <ol class="log" id="workshop-log">
+      <ol class="log" id="workshop-log" tabIndex={0} aria-label={t('stationLog')}>
         {entries.map((entry, i) => <li key={i}>{entry}</li>)}
       </ol>
     </section>

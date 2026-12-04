@@ -68,7 +68,7 @@ describe('notification targets', () => {
 describe('notification centre in the HUD', () => {
   it('counts what is open and shows the live story in both the HUD and Workshop', () => {
     const c = renderHealthyApp(shop({ msg: 'mum', ord: { ...order } }), 'en');
-    expect(c.querySelector('.workshop-layout .events .story')).not.toBeNull();
+    expect(c.querySelector('.workshop-layout .events')).toBeNull();
     const bell = c.querySelector<HTMLElement>('.hud-notif .chip')!;
     expect(bell.textContent).toContain('2');
     for (const name of ['pointerenter', 'PointerEnter']) { // jsdom keeps Preact's camel-cased event name
