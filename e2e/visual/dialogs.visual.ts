@@ -60,13 +60,15 @@ test('end screen matches the baseline', async ({ page, isMobile }) => {
   await openFrozenStage(page, isMobile, 'space', { end: true });
   const end = page.getByRole('dialog', { name: 'Everything is a figurine' });
   await expect(end).toBeVisible();
+  const heading = end.getByRole('heading', { level: 2 });
+  await expect(heading).toBeFocused();
   if (!isMobile) {
     await expect(end.locator('.end-box')).toHaveScreenshot('end-screen.png');
     return;
   }
 
   // A full element screenshot cannot stretch the scrollable dialog past the phone viewport.
-  await expect(end.getByRole('heading', { level: 2 })).toBeInViewport();
+  await expect(heading).toBeInViewport();
   await expect(page).toHaveScreenshot('end-screen.png');
 
   await end.evaluate(element => { element.scrollTop = element.scrollHeight; });
@@ -104,7 +106,13 @@ test('notifications panel matches the baseline', async ({ page, isMobile }) => {
 test('HUD funds panel matches the baseline', async ({ page, isMobile }) => {
   await openFrozenStage(page, isMobile, 'factory');
   await openFundsPanel(page);
-  await expect(page.locator('.hud-pop.pop-funds')).toHaveScreenshot('hud-funds.png');
+  const panel = page.locator('.hud-pop.pop-funds');
+  if (isMobile) {
+    const heights = await panel.getByRole('combobox').evaluateAll(selects => selects.map(select => select.getBoundingClientRect().height));
+    expect(heights).toHaveLength(2);
+    for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(panel).toHaveScreenshot('hud-funds.png');
 });
 
 test('HUD filament panel matches the baseline', async ({ page, isMobile }) => {
