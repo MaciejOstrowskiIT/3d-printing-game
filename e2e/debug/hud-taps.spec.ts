@@ -14,7 +14,15 @@ async function start(page: Page, save: object = workshop) {
 
 /** Scrolls until the sticky HUD reaches the top, as it does once the player scrolls the Workshop on a phone. */
 async function stickHud(page: Page) {
-  await page.evaluate(() => window.scrollTo(0, document.querySelector('.hud')!.getBoundingClientRect().top + window.scrollY));
+  await page.evaluate(() => {
+    const hud = document.querySelector('.hud')!;
+    const app = document.querySelector<HTMLElement>('.app');
+    if (app && /auto|scroll/.test(getComputedStyle(app).overflowY)) {
+      app.scrollTop += hud.getBoundingClientRect().top - app.getBoundingClientRect().top;
+      return;
+    }
+    window.scrollTo(0, hud.getBoundingClientRect().top + window.scrollY);
+  });
   await expect.poll(() => page.locator('.hud').evaluate(e => Math.abs(e.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
 }
 

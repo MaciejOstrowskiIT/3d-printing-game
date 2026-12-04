@@ -20,8 +20,8 @@ export function useToastAnchor(count: number) {
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
-    addEventListener('scroll', schedule, { passive: true });
+    document.addEventListener('scroll', schedule, { passive: true, capture: true });
     addEventListener('resize', schedule);
-    return () => { removeEventListener('scroll', schedule); removeEventListener('resize', schedule); if (frame) cancelAnimationFrame(frame); };
+    return () => { document.removeEventListener('scroll', schedule, true); removeEventListener('resize', schedule); if (frame) cancelAnimationFrame(frame); };
   }, [count]);
 }

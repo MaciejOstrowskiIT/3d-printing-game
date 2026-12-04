@@ -59,7 +59,15 @@ test.describe('phone notification links', () => {
           }
 
           // Open inbox panel and check 44 px tap targets and separation between .notif-go and .notif-clear.
-          await page.evaluate(() => window.scrollTo(0, document.querySelector('.hud')!.getBoundingClientRect().top + window.scrollY));
+          await page.evaluate(() => {
+            const hud = document.querySelector('.hud')!;
+            const app = document.querySelector<HTMLElement>('.app');
+            if (app && /auto|scroll/.test(getComputedStyle(app).overflowY)) {
+              app.scrollTop += hud.getBoundingClientRect().top - app.getBoundingClientRect().top;
+              return;
+            }
+            window.scrollTo(0, hud.getBoundingClientRect().top + window.scrollY);
+          });
           await openNotifications(page);
           const row = page.locator('.notif-list li').first();
           const goBtn = row.locator('button.notif-go');
@@ -99,7 +107,15 @@ test.describe('phone notification links', () => {
         .analyze();
       expect(toastAxe.violations).toEqual([]);
 
-      await page.evaluate(() => window.scrollTo(0, document.querySelector('.hud')!.getBoundingClientRect().top + window.scrollY));
+      await page.evaluate(() => {
+        const hud = document.querySelector('.hud')!;
+        const app = document.querySelector<HTMLElement>('.app');
+        if (app && /auto|scroll/.test(getComputedStyle(app).overflowY)) {
+          app.scrollTop += hud.getBoundingClientRect().top - app.getBoundingClientRect().top;
+          return;
+        }
+        window.scrollTo(0, hud.getBoundingClientRect().top + window.scrollY);
+      });
       await openNotifications(page);
       const panelAxe = await new AxeBuilder({ page })
         .include('.hud-pop.pop-notif')

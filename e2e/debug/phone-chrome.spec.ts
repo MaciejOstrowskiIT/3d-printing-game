@@ -43,3 +43,54 @@ for (const width of [360, 390, 430]) {
     });
   });
 }
+
+test.describe('phone App Shell (#343)', () => {
+  test.beforeEach(({ isMobile }) => { test.skip(!isMobile, 'phone layout only'); });
+
+  test('scrolls inside .app while locking the root document and keeping .dock pinned at 393x558', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 558 });
+    await page.goto('/#debug');
+    await loadStage(page, 'workshop');
+
+    const before = await page.evaluate(() => {
+      const app = document.querySelector<HTMLElement>('.app')!;
+      const dock = document.querySelector<HTMLElement>('.dock')!;
+      const doc = document.documentElement;
+      return {
+        docScrollable: doc.scrollHeight > doc.clientHeight,
+        appOverflowY: getComputedStyle(app).overflowY,
+        appScrollable: app.scrollHeight > app.clientHeight,
+        dockPosition: getComputedStyle(dock).position,
+        dockBottom: dock.getBoundingClientRect().bottom,
+        innerHeight,
+      };
+    });
+    expect(before.docScrollable).toBe(false);
+    expect(before.appOverflowY).toBe('auto');
+    expect(before.appScrollable).toBe(true);
+    expect(before.dockPosition).toBe('relative');
+    expect(Math.abs(before.dockBottom - before.innerHeight)).toBeLessThanOrEqual(1);
+
+    // Scroll .app all the way to the bottom: document stays unscrolled, HUD sticks at top, dock stays put.
+    const atBottom = await page.evaluate(() => {
+      const app = document.querySelector<HTMLElement>('.app')!;
+      app.scrollTop = app.scrollHeight;
+      return {
+        windowScrollY: window.scrollY,
+        appScrollTop: app.scrollTop,
+        hudTop: document.querySelector('.hud')!.getBoundingClientRect().top,
+        dockBottom: document.querySelector('.dock')!.getBoundingClientRect().bottom,
+        innerHeight,
+      };
+    });
+    expect(atBottom.windowScrollY).toBe(0);
+    expect(atBottom.appScrollTop).toBeGreaterThan(0);
+    expect(Math.abs(atBottom.hudTop)).toBeLessThanOrEqual(1);
+    expect(Math.abs(atBottom.dockBottom - atBottom.innerHeight)).toBeLessThanOrEqual(1);
+
+    // Switching tabs resets .app scrollTop back to 0.
+    await page.locator('.dock .tab').nth(1).click();
+    const afterSwitch = await page.evaluate(() => document.querySelector<HTMLElement>('.app')!.scrollTop);
+    expect(afterSwitch).toBe(0);
+  });
+});

@@ -1,4 +1,5 @@
 import { reducedMotion } from '../../i18n';
+import { scrollPageToTop } from '../../scroll';
 import { hudOpenRequest, mobileView, ui } from '../../store';
 import type { PopId } from './chip';
 
@@ -13,7 +14,7 @@ export function openHudPanel(id: PopId) {
 /** The Research tab, from the Compute tile. */
 export function goToResearch() {
   ui(s => { s.tab = 'r'; });
-  window.scrollTo({ top: 0 });
+  scrollPageToTop();
 }
 
 /** The Sales card, from the stock panel: the Sales view on a phone, a scroll to the card on a wide screen. */
@@ -21,7 +22,7 @@ export function goToSales() {
   if (phoneLayout()) {
     mobileView.value = 's';
     ui(s => { s.tab = 'w'; });
-    window.scrollTo({ top: 0 });
+    scrollPageToTop();
     return;
   }
   ui(s => { s.tab = 'w'; });
