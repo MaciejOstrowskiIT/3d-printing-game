@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { freePts, opsCap, opsRate, repNext, repPrev } from '../../../core/formulas';
-import { count, fmt, t } from '../../i18n';
+import { rackOpsRate, racksUnlocked } from '../../../systems/serverRacks';
+import { count, fmt, reducedMotion, t } from '../../i18n';
 import { act, useS } from '../../store';
 import { CardHead, Meter } from '../common';
 import { RewardedRow } from '../RewardedOffer';
@@ -11,6 +12,11 @@ export function Computer() {
   const v = useS(s => ({
     fp: freePts(s), proc: s.proc, mem: s.mem, ops: s.ops, cap: opsCap(s), rate: opsRate(s), next: repNext(s),
     repPct: Math.min(100, (100 * (s.total - repPrev(s))) / (repNext(s) - repPrev(s))),
+    firstResearch: s.done.length === 0,
+    full: s.ops >= opsCap(s),
+    racksOn: racksUnlocked(s),
+    racks: s.racks,
+    rackRate: rackOpsRate(s),
   }));
   // Phones (#317): a one-line power bar that opens into the upgrades, so the research tree is not pushed a screen
   // down. It opens by itself when there are reputation points to spend, and stays as it is while the player taps
@@ -27,17 +33,24 @@ export function Computer() {
   }, [open]);
   const noPts = v.fp < 1;
   const power = <b>{fmt(Math.floor(v.ops))} / {fmt(v.cap)}</b>;
+  const goToRacks = () => {
+    const el = document.querySelector<HTMLElement>('.racks');
+    if (!el) return;
+    el.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    el.focus({ preventScroll: true });
+  };
   return (
     <section class={'card' + (wide ? '' : ' comp-card')}>
-      <CardHead title={t('computer')} aside={wide ? t('opsRate', fmt(v.rate)) : (
+      <CardHead title={t('computer')} aside={wide ? (v.full ? <span class="comp-full-tag">{t('compFull')}</span> : t('opsRate', fmt(v.rate))) : (
         <button type="button" class="comp-toggle" aria-expanded={open} aria-controls="comp-body" onClick={() => setOpen(!open)}>
           {t(open ? 'compLess' : 'compMore')}
         </button>
       )} />
       {!wide && (
         <div class="comp-sum">
-          <div class="comp-line"><span>{t('compute')} {power}</span><small>{t('opsRate', fmt(v.rate))}</small></div>
+          <div class="comp-line"><span>{t('compute')} {power}</span><small class={v.full ? 'bad' : undefined}>{v.full ? t('compFull') : t('opsRate', fmt(v.rate))}</small></div>
           <Meter pct={(100 * v.ops) / v.cap} />
+          {v.firstResearch && <p class="hint comp-guide">{t('compIntro')}</p>}
           {!open && !noPts && (
             <button type="button" class="comp-pts" onClick={() => { focusUpgrade.current = true; setOpen(true); }}>{t('compPts', count('points', Math.floor(v.fp)))}</button>
           )}
@@ -53,7 +66,13 @@ export function Computer() {
               <button disabled={noPts} onClick={() => act('mem1')}>+1</button><button disabled={noPts} onClick={() => act('memmax')}>{t('all')}</button></span></div></div>
             {wide && <div class="cell compute-cell"><small>{t('compute')}</small><div class="cv">{power}</div><Meter pct={(100 * v.ops) / v.cap} /></div>}
           </div>
+          {wide && v.firstResearch && <p class="hint comp-guide">{t('compIntro')}</p>}
           <p class="hint">{t('repNext', count('figurinesAt', v.next))}</p>
+          {!wide && v.racksOn && (
+            <button type="button" class="comp-racks-link" onClick={goToRacks}>
+              {v.racks ? t('compRacks', fmt(v.rackRate, 2)) : t('compRacksNone')}
+            </button>
+          )}
         </div>
       )}
       <RewardedRow id="surge" />
