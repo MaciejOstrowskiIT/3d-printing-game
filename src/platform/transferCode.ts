@@ -6,9 +6,10 @@ export const CODE_LENGTH = 6;
 /** How long a code stays valid. It can be redeemed any number of times until then (a load can fail on a weak signal). */
 export const CODE_TTL_S = 30 * 60;
 
-/** Uppercases and drops spaces and dashes. Returns null unless exactly CODE_LENGTH characters of the alphabet are left. */
+/** Uppercases and keeps only letters and digits, so whatever a chat app or terminal pasted around the code (dashes, box
+ *  lines, quotes, dots) does not matter. Returns null unless exactly CODE_LENGTH characters of the alphabet are left. */
 export function normalizeCode(input: string): string | null {
-  const code = input.toUpperCase().replace(/[\s\-–—_.]/g, '');
+  const code = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== CODE_LENGTH) return null;
   for (const c of code) if (!CODE_ALPHABET.includes(c)) return null;
   return code;
