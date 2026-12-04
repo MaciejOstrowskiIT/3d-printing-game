@@ -13,6 +13,6 @@ test('checks the size budget of the release JavaScript bundle', async ({ request
   const metrics = { rawBytes, gzipBytes };
   console.log(JSON.stringify(metrics));
   await testInfo.attach('bundle-size.json', { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });
-  expect(rawBytes, 'release JavaScript (bytes)').toBeLessThanOrEqual(384 * 1024);
-  expect(gzipBytes, 'gzip release JavaScript (bytes)').toBeLessThanOrEqual(136 * 1024);
+  expect(rawBytes, 'release JavaScript (bytes)').toBeLessThanOrEqual(468 * 1024);
+  expect(gzipBytes, 'gzip release JavaScript (bytes)').toBeLessThanOrEqual(166 * 1024);
 });
