@@ -13,21 +13,25 @@ test.describe('phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'Toast placement is checked on the phone');
   test.use({ viewport: { width: 393, height: 665 } });
 
-  for (const scrolled of [false, true]) {
-    test(`a notification toast shows at the top of the screen${scrolled ? ' under the stuck HUD' : ' before the page scrolls'}`, async ({ page }) => {
+  for (const scroll of ['top', 'mid', 'stuck'] as const) {
+    test(`a notification toast stays clear of the HUD (${scroll})`, async ({ page }) => {
       await page.goto('/#debug');
       await page.waitForFunction(() => Boolean(window.__drk));
       await page.evaluate(s => window.__drk!.load(s), JSON.stringify(workshop));
-      if (scrolled) await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      if (scroll === 'mid') {
+        const hudTop = (await box(page.locator('.hud'))).top;
+        if (hudTop > 2) await page.evaluate(y => scrollTo(0, y), Math.round(hudTop / 2));
+      } else if (scroll === 'stuck') {
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      }
       // A breakdown that happens after the save loaded is news, so it gets a toast.
       await page.evaluate(s => window.__drk!.load(s), JSON.stringify({ ...workshop, brk: 1, fails: workshop.fails + 1 }));
       const toast = page.locator('.note-toast', { hasText: /breakdown/i });
       await expect(toast).toBeVisible();
       const t = await box(toast);
-      expect(t.bottom, 'toast in the top quarter of the screen').toBeLessThan((await height(page)) / 3);
       const hud = await box(page.locator('.hud'));
-      // Once the HUD is stuck at the top the toast hangs below it and leaves the tiles readable.
-      if (hud.top <= 0) expect(t.top).toBeGreaterThanOrEqual(hud.bottom);
+      expect(t.top, 'toast sits below the HUD without covering chips').toBeGreaterThanOrEqual(hud.bottom);
+      if (hud.top <= 0) expect(t.bottom, 'toast in the top third once HUD is stuck').toBeLessThan((await height(page)) / 3);
       await expectHealthy(page);
     });
   }
