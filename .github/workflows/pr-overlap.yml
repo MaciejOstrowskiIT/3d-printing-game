@@ -3,12 +3,17 @@ name: PR overlap
 # Tells every open PR (drafts included) which other open PRs change the same files, in one comment per PR that is
 # updated in place. Informational only: it never fails and is not a required check.
 #
-# Security: this uses pull_request_target on purpose, because `pull_request` does not run for a PR with a merge conflict,
-# which is exactly the case to report. Because the workflow runs with a write token, it must never check out or run code
-# from a PR. It checks out only the base branch (for the script below) and talks to the GitHub API.
+# Triggers: `pull_request` (not `pull_request_target`, which GitHub blocks by default on public repositories: the run
+# ended in startup_failure, see #338) and every push to the default branch. `pull_request` does not run for a PR with a
+# merge conflict, but that conflict is caused by a push to the default branch, and that push recalculates every open PR.
+#
+# Security: the script is always taken from the default branch (explicit `ref:` below), never from the PR, and it only
+# talks to the GitHub API. On a fork PR the token is read-only, so commenting fails with a warning (continue-on-error).
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -24,8 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      # Default ref of pull_request_target = the base branch. Never set `ref:` to the PR head here.
+      # The default branch, never the PR head: the script below must not come from a PR.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/github-script@v7
         with:
           script: |
