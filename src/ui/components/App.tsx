@@ -6,6 +6,7 @@ import { act, dialog, mobileView, pageVisible, saveConflict, screen, ui, useS } 
 import { Toasts } from './Achievements';
 import { AlphaBadge } from './AlphaBadge';
 import { AwayDialog } from './AwayDialog';
+import { DebugMenu } from './DebugMenu';
 import { MenuButton, MenuSheet } from './hud/menuSheet';
 import { NewContentDot } from './hud/newContentDot';
 import { NotificationToasts } from './hud/notifications';
@@ -152,7 +153,8 @@ export function App() {
       <SettingsDialog />
       <StatsDialog />
       <ReportDialog />
-      <AlphaBadge />
+      <AlphaBadge debug />
+      <DebugMenu />
       <TutorialOverlay />
       <FxLayer />
       <SaveConflictDialog />
