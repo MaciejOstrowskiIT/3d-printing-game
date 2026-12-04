@@ -12,7 +12,7 @@ export function ServerRacks() {
   }));
   if (!v.show) return null;
   return (
-    <section class="card racks">
+    <section class="card racks" tabIndex={-1}>
       <CardHead title={t('rackTitle')} aside={v.n ? t('opsRate', fmt(v.all, 2)) : undefined} />
       <Item name={t('rackItem')} sub={t('rackSub', count('racks', v.n), fmt(v.each, 2))}>
         <BuyButton action="rack" cost={v.cost} have={v.zl} label={money(v.cost)} />

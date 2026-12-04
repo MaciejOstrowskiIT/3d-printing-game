@@ -3,8 +3,10 @@ import { BAL } from '../../content/balance';
 import { autobuyOn, filamentRunway } from '../../systems/filament';
 import { MODELS } from '../../content/models';
 import { piecesInStock } from '../../systems/inventory';
-import { eff, gpu, opsCap } from '../../core/formulas';
-import { dur, fmt, mass, money, t } from '../i18n';
+import { gpu, opsCap } from '../../core/formulas';
+import { dur, fmt, li, mass, money, t } from '../i18n';
+import { NOTE_TARGETS } from '../noteTargets';
+import { powerPercent, weakPower } from '../notifications';
 import { currentSecondIncome } from '../../systems/workshopStats';
 import { hudOpenRequest, hudPop, useDisplayS, useS } from '../store';
 import { WorkshopStats } from './WorkshopStats';
@@ -24,13 +26,13 @@ export function Hud() {
   const v = useS(s => ({
     sp: s.ph === 2, g: s.goal,
     filWarn: s.ph === 1 && (s.fil < gpu(s) || (filamentRunway(s) < BAL.filamentWarnSeconds && !autobuyOn(s) && s.total > 0)),
-    auto: autobuyOn(s), real: (s.slow || 1) > 1, farmOn: s.farmOn, weakPower: Math.round(eff(s) * 100) < 100,
+    auto: autobuyOn(s), real: (s.slow || 1) > 1, farmOn: s.farmOn, weakPower: weakPower(s),
   }));
   // Keep warnings and chip availability live. Counters only need the display clock.
   const d = useDisplayS(s => ({
     zl: s.zl, inv: s.ph === 2 ? Math.floor(s.inv) : MODELS.reduce((sum, m) => sum + piecesInStock(s, m.id), 0),
     fil: mass(s.fil), earn: s.ph === 1 ? currentSecondIncome(s) : 0, run: s.ph === 1 ? filamentRunway(s) : Infinity,
-    en: Math.round(eff(s) * 100), ops: fmt(Math.floor(s.ops)), cap: fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
+    en: powerPercent(s), ops: fmt(Math.floor(s.ops)), cap: fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
   }));
   const unlocked = useResearchUnlocked();
   const compute = <Chip show={unlocked} class="compute-chip" icon="compute" label={t('compute')}
@@ -115,7 +117,8 @@ export function Hud() {
         </div>
         <div class="chips-more">
           {!v.sp && compute}
-          <Chip show={!v.sp && v.farmOn} icon="power" label={t('power')} value={fmt(d.en) + '%'} warn={v.weakPower} />
+          <Chip show={!v.sp && v.farmOn} icon="power" label={t('power')} value={fmt(d.en) + '%'} warn={v.weakPower}
+            onAct={v.weakPower ? NOTE_TARGETS.power.go : undefined} actHint={NOTE_TARGETS.power.label[li()]} />
           <Chip show={v.real} icon="real" label={t('realBadge')} value={t('realBadgeV')} />
           <PlaytimeChip />
         </div>
@@ -128,7 +131,7 @@ export function Hud() {
           style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (e.pointerType === 'mouse') control.hideSoon(); }}
           onFocusOut={e => { const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
           <button class="pop-x" aria-label={t('popClose')} onClick={close}>×</button>
-          {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel /> : <FilamentPanel />}
+          {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel close={close} /> : <FilamentPanel />}
         </div>
       )}
     </nav>

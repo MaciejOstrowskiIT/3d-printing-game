@@ -16,7 +16,7 @@ export function Space() {
   const d = useDisplayS(s => ({ mat: s.mat, mat0: s.mat0, ft: s.ft, rate: spaceRate(s) }));
   const pct = 100 * (1 - d.mat / d.mat0);
   return (
-    <section class="card space-belt">
+    <section class="card space-belt" tabIndex={-1}>
       <CardHead title={t('belt')} aside={t('pct', fmt(pct, pct < 1 ? 3 : 1))} />
       <Meter tone="or" pct={pct} style={{ margin: '0 0 10px' }} />
       <div class="tiles">

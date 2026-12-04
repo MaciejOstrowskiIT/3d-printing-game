@@ -35,12 +35,12 @@ export function Investments() {
         </Item>
       )}
       {v.goal >= 2 && (
-        <Item name={t('autoItem')} sub={t('autoSub', fmt(v.auto), fmt(v.spd, 2))}>
+        <Item className="printer-investment" tabIndex={-1} name={t('autoItem')} sub={t('autoSub', fmt(v.auto), fmt(v.spd, 2))}>
           <BuyButton action="auto" cost={v.autoCost} have={v.zl} label={money(v.autoCost)} />
         </Item>
       )}
       {v.goal >= 4 && (
-        <Item name={t('mktItem')} sub={t('mktSub', fmt(v.mkt))}>
+        <Item className="marketing-investment" tabIndex={-1} name={t('mktItem')} sub={t('mktSub', fmt(v.mkt))}>
           <BuyButton action="mkt" cost={v.mktCost} have={v.zl} label={money(v.mktCost)} />
         </Item>
       )}

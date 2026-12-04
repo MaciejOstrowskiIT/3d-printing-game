@@ -200,7 +200,7 @@ export function Tree() {
     </div>
   );
   return (
-    <section class="card" style={{ marginTop: '14px' }}>
+    <section class="card" data-note-destination="research" tabIndex={-1} style={{ marginTop: '14px' }}>
       <CardHead title={t('tree')} />
       {/* Phones (#317): the legend and the hint fold under one line, so the tree is not pushed down by six rows. */}
       {isWide ? <>{legend}<p class="hint tree-hint">{t('tHint')}</p></> : (

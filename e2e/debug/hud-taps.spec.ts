@@ -106,13 +106,21 @@ test.describe('phone', () => {
     await expectHealthy(page);
   });
 
-  test('a tap on a notification toast opens the notifications panel on screen', async ({ page }) => {
+  test('a tap on a notification toast leads to its card; the inbox entry stays in the panel', async ({ page }) => {
     await start(page);
     // A breakdown that happens after the save loaded is news, so it gets a toast.
     await page.evaluate(s => window.__drk!.load(s), JSON.stringify({ ...workshop, brk: 1, fails: workshop.fails + 1 }));
     const toast = page.locator('.note-toast', { hasText: /breakdown/i });
     await expect(toast).toBeVisible();
     await toast.tap();
+    // #332: the breakdown toast takes the player to the Repair card, not to the panel.
+    await expect(page.locator('.hud-pop.pop-notif')).toHaveCount(0);
+    // (The Repair button itself is absent when a camera repairs by itself, as in this save.)
+    await expect(page.locator('[data-note-destination="repair"]')).toBeInViewport();
+    await expect(toast).toHaveCount(0);
+    await stickHud(page);
+    const bell = page.locator('.hud-notif .chip.notif');
+    await bell.tap();
     const panel = page.locator('.hud-pop.pop-notif');
     await expect(panel).toBeVisible();
     await expectFullyVisible(page, panel);

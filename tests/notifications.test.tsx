@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createState, type GameState } from '../src/core/state';
 import { NOTE_TARGETS, type NoteTarget } from '../src/ui/noteTargets';
 import { notifications } from '../src/ui/notifications';
-import { act, clearAllNotes, game, inbox, loadDebugState, noteToasts } from '../src/ui/store';
+import { act, clearAllNotes, game, inbox, loadDebugState, noteToasts, pushNote } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -55,7 +55,8 @@ describe('notifications()', () => {
 
 describe('notification targets', () => {
   const targets = {
-    orders: true, filament: true, repair: true, market: true, research: true, power: true, achievements: true,
+    orders: true, filament: true, repair: true, market: true, story: true, research: true, power: true, achievements: true,
+    sales: true, printers: true, marketing: true, racks: true, space: true, surveys: true,
   } satisfies Record<NoteTarget, true>;
 
   it.each(Object.keys(targets) as NoteTarget[])('resolves %s to an action and two labels', target => {
@@ -65,9 +66,9 @@ describe('notification targets', () => {
 });
 
 describe('notification centre in the HUD', () => {
-  it('counts what is open, shows it in a hover panel, and leaves the Workshop page without an events block', () => {
+  it('counts what is open and shows the live story in both the HUD and Workshop', () => {
     const c = renderHealthyApp(shop({ msg: 'mum', ord: { ...order } }), 'en');
-    expect(c.querySelector('.workshop-layout .events')).toBeNull();
+    expect(c.querySelector('.workshop-layout .events .story')).not.toBeNull();
     const bell = c.querySelector<HTMLElement>('.hud-notif .chip')!;
     expect(bell.textContent).toContain('2');
     for (const name of ['pointerenter', 'PointerEnter']) { // jsdom keeps Preact's camel-cased event name
@@ -81,7 +82,7 @@ describe('notification centre in the HUD', () => {
     expect(c.querySelector('.workshop-layout > .orders-card')).not.toBeNull();
     expect(panel.querySelector('.ev.story')).not.toBeNull();
     fireEvent.click([...panel.querySelectorAll('button')].find(b => b.textContent === 'OK')!);
-    return waitFor(() => expect(c.querySelector('.hud-pop.pop-notif .ev.story')).toBeNull());
+    return waitFor(() => expect(c.querySelector('.ev.story')).toBeNull());
   });
 
   it('says so when nothing is open', () => {
@@ -203,8 +204,13 @@ describe('toasts and the notification inbox', () => {
 
   it('opens the inbox for a toast without a target', async () => {
     const c = renderHealthyApp(shop(), 'en');
-    await arrive(c);
-    fireEvent.click(c.querySelector('.note-toast')!);
+    pushNote({ icon: '🔓', title: 'Unlocked', body: 'New market events' });
+    const toast = await waitFor(() => {
+      const el = c.querySelector('.note-toast');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    fireEvent.click(toast);
     await waitFor(() => expect(c.querySelector('.pop-notif .notif-list li')).not.toBeNull());
   });
 
