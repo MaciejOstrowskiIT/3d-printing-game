@@ -11,15 +11,20 @@ export interface PopControl { open: PopId | null; toggle: (id: PopId, el: HTMLEl
  *  not a mouse either. */
 let pressedWith = '';
 
+/** On a phone-width layout a panel is a sheet that covers the tile. Opening it on hover would make it flicker for a still
+ *  mouse (the tile loses the pointer, the panel closes, the tile gets it back and opens it again), so there a click
+ *  toggles it like a tap. */
+const hoverPanels = () => !(typeof matchMedia === 'function' && matchMedia('(max-width: 820px)').matches);
+
 /** Pointer, tap and keyboard wiring that makes an element open its HUD panel. */
 export const popHandlers = (pop: PopControl, popId: PopId) => ({
   role: 'button' as const, tabIndex: 0, 'aria-haspopup': 'dialog' as const, 'aria-expanded': pop.open === popId,
-  onPointerEnter: (e: PointerEvent) => { if (e.pointerType === 'mouse') pop.show(popId, e.currentTarget as HTMLElement); },
-  onPointerLeave: (e: PointerEvent) => { if (e.pointerType === 'mouse') pop.hideSoon(); },
+  onPointerEnter: (e: PointerEvent) => { if (e.pointerType === 'mouse' && hoverPanels()) pop.show(popId, e.currentTarget as HTMLElement); },
+  onPointerLeave: (e: PointerEvent) => { if (e.pointerType === 'mouse' && hoverPanels()) pop.hideSoon(); },
   onPointerDown: (e: PointerEvent) => { pressedWith = e.pointerType; },
   // A mouse already opened the panel on hover; a tap, pen or assistive click toggles it.
   onClick: (e: MouseEvent) => {
-    const mouse = pressedWith === 'mouse';
+    const mouse = pressedWith === 'mouse' && hoverPanels();
     pressedWith = '';
     if (!mouse) pop.toggle(popId, e.currentTarget as HTMLElement);
   },
