@@ -12,4 +12,6 @@ interface ImportMetaEnv {
   readonly VITE_UMAMI_DEV?: string;
   /** Where bug reports are POSTed as JSON; empty falls back to an Umami event. */
   readonly VITE_REPORT_ENDPOINT?: string;
+  /** Save transfer worker (infra/transfer-worker); empty hides the short transfer code in the Save dialog. */
+  readonly VITE_TRANSFER_ENDPOINT?: string;
 }

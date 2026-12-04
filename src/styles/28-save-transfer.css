@@ -1,0 +1,10 @@
+/* Save dialog: short transfer code (issue #365) */
+.save-transfer{padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.transfer-code{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:8px 0}
+.transfer-code output{font:700 clamp(28px,9vw,40px)/1.1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--ink);user-select:all}
+.transfer-redeem{margin-top:12px}
+.transfer-redeem label{display:block;font-weight:600}
+.save-transfer .ctl{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:6px}
+.save-transfer .ctl button{min-height:44px}
+.transfer-redeem input{flex:1 1 9em;min-width:0;min-height:44px;font:600 20px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--sub);color:var(--ink)}
+.transfer-redeem input::placeholder{text-transform:none;letter-spacing:0;font-weight:400;font-size:15px}
