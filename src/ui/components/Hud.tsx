@@ -89,10 +89,11 @@ export function Hud() {
   // Focus the destination after the previous panel has been replaced.
   useLayoutEffect(() => {
     if (!pop?.focus || !panel.current) return;
-    const action = pop.id === 'fil'
-      ? panel.current.querySelector<HTMLElement>('.pop-fil-body button:not(:disabled), .pop-fil-body input:not(:disabled)')
+    const buyGroup = pop.id === 'fil'
+      ? panel.current.querySelector<HTMLElement>('.pop-buy')
       : null;
-    (action ?? panel.current).focus();
+    const buy = buyGroup?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    (buy ?? buyGroup ?? panel.current).focus();
   }, [pop]);
   // Going to the Orders card (a panel entry was clicked): close the panel so it does not cover the card.
   const toOrders = ordersFocus.value;
