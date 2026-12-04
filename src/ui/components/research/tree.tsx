@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BRANCHES, NODE, prereqs, TREE, TREE_PAGES, type TreeNode } from '../../../content/tree';
 import { nodeShown, nodeStatus, nodeZl } from '../../../systems/research';
 import { has } from '../../../core/state';
-import { count, fmt, li, money, prefs, reducedMotion, t } from '../../i18n';
+import { opsCap } from '../../../core/formulas';
+import { count, dur, fmt, li, money, prefs, reducedMotion, t } from '../../i18n';
+import { nextResearch } from './nextResearch';
 import { act, game, ui, useS } from '../../store';
 import { CardHead } from '../common';
 import { onTablistKey } from '../../tablist';
@@ -108,11 +110,37 @@ export function treeMatch(status: string, n: TreeNode, filter: TreeFilter, query
   return !q || (n.n[lang] + ' ' + n.d[lang]).toLowerCase().includes(q);
 }
 
+/** The line above the tree: how many nodes are ready, or else the one to save up for and what it still needs.
+ *  A tap on the latter shows that node (#318). */
+function ReadyLine({ readyTotal, onGo }: { readyTotal: number; onGo: (id: string) => void }) {
+  const next = useS(s => {
+    const x = readyTotal ? null : nextResearch(s, TREE.filter(n => nodeShown(s, n)));
+    return x && { id: x.node.id, ops: x.ops, zl: Math.ceil(x.zl), qp: x.qp, wyd: x.wyd, overCap: x.overCap, cap: opsCap(s), eta: x.eta === null ? null : Math.ceil(x.eta) };
+  });
+  if (readyTotal) return <p class="hint tree-ready">{t('treeReady', fmt(readyTotal))}</p>;
+  if (!next) return <p class="hint tree-ready empty-hint">{t('treeNoneReady')}</p>;
+  const missing = [
+    next.ops ? t('cOps', fmt(next.ops)) : '',
+    next.zl ? money(next.zl) : '',
+    next.qp ? t('cQp', fmt(next.qp)) : '',
+    next.wyd ? t('cFig', count('figurines', next.wyd)) : '',
+  ].filter(Boolean).join(' · ');
+  const detail = next.overCap ? t('trfOverCap', fmt(NODE[next.id].ops), fmt(next.cap))
+    : t('trfShort', missing) + (next.eta === null ? '' : ' · ' + t('trfEta', dur(next.eta)));
+  return (
+    <button type="button" class="tree-ready tree-next" onClick={() => onGo(next.id)}>
+      <b>{t('trfNext', NODE[next.id].n[li()])}</b><small>{detail}</small>
+    </button>
+  );
+}
+
 export function Tree() {
   const isWide = useWide();
-  // Phones start on what can be bought now; wide screens show everything, as before.
+  // Phones start on what can be bought now, or on everything while nothing can be bought yet (early game), so the
+  // tab never opens on an empty list (#318). Wide screens show everything, as before.
   const [filterPick, setFilter] = useState<TreeFilter | null>(null);
-  const filter = filterPick ?? (isWide ? 'all' : 'now');
+  const [phoneDefault] = useState<TreeFilter>(() => (TREE.some(n => nodeShown(game.s, n) && nodeStatus(game.s, n) === 'ready') ? 'now' : 'all'));
+  const filter = filterPick ?? (isWide ? 'all' : phoneDefault);
   const [query, setQuery] = useState('');
   const selectedBranch = useS(s => s.br);
   const doneKey = useS(s => s.done.join(','));
@@ -124,6 +152,12 @@ export function Tree() {
   const pages = TREE_PAGES.map((cols, i) => ({ i, cols: cols.filter(c => allVisible.some(n => n.col === c)) })).filter(p => p.cols.length);
   const page = pages.find(p => p.cols.includes(selectedBranch)) ?? pages[0];
   const branches = page?.cols ?? [];
+  // On opening the phone tree, use the first page with ready research if the current page has none.
+  useLayoutEffect(() => {
+    if (isWide || filter !== 'now' || branches.some(c => counts[c] > 0)) return;
+    const firstReadyBranch = pages.flatMap(p => p.cols).find(c => counts[c] > 0);
+    if (firstReadyBranch !== undefined) ui(s => { s.br = firstReadyBranch; });
+  }, []);
   const pageNodes = allVisible.filter(n => branches.includes(n.col));
   const lang = li();
   const matches = (n: TreeNode) => treeMatch(nodeStatus(game.s, n), n, filter, query, lang);
@@ -165,8 +199,11 @@ export function Tree() {
         <span><i class="lg-alt" />{t('lgAlt')}</span>
       </div>
       <p class="hint tree-hint">{t('tHint')}</p>
-      {/* Always one line (either text), so the tree below never moves when something becomes ready. */}
-      <p class={'hint tree-ready' + (readyTotal ? '' : ' empty-hint')}>{readyTotal ? t('treeReady', fmt(readyTotal)) : t('treeNoneReady')}</p>
+      {/* Always the same height (any of its texts), so the tree below never moves when something becomes ready. */}
+      <ReadyLine readyTotal={readyTotal} onGo={id => {
+        if (!treeMatch(nodeStatus(game.s, NODE[id]), NODE[id], filter, query, lang)) { setFilter('all'); setQuery(''); }
+        jumpTo(id);
+      }} />
       {pages.length > 1 && (
         <div class="tpages" role="tablist" aria-label={t('tree')} onKeyDown={onTablistKey}>
           {pages.map(p => {
@@ -195,7 +232,8 @@ export function Tree() {
       <div class="tscroll">
         <div class="tree" ref={treeRef} style={{ '--branch-count': branches.length }} onKeyDown={e => { if (e.key === 'Escape') setPin(null); }}>
           <svg ref={svgRef} />
-          {branches.map(i => (
+          {/* A branch header only over nodes: an empty one reads as a branch with nothing in it. */}
+          {branches.filter(i => matchCount(i) > 0).map(i => (
             <div key={'h' + i} class={'bh' + (i !== br ? ' off' : '')} style={{ gridColumn: branches.indexOf(i) + 1, gridRow: 1 }}>
               {BRANCHES[i][li()][0]}<small>{BRANCHES[i][li()][1]}</small>
             </div>
