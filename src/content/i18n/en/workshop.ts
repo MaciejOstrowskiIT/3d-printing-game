@@ -55,6 +55,7 @@ export const workshopTexts = {
   spaceHint: 'Drones and factories are printed from figurines. Drones mine matter, factories turn it into more figurines.',
   automation: 'Automation',
   amHint: 'switch off to take the wheel',
+  amSummary: '{0} of {1} on',
   buyPr: 'Buy printer · {0}',
   buyFarm: 'Build farm · {0}',
   buyPanel: 'Buy panel · {0}',
