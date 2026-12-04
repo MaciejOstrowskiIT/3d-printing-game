@@ -71,7 +71,8 @@ test.describe('phone App Shell (#343)', () => {
     expect(before.dockPosition).toBe('relative');
     expect(Math.abs(before.dockBottom - before.innerHeight)).toBeLessThanOrEqual(1);
 
-    // Scroll .app all the way to the bottom: document stays unscrolled, HUD sticks at top, dock stays put.
+    // Scroll .app all the way to the bottom: document stays unscrolled, HUD sticks at top, dock stays put,
+    // and the ALPHA badge scrolls away with the Orders card header instead of staying pinned.
     const atBottom = await page.evaluate(() => {
       const app = document.querySelector<HTMLElement>('.app')!;
       app.scrollTop = app.scrollHeight;
@@ -80,6 +81,8 @@ test.describe('phone App Shell (#343)', () => {
         appScrollTop: app.scrollTop,
         hudTop: document.querySelector('.hud')!.getBoundingClientRect().top,
         dockBottom: document.querySelector('.dock')!.getBoundingClientRect().bottom,
+        badgeBottom: document.querySelector('.alpha-badge')!.getBoundingClientRect().bottom,
+        headerBottom: document.querySelector('.orders-top .orders-card .ch')!.getBoundingClientRect().bottom,
         innerHeight,
       };
     });
@@ -87,10 +90,26 @@ test.describe('phone App Shell (#343)', () => {
     expect(atBottom.appScrollTop).toBeGreaterThan(0);
     expect(Math.abs(atBottom.hudTop)).toBeLessThanOrEqual(1);
     expect(Math.abs(atBottom.dockBottom - atBottom.innerHeight)).toBeLessThanOrEqual(1);
+    expect(atBottom.badgeBottom).toBeLessThanOrEqual(0);
+    expect(atBottom.badgeBottom).toBeLessThanOrEqual(atBottom.headerBottom);
 
     // Switching tabs resets .app scrollTop back to 0.
     await page.locator('.dock .tab').nth(1).click();
     const afterSwitch = await page.evaluate(() => document.querySelector<HTMLElement>('.app')!.scrollTop);
     expect(afterSwitch).toBe(0);
   });
+});
+
+test('PageDown scrolls .app right after load in a narrow 800 px window (#343)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop keyboard scrolling in a narrow window');
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.goto('/#debug');
+  await loadStage(page, 'workshop');
+
+  const before = await page.evaluate(() => document.querySelector<HTMLElement>('.app')!.scrollTop);
+  expect(before).toBe(0);
+
+  await page.keyboard.press('PageDown');
+  const after = await page.evaluate(() => document.querySelector<HTMLElement>('.app')!.scrollTop);
+  expect(after).toBeGreaterThan(0);
 });

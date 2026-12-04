@@ -20,7 +20,7 @@ import { End } from './End';
 import { Hud } from './Hud';
 import { AlertDot, CountDot, Tabs, useBadges, useResearchUnlocked } from './hud/tabs';
 import { MAIN_PANEL_ID, tabId } from '../tablist';
-import { scrollPageToTop } from '../scroll';
+import { handleAppScrollKey, scrollPageToTop } from '../scroll';
 import { LogAnnouncer } from './side/logAnnouncer';
 import { Research } from './Research';
 import { AchievementsCard } from './Achievements';
@@ -103,6 +103,7 @@ export function App() {
       // Space on a focused control activates that control instead (the HUD chips are role="button" elements).
       const editing = document.activeElement?.matches('button:enabled, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])');
       if (screen.value !== 'game' || dialog.value || saveConflict.peek()) return;
+      if (handleAppScrollKey(e)) return;
       if (e.code === 'Space' && !editing && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         if (e.repeat) return;
@@ -131,6 +132,7 @@ export function App() {
     <>
       <div class="app">
         <OrdersSlot top />
+        <AlphaBadge debug />
         <Side />
         <div class="main">
           <Hud />
@@ -154,7 +156,6 @@ export function App() {
       <SettingsDialog />
       <StatsDialog />
       <ReportDialog />
-      <AlphaBadge debug />
       <DebugMenu />
       <TutorialOverlay />
       <FxLayer />
