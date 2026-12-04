@@ -5,6 +5,8 @@ import { monitorNewContent } from '../newContent';
 import { act, dialog, mobileView, pageVisible, saveConflict, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
 import { AlphaBadge } from './AlphaBadge';
+import { STAGING } from '../../platform/Platform';
+import { TEXT } from '../debugMenu';
 import { AwayDialog } from './AwayDialog';
 import { DebugMenu } from './DebugMenu';
 import { MenuButton, MenuSheet } from './hud/menuSheet';
@@ -92,7 +94,7 @@ export function App() {
   useEffect(() => { document.documentElement.dataset.motion = motionReduced ? 'reduced' : 'full'; }, [motionReduced]);
 
   useEffect(() => { document.body.classList.toggle('space', sp); }, [sp]);
-  useEffect(() => { document.documentElement.lang = lang; document.title = t('pageTitle', t('title')); }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang; document.title = (STAGING ? TEXT.staging + ' · ' : '') + t('pageTitle', t('title')); }, [lang]);
   useEffect(() => {
     // Holding Space repeats like holding the Print button (ui/components/common.tsx useHold): one press
     // at once, then one every 170 ms after 380 ms. The key's own auto-repeat is ignored, so its rate does not matter.
