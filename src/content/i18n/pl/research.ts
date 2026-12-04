@@ -38,7 +38,7 @@ export const researchTexts = {
   compLess: 'Zwiń',
   compPts: '{0} do wydania',
   compIntro: 'Moc odblokowuje badania poniżej. Procesory przyspieszają przyrost, Pamięć podnosi limit.',
-  compFull: 'Limit pamięci pełny: wydaj moc na badanie albo dodaj pamięć.',
+  compFull: 'Pamięć pełna — dodaj pamięć',
   compRacks: 'Szafy serwerowe: +{0}/s →',
   compRacksNone: 'Szafy serwerowe: przyspiesz moc za zł →',
   surgeItem: 'Zryw obliczeniowy',

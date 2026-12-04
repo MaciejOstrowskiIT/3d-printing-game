@@ -33,7 +33,6 @@ export function Computer() {
   }, [open]);
   const noPts = v.fp < 1;
   const power = <b>{fmt(Math.floor(v.ops))} / {fmt(v.cap)}</b>;
-  const guide = v.full ? t('compFull') : v.firstResearch ? t('compIntro') : '';
   const goToRacks = () => {
     const el = document.querySelector<HTMLElement>('.racks');
     if (!el) return;
@@ -42,16 +41,16 @@ export function Computer() {
   };
   return (
     <section class={'card' + (wide ? '' : ' comp-card')}>
-      <CardHead title={t('computer')} aside={wide ? t('opsRate', fmt(v.rate)) : (
+      <CardHead title={t('computer')} aside={wide ? (v.full ? <span class="comp-full-tag">{t('compFull')}</span> : t('opsRate', fmt(v.rate))) : (
         <button type="button" class="comp-toggle" aria-expanded={open} aria-controls="comp-body" onClick={() => setOpen(!open)}>
           {t(open ? 'compLess' : 'compMore')}
         </button>
       )} />
       {!wide && (
         <div class="comp-sum">
-          <div class="comp-line"><span>{t('compute')} {power}</span><small>{t('opsRate', fmt(v.rate))}</small></div>
+          <div class="comp-line"><span>{t('compute')} {power}</span><small class={v.full ? 'bad' : undefined}>{v.full ? t('compFull') : t('opsRate', fmt(v.rate))}</small></div>
           <Meter pct={(100 * v.ops) / v.cap} />
-          {guide && <p class={'hint comp-guide' + (v.full ? ' bad' : '')}>{guide}</p>}
+          {v.firstResearch && <p class="hint comp-guide">{t('compIntro')}</p>}
           {!open && !noPts && (
             <button type="button" class="comp-pts" onClick={() => { focusUpgrade.current = true; setOpen(true); }}>{t('compPts', count('points', Math.floor(v.fp)))}</button>
           )}
@@ -67,7 +66,7 @@ export function Computer() {
               <button disabled={noPts} onClick={() => act('mem1')}>+1</button><button disabled={noPts} onClick={() => act('memmax')}>{t('all')}</button></span></div></div>
             {wide && <div class="cell compute-cell"><small>{t('compute')}</small><div class="cv">{power}</div><Meter pct={(100 * v.ops) / v.cap} /></div>}
           </div>
-          {wide && guide && <p class={'hint comp-guide' + (v.full ? ' bad' : '')}>{guide}</p>}
+          {wide && v.firstResearch && <p class="hint comp-guide">{t('compIntro')}</p>}
           <p class="hint">{t('repNext', count('figurinesAt', v.next))}</p>
           {!wide && v.racksOn && (
             <button type="button" class="comp-racks-link" onClick={goToRacks}>

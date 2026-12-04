@@ -38,7 +38,7 @@ export const researchTexts = {
   compLess: 'Hide',
   compPts: '{0} to spend',
   compIntro: 'Compute unlocks research below. Processors boost speed, Memory raises the cap.',
-  compFull: 'Memory cap full: spend compute on research or add memory.',
+  compFull: 'Memory full — add memory',
   compRacks: 'Server racks: +{0}/s →',
   compRacksNone: 'Server racks: boost speed with funds →',
   surgeItem: 'Compute surge',

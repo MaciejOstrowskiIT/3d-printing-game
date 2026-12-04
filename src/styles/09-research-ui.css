@@ -65,7 +65,7 @@
 @media (prefers-reduced-motion:reduce){.tab .dot:not(.ready-count),.new-ready{animation:none}}
 
 .comp-guide{margin:4px 0 0;font-size:13px}
-.comp-guide.bad{color:var(--bad);font-weight:600}
+.comp-full-tag,.comp-line small.bad{color:var(--bad);font-weight:600}
 /* Research tab on a phone (#317): the Computer card is a one-line power bar that opens into the upgrades, and the
    cards below keep one gap (the tree's own top margin is for wide screens). */
 @media(max-width:820px){

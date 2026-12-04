@@ -55,13 +55,13 @@ describe('Computer bar on a phone', () => {
     expect(c.querySelector('.research-tab')).toBeNull();
   });
 
-  it('shows early-game compute guidance before any research is done and warns when memory is full (#349)', async () => {
+  it('shows early-game compute guidance before any research is done and warns inline when memory is full (#349)', async () => {
     const c = renderHealthyApp(state(0), 'en');
     await waitFor(() => expect(c.querySelector('.comp-guide')?.textContent).toMatch(/Compute unlocks research/i));
-    expect(c.querySelector('.comp-guide')?.classList.contains('bad')).toBe(false);
 
     const full = renderHealthyApp({ ...state(0), ops: 1e6, done: ['profil'] }, 'en');
-    await waitFor(() => expect(full.querySelector('.comp-guide.bad')?.textContent).toMatch(/Memory cap full/i));
+    await waitFor(() => expect(full.querySelector('.comp-line small.bad')?.textContent).toMatch(/Memory full/i));
+    expect(full.querySelector('.comp-guide')).toBeNull();
   });
 
   it('links to Server racks from the expanded Computer card on phones once unlocked (#349)', async () => {
