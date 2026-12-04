@@ -225,8 +225,8 @@ export function Tree() {
         <div class="seg" role="group" aria-label={t('trfLabel')}>
           {FILTERS.map(([id, key]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(key)}</button>)}
         </div>
-        {/* Phones show the search once there is something to search through. */}
-        {(isWide || allVisible.length >= SEARCH_FROM) && <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
+        {/* Keep an active search visible after resizing to a phone. */}
+        {(isWide || query.length > 0 || allVisible.length >= SEARCH_FROM) && <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
           onInput={e => setQuery(e.currentTarget.value)} />}
       </div>
       <div class="brsel">
