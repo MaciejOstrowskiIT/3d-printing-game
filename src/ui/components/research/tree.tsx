@@ -5,8 +5,9 @@ import { has } from '../../../core/state';
 import { opsCap } from '../../../core/formulas';
 import { count, dur, fmt, li, money, prefs, reducedMotion, t } from '../../i18n';
 import { nextResearch } from './nextResearch';
-import { act, game, ui, useS } from '../../store';
-import { CardHead } from '../common';
+import { nodeProgress } from './nodeProgress';
+import { act, game, ui, useDisplayS, useS } from '../../store';
+import { CardHead, Meter } from '../common';
 import { onTablistKey } from '../../tablist';
 import { useWide } from '../workshop/orders';
 
@@ -38,6 +39,7 @@ interface NodeProps {
 function Node({ n, hidden, col, row, mark, onFocusNode, onPin, onJump }: NodeProps) {
   const st = useS(s => nodeStatus(s, n));
   const needVal = useS(s => (n.need ? Math.floor(n.need.value(s)) : 0));
+  const prog = useDisplayS(s => (st === 'avail' ? nodeProgress(s, n) : null));
   const requirement = st === 'need' && n.need
     ? t('needs', n.need.label[li()], fmt(needVal), fmt(n.need.target))
     : '';
@@ -50,10 +52,16 @@ function Node({ n, hidden, col, row, mark, onFocusNode, onPin, onJump }: NodePro
       tabIndex={disabled ? 0 : undefined} aria-label={disabled ? n.n[li()] : undefined}
       onPointerEnter={e => { if (e.pointerType === 'mouse') onFocusNode(n.id); }} onPointerLeave={e => { if (e.pointerType === 'mouse') onFocusNode(null); }}
       onFocusIn={() => onFocusNode(n.id)} onFocusOut={() => onFocusNode(null)} onClick={e => { if ((e as unknown as PointerEvent).pointerType !== 'mouse') onPin(n.id); }}>
-      <button id={'n-' + n.id} class={'node ' + st} disabled={disabled} onClick={() => act(`t:${n.id}`)}>
+      <button id={'n-' + n.id} class={'node ' + st + (prog?.memoryShort ? ' mem-short' : '')} disabled={disabled} onClick={() => act(`t:${n.id}`)}>
         <b>{n.n[li()]}</b><small>{n.d[li()]}</small>
         <em class="rq">{requirement}</em>
         <em class="cs">{st === 'done' ? t('done') : costText(n)}</em>
+        {prog && (
+          <div class="node-prog">
+            <Meter pct={prog.pct} />
+            <small class={'node-miss' + (prog.memoryShort ? ' bad' : '')}>{prog.text}</small>
+          </div>
+        )}
       </button>
       {links.length > 0 && (
         <div class="rqlinks">

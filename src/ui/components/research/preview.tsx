@@ -1,23 +1,15 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { TREE, type TreeNode } from '../../../content/tree';
+import { TREE } from '../../../content/tree';
 import { freePts } from '../../../core/formulas';
-import { nextResearch, nodeStatus, nodeZl } from '../../../systems/research';
-import { fmt, li, money, t } from '../../i18n';
+import { nextResearch, nodeStatus } from '../../../systems/research';
+import { fmt, li, t } from '../../i18n';
 import { newContent } from '../../newContent';
 import { act, game, ui, useS } from '../../store';
 import { useShown } from '../../uiClock';
 import { Meter } from '../common';
 import { NewContentText } from '../hud/newContentDot';
+import { nodeProgress } from './nodeProgress';
 import { costText } from './tree';
-
-/** What is still missing for a node, in words: compute, money, the "need" condition or memory. */
-function missingText(n: TreeNode, ops: number, zl: number, memoryShort: boolean) {
-  if (memoryShort) return t('rpMem', fmt(n.ops));
-  const parts: string[] = [];
-  if (ops < 1) parts.push(t('cOps', fmt(Math.ceil(n.ops - game.s.ops))));
-  if (zl < 1) parts.push(money(nodeZl(game.s, n) - game.s.zl));
-  return parts.length ? t('rpMissing', parts.join(' · ')) : '';
-}
 
 /** The next few research nodes, shown in the Workshop so progression is visible without opening the tree. */
 export function ResearchPreview() {
@@ -38,12 +30,14 @@ export function ResearchPreview() {
   useLayoutEffect(() => { previousSlots.current = picks.map(pick => pick.node.id); });
 
   // Progress text and percentages follow the display clock; a row turning ready (its buy button) does not wait.
-  const rows = picks.map(({ node: n, status, ops, zl, need, memoryShort }) => {
+  const rows = picks.map(({ node: n, status, need }) => {
     const val = n.need ? Math.floor(n.need.value(game.s)) : 0;
+    const prog = status === 'avail' ? nodeProgress(game.s, n) : null;
     const info = status === 'ready' ? costText(n)
       : status === 'need' && n.need ? t('needs', n.need.label[li()], fmt(val), fmt(n.need.target))
-      : missingText(n, ops, zl, memoryShort);
-    return { n, status, memoryShort, info, pct: 100 * (status === 'need' ? need : Math.min(ops, zl)) };
+      : (prog?.text ?? '');
+    const pct = status === 'need' ? 100 * need : (prog?.pct ?? 100);
+    return { n, status, memoryShort: prog?.memoryShort ?? false, info, pct };
   });
   const shown = useShown(Object.fromEntries(rows.map(r => [r.n.id, r])));
   if (!picks.length && v.fp < 1) return null;
