@@ -6,6 +6,7 @@ import { opsBaseRate, opsCap, opsRate } from '../src/core/formulas';
 import { createState } from '../src/core/state';
 import { nodeStatus } from '../src/systems/research';
 import { nextResearch } from '../src/ui/components/research/nextResearch';
+import { nodeProgress } from '../src/ui/components/research/nodeProgress';
 import { treeMatch } from '../src/ui/components/research/tree';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
@@ -150,5 +151,42 @@ describe('research tree on a phone (#318)', () => {
 
     fireEvent.click(c.querySelector('.tpages [aria-selected="false"]')!);
     await waitFor(() => expect(c.querySelector('.tpages [aria-selected="true"]')?.textContent).toBe('Company'));
+  });
+});
+
+describe('nodeProgress and tree node progress (#347)', () => {
+  it('computes bottleneck progress and missing resources across ops and funds', () => {
+    const node = NODE.dysza;
+    const s = { ...createState(), mem: 10, ops: Math.floor(node.ops / 2), zl: 0 };
+    const p = nodeProgress(s, node);
+    expect(p.memoryShort).toBe(false);
+    expect(p.pct).toBeCloseTo(node.zl ? 0 : 50, 0);
+    expect(p.text).toMatch(/missing:/i);
+  });
+
+  it('flags memoryShort when compute cost exceeds memory capacity', () => {
+    const node = NODE.dysza;
+    const s = { ...createState(), mem: 0, ops: 0, zl: 1e9 };
+    const p = nodeProgress(s, node);
+    expect(p.memoryShort).toBe(true);
+    expect(p.text).toMatch(/add memory/i);
+  });
+
+  it('renders a progress bar and missing-resource line on avail nodes in the tree, and warns on memory cap', async () => {
+    const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r', total: 1e6, mem: 0, ops: 10, zl: 0, done: [] }, 'en');
+    await waitFor(() => expect(c.querySelector('.tree .node.avail .node-prog')).not.toBeNull());
+    const avail = c.querySelector('.tree .node.avail')!;
+    expect(avail.querySelector('.meter')).not.toBeNull();
+    expect(avail.querySelector('.node-miss.bad')?.textContent).toMatch(/add memory/i);
+    expect(avail.classList.contains('mem-short')).toBe(true);
+  });
+
+  it('omits .node-prog on ready and done nodes', async () => {
+    const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r', total: 1e6, ops: 1e9, zl: 1e9, done: ['profil'] }, 'en');
+    await waitFor(() => expect(c.querySelector('#n-profil.done')).not.toBeNull());
+    expect(c.querySelector('#n-profil .node-prog')).toBeNull();
+    const ready = c.querySelector('.tree .node.ready');
+    expect(ready).not.toBeNull();
+    expect(ready?.querySelector('.node-prog')).toBeNull();
   });
 });
