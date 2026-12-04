@@ -7,10 +7,10 @@ compatibility_date = "2025-01-01"
 ALLOWED_ORIGINS = "https://maciejostrowskiit.github.io,*.crazygames.com,*.poki.com,*.poki-gdn.com"
 
 # Saves waiting to be picked up; each one expires 30 minutes after upload.
-# Create once with `npx wrangler kv namespace create SAVES` and paste the printed id here.
+# Created with `npx wrangler kv namespace create SAVES`.
 [[kv_namespaces]]
 binding = "SAVES"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "90df0d55616144b0be552e750cf55eaf"
 
 # Workers Rate Limiting, per IP. Uploads: a player needs one per transfer.
 [[unsafe.bindings]]
