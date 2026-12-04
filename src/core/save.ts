@@ -74,6 +74,11 @@ export function migrate(raw: unknown): GameState {
 
 export const serialize = (s: GameState, ts = Date.now()) => JSON.stringify({ ...s, ts });
 
+/** Positive when a is the suggested save. Compare milestones before the device's wall clock. */
+export function compareSaveProgress(a: GameState, b: GameState): number {
+  return a.meta.runs - b.meta.runs || a.ph - b.ph || a.goal - b.goal || a.ts - b.ts || a.total - b.total;
+}
+
 /** Prefix of exported save codes; bump the number if the code format (not the state) ever changes. */
 export const EXPORT_PREFIX = 'DRK1:';
 

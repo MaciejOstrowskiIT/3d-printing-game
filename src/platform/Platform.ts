@@ -7,7 +7,10 @@ export interface Platform {
   /** The game finished loading and is ready to play. */
   loadingFinished(): void;
   loadGame(): string | null;
-  saveGame(json: string): void;
+  /** A device save kept separately from the account save, if the platform supports both. */
+  loadDeviceGame?(): string | null;
+  /** After an account write, retire only the device copy that the game has already checked. */
+  saveGame(json: string, checkedDeviceCopy?: string): void;
   loadPrefs(): string | null;
   savePrefs(json: string): void;
   /** Whether rewarded ads can be offered at all on this platform. */

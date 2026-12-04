@@ -82,10 +82,18 @@ function number(n: number, digits: number, grouping = true) {
 export const editDecimal = (n: number) => number(n, 2, false);
 
 const TIMES = new Map<Lang, Intl.DateTimeFormat>();
+const DATE_TIMES = new Map<Lang, Intl.DateTimeFormat>();
 export function localTime(at: number) {
   const lang = prefs.value.lang;
   let format = TIMES.get(lang);
   if (!format) TIMES.set(lang, format = new Intl.DateTimeFormat(LOCALES[lang], { hour: '2-digit', minute: '2-digit' }));
+  return format.format(at);
+}
+
+export function localDateTime(at: number) {
+  const lang = prefs.value.lang;
+  let format = DATE_TIMES.get(lang);
+  if (!format) DATE_TIMES.set(lang, format = new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'medium', timeStyle: 'short' }));
   return format.format(at);
 }
 

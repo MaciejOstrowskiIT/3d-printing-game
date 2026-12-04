@@ -37,12 +37,17 @@ test('starts a fresh workshop, prints and switches game tabs', async ({ page, is
   // Research unlocks later. Reach it via the normal save import UI.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
-  await settings.getByRole('button', { name: 'Save', exact: true }).click();
+  await settings.getByRole('button', { name: 'Move save to another device', exact: true }).click();
   await expect(settings).toBeHidden();
   const save = page.getByRole('dialog', { name: 'Saved game' });
   await save.getByRole('textbox', { name: 'Load a save' }).fill(JSON.stringify({ ...createState(), goal: 5 }));
   await save.getByRole('button', { name: 'Load', exact: true }).click();
-  await save.getByRole('button', { name: 'This replaces your current game. Click again' }).click();
+  const compare = page.getByRole('dialog', { name: 'Compare saves' });
+  await expect(compare.getByText('Last played', { exact: true })).toHaveCount(2);
+  await compare.getByRole('button', { name: 'Keep current save' }).click();
+  await expect(compare).toBeHidden();
+  await save.getByRole('button', { name: 'Load', exact: true }).click();
+  await compare.getByRole('button', { name: 'Use imported save' }).click();
   await expect(save.getByRole('status')).toHaveText('Save loaded.');
   await save.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(production).toBeVisible();
