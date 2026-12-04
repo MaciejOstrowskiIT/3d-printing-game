@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { HINTS } from '../../content/hints';
 import { li, prefs, reducedMotion, t } from '../i18n';
 import { monitorNewContent } from '../newContent';
-import { act, dialog, mobileView, pageVisible, screen, ui, useS } from '../store';
+import { act, dialog, mobileView, pageVisible, saveConflict, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
 import { AlphaBadge } from './AlphaBadge';
 import { AwayDialog } from './AwayDialog';
@@ -11,6 +11,7 @@ import { NewContentDot } from './hud/newContentDot';
 import { NotificationToasts } from './hud/notifications';
 import { ReportDialog } from './ReportDialog';
 import { SaveDialog } from './SaveDialog';
+import { SaveConflictDialog } from './SaveConflictDialog';
 import { SettingsDialog } from './SettingsDialog';
 import { StatsDialog } from './StatsDialog';
 import { Title } from './Title';
@@ -99,7 +100,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       // Space on a focused control activates that control instead (the HUD chips are role="button" elements).
       const editing = document.activeElement?.matches('button:enabled, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])');
-      if (screen.value !== 'game' || dialog.value) return;
+      if (screen.value !== 'game' || dialog.value || saveConflict.peek()) return;
       if (e.code === 'Space' && !editing && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         if (e.repeat) return;
@@ -122,7 +123,7 @@ export function App() {
     };
   }, []);
 
-  if (screen.value === 'title') return (<><Title /><SaveDialog /><SettingsDialog /><ReportDialog /></>);
+  if (screen.value === 'title') return (<><Title /><SaveDialog /><SettingsDialog /><ReportDialog /><SaveConflictDialog /></>);
 
   return (
     <>
@@ -154,6 +155,7 @@ export function App() {
       <AlphaBadge />
       <TutorialOverlay />
       <FxLayer />
+      <SaveConflictDialog />
     </>
   );
 }

@@ -7,6 +7,7 @@ import { notifications, type NotificationKind } from '../../notifications';
 import { Events } from '../workshop/events';
 import { showOrdersCard } from '../workshop/orders';
 import { popHandlers, type PopControl } from './chip';
+import { useToastAnchor } from './toastAnchor';
 
 /** The HUD button between the resource chips and the tabs: a count of open notifications; hover or tap opens the panel. */
 export function NotificationsButton({ pop }: { pop: PopControl }) {
@@ -114,6 +115,7 @@ function NoteToast({ note }: { note: Note }) {
 /** New notifications, centred under the HUD bell. Hidden while the panel is open (it shows them already). */
 export function NoteToasts({ hidden }: { hidden: boolean }) {
   const list = noteToasts.value;
+  useToastAnchor(hidden ? 0 : list.length);
   if (hidden || !list.length) return null;
   return <div class="note-toasts" aria-live="polite">{list.map(n => <NoteToast key={n.key} note={n} />)}</div>;
 }

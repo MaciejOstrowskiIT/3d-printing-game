@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { exportSave, importSave } from '../../core/save';
 import { t } from '../i18n';
-import { dialog, game, loadImported } from '../store';
+import { platform } from '../platform';
+import { currentSave, dialog, requestSaveImport, useS } from '../store';
 import { useModalDialog } from './common';
 
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
@@ -13,17 +14,16 @@ export function SaveDialog() {
   const [input, setInput] = useState('');
   const [msg, setMsg] = useState<Msg>(null);
   const [copied, setCopied] = useState(false);
-  const [sure, setSure] = useState(false);
   const fileRead = useRef(0);
   const modalRef = useRef<HTMLDialogElement>(null);
+  const activeSave = useS(currentSave);
 
   useModalDialog(modalRef, open, () => {
-    setCode(exportSave(game.s));
-    setInput(''); setMsg(null); setCopied(false); setSure(false);
+    setInput(''); setMsg(null); setCopied(false);
   }, () => {
     fileRead.current++;
   });
-  useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 4000); return () => clearTimeout(id); }, [sure]);
+  useLayoutEffect(() => { if (open) setCode(exportSave(activeSave)); }, [open, activeSave]);
 
   const close = () => { dialog.value = null; };
   const copy = async () => {
@@ -43,7 +43,6 @@ export function SaveDialog() {
     if (!f) return;
     picker.value = '';
     const read = ++fileRead.current;
-    setSure(false);
     setInput('');
     setMsg(null);
     try {
@@ -56,18 +55,15 @@ export function SaveDialog() {
   const load = () => {
     const s = importSave(input);
     if (!s) { setMsg({ kind: 'bad', text: t('sBad') }); return; }
-    const hasProgress = game.s.total > 0 || game.s.meta.runs > 0;
-    if (hasProgress && !sure) { setSure(true); return; }
-    loadImported(s);
-    setSure(false);
-    setCode(exportSave(s));
-    setMsg({ kind: 'ok', text: t('sOk') });
+    setMsg(null);
+    requestSaveImport(s, () => setMsg({ kind: 'ok', text: t('sOk') }));
   };
 
   return (
     <dialog ref={modalRef} class="modal" aria-labelledby="save-title" onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
       <div class="modal-box">
         <div class="ch"><h2 id="save-title">{t('sTitle')}</h2><button autofocus class="x" onClick={close} aria-label={t('sClose')}>×</button></div>
+        <p class="hint">{t(platform.name === 'crazygames' ? 'sAccountHint' : 'sDeviceHint')}</p>
 
         <h3>{t('sExport')}</h3>
         <p class="hint">{t('sExportHint')}</p>
@@ -75,10 +71,11 @@ export function SaveDialog() {
         <div class="ctl"><button class="btn-main" onClick={copy}>{copied ? t('sCopied') : t('sCopy')}</button><button onClick={download}>{t('sDownload')}</button></div>
 
         <h3>{t('sImport')}</h3>
-        <textarea aria-label={t('sImport')} value={input} rows={3} placeholder={t('sImportPh')} onInput={e => { fileRead.current++; setInput((e.currentTarget as HTMLTextAreaElement).value); setMsg(null); setSure(false); }} />
+        <p class="hint">{t('sImportHint')}</p>
+        <textarea aria-label={t('sImport')} value={input} rows={3} placeholder={t('sImportPh')} onInput={e => { fileRead.current++; setInput((e.currentTarget as HTMLTextAreaElement).value); setMsg(null); }} />
         <div class="ctl">
           <label class="file-btn"><input type="file" accept=".txt,.json,text/plain,application/json" onChange={fromFile} />{t('sFile')}</label>
-          <button class="btn-main" disabled={!input.trim()} onClick={load}>{sure ? t('sLoadSure') : t('sLoad')}</button>
+          <button class="btn-main" disabled={!input.trim()} onClick={load}>{t('sLoad')}</button>
         </div>
         {msg && <p class={'hint ' + (msg.kind === 'bad' ? 'bad' : 'good')} role="status">{msg.text}</p>}
       </div>
