@@ -14,7 +14,6 @@ import { platform } from '../../platform';
 import { act, game, mobileView, ui, useS } from '../../store';
 import { Meter } from '../common';
 import { RewardedButton } from '../RewardedOffer';
-import { WeeklyChallenges } from './weekly';
 
 /** Special orders start at goal 3 (systems/orders.ts) and the order of the day at `BAL.dailyFromGoal`. */
 export const ordersShown = (s: GameState) => s.ph === 1 && s.goal >= Math.min(3, BAL.dailyFromGoal);
@@ -190,7 +189,6 @@ export function Orders() {
         <SpecialOrderRow />
         <DailyOrderRow />
       </div>
-      <WeeklyChallenges />
       <ClientNote />
     </section>
   );
