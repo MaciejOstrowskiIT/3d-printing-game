@@ -86,7 +86,8 @@
   /* HUD on a phone (#224): one row of up to three main tiles (funds, filament, stock; in space stock, matter,
      compute) with big values, and a slim line of secondary values below. The tiles have a fixed height, so a sub
      line or meter that comes and goes never moves the page. */
-  .hud{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding-block:6px}
+  /* The end padding and border accommodate the touch area below the second row. */
+  .hud{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding-block:6px 7px}
   .hud .chips{display:contents}
   .hud .chips-main{grid-column:1/-1;grid-row:1;display:flex;gap:6px;min-width:0}
   .hud .chips-main>.chip{position:relative;flex:1 1 0;min-width:0;height:62px;box-sizing:border-box;padding:4px 8px;justify-content:flex-start;overflow:hidden}
