@@ -64,3 +64,18 @@
 @keyframes dotPulse{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.tab .dot:not(.ready-count),.new-ready{animation:none}}
 
+/* Research tab on a phone (#317): the Computer card is a one-line power bar that opens into the upgrades, and the
+   cards below keep one gap (the tree's own top margin is for wide screens). */
+@media(max-width:820px){
+  .research-tab{display:flex;flex-direction:column;gap:14px}
+  .research-tab>.card{margin-top:0!important}
+  .comp-card .ch{align-items:center;margin-bottom:6px}
+  .comp-toggle{min-height:44px;padding:4px 14px;font-size:14px}
+  .comp-sum{display:grid;gap:6px;margin-bottom:10px}
+  .comp-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+  .comp-line span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+  .comp-line b{font:700 20px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);margin-left:4px}
+  .comp-line small{flex:none;color:var(--mute);font-size:13px}
+  .comp-pts{justify-self:start;min-height:44px;padding:4px 14px;border-color:var(--or);background:var(--orS);color:var(--orT);font-weight:600}
+  .comp-card .comp{margin-bottom:4px}
+}

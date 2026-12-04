@@ -1,27 +1,61 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { freePts, opsCap, opsRate, repNext, repPrev } from '../../../core/formulas';
 import { count, fmt, t } from '../../i18n';
 import { act, useS } from '../../store';
 import { CardHead, Meter } from '../common';
 import { RewardedRow } from '../RewardedOffer';
+import { useWide } from '../workshop/orders';
 
 export function Computer() {
+  const wide = useWide();
   const v = useS(s => ({
     fp: freePts(s), proc: s.proc, mem: s.mem, ops: s.ops, cap: opsCap(s), rate: opsRate(s), next: repNext(s),
     repPct: Math.min(100, (100 * (s.total - repPrev(s))) / (repNext(s) - repPrev(s))),
   }));
+  // Phones (#317): a one-line power bar that opens into the upgrades, so the research tree is not pushed a screen
+  // down. It opens by itself when there are reputation points to spend, and stays as it is while the player taps
+  // (spending the last point does not fold it under their finger).
+  const [openPick, setOpen] = useState<boolean | null>(null);
+  const [openAtStart] = useState(() => v.fp >= 1);
+  const open = wide || (openPick ?? openAtStart);
+  const body = useRef<HTMLDivElement>(null);
+  const focusUpgrade = useRef(false);
+  useEffect(() => {
+    if (!open || !focusUpgrade.current) return;
+    focusUpgrade.current = false;
+    body.current?.querySelector<HTMLButtonElement>('.pts button')?.focus();
+  }, [open]);
   const noPts = v.fp < 1;
+  const power = <b>{fmt(Math.floor(v.ops))} / {fmt(v.cap)}</b>;
   return (
-    <section class="card">
-      <CardHead title={t('computer')} aside={t('opsRate', fmt(v.rate))} />
-      <div class="comp">
-        <div class="cell"><small>{t('freePts')}</small><div class="cv"><b>{fmt(v.fp)}</b></div><Meter pct={v.repPct} /></div>
-        <div class="cell"><small>{t('procs')}</small><div class="cv"><b>{fmt(v.proc)}</b><span class="pts">
-          <button disabled={noPts} onClick={() => act('proc1')}>+1</button><button disabled={noPts} onClick={() => act('procmax')}>{t('all')}</button></span></div></div>
-        <div class="cell"><small>{t('mem')}</small><div class="cv"><b>{fmt(v.mem)}</b><span class="pts">
-          <button disabled={noPts} onClick={() => act('mem1')}>+1</button><button disabled={noPts} onClick={() => act('memmax')}>{t('all')}</button></span></div></div>
-        <div class="cell compute-cell"><small>{t('compute')}</small><div class="cv"><b>{fmt(Math.floor(v.ops))} / {fmt(v.cap)}</b></div><Meter pct={(100 * v.ops) / v.cap} /></div>
-      </div>
-      <p class="hint">{t('repNext', count('figurinesAt', v.next))}</p>
+    <section class={'card' + (wide ? '' : ' comp-card')}>
+      <CardHead title={t('computer')} aside={wide ? t('opsRate', fmt(v.rate)) : (
+        <button type="button" class="comp-toggle" aria-expanded={open} aria-controls="comp-body" onClick={() => setOpen(!open)}>
+          {t(open ? 'compLess' : 'compMore')}
+        </button>
+      )} />
+      {!wide && (
+        <div class="comp-sum">
+          <div class="comp-line"><span>{t('compute')} {power}</span><small>{t('opsRate', fmt(v.rate))}</small></div>
+          <Meter pct={(100 * v.ops) / v.cap} />
+          {!open && !noPts && (
+            <button type="button" class="comp-pts" onClick={() => { focusUpgrade.current = true; setOpen(true); }}>{t('compPts', count('points', Math.floor(v.fp)))}</button>
+          )}
+        </div>
+      )}
+      {open && (
+        <div id="comp-body" ref={body}>
+          <div class="comp">
+            <div class="cell"><small>{t('freePts')}</small><div class="cv"><b>{fmt(v.fp)}</b></div><Meter pct={v.repPct} /></div>
+            <div class="cell"><small>{t('procs')}</small><div class="cv"><b>{fmt(v.proc)}</b><span class="pts">
+              <button disabled={noPts} onClick={() => act('proc1')}>+1</button><button disabled={noPts} onClick={() => act('procmax')}>{t('all')}</button></span></div></div>
+            <div class="cell"><small>{t('mem')}</small><div class="cv"><b>{fmt(v.mem)}</b><span class="pts">
+              <button disabled={noPts} onClick={() => act('mem1')}>+1</button><button disabled={noPts} onClick={() => act('memmax')}>{t('all')}</button></span></div></div>
+            {wide && <div class="cell compute-cell"><small>{t('compute')}</small><div class="cv">{power}</div><Meter pct={(100 * v.ops) / v.cap} /></div>}
+          </div>
+          <p class="hint">{t('repNext', count('figurinesAt', v.next))}</p>
+        </div>
+      )}
       <RewardedRow id="surge" />
     </section>
   );
