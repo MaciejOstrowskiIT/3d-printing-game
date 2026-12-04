@@ -110,8 +110,9 @@ function NoteToast({ note }: { note: Note }) {
   const start = useRef<{ x: number; id: number } | null>(null);
   const moved = useRef(false);
   const out = Math.abs(dx) > 90;
+  const goLabel = note.target ? NOTE_TARGETS[note.target].label[li()] : null;
   return (
-    <div class={'note-toast' + (note.goalCelebration ? ' goal-celebration-toast' : '')} role="button" tabIndex={0}
+    <div class={'note-toast' + (note.goalCelebration ? ' goal-celebration-toast' : '') + (note.target ? ' has-target' : '')} role="button" tabIndex={0}
       style={{ transform: `translateX(${dx}px)`, opacity: out ? 0.3 : Math.max(0.35, 1 - Math.abs(dx) / 220), transition: start.current ? 'none' : 'transform .2s, opacity .2s' }}
       onPointerDown={e => { start.current = { x: e.clientX, id: e.pointerId }; moved.current = false; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); }}
       onPointerMove={e => { if (!start.current) return; const d = e.clientX - start.current.x; if (Math.abs(d) > 8) moved.current = true; setDx(d); }}
@@ -120,7 +121,8 @@ function NoteToast({ note }: { note: Note }) {
       onClick={() => { if (!moved.current) openNote(note); }}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNote(note); } }}>
       <span class="ach-ico" aria-hidden="true">{note.icon}</span>
-      <span><small>{note.title}</small><b>{note.body}</b></span>
+      <span class="note-toast-text"><small>{note.title}</small><b>{note.body}</b></span>
+      {goLabel && <span class="note-toast-go"><span>{goLabel}</span><HudIcon name="go" /></span>}
     </div>
   );
 }

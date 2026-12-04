@@ -13,24 +13,35 @@
 .market-actions{flex-wrap:wrap}
 /* Toasts for new notifications: centred under the HUD bell (the bell sits in the middle of the bar). */
 .note-toasts{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:6;display:grid;gap:8px;width:min(380px,calc(100% - 16px));pointer-events:none}
-.note-toast{pointer-events:auto;touch-action:pan-y;user-select:none;display:flex;gap:10px;align-items:center;cursor:pointer;background:#1e2128;color:#f1efe9;border:1.5px solid var(--or);border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px #0005;animation:toastIn .3s ease-out}
-.note-toast .ach-ico{font-size:20px}
+.note-toast{pointer-events:auto;touch-action:pan-y;user-select:none;display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;background:#1e2128;color:#f1efe9;border:1.5px solid var(--or);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px #0005;animation:toastIn .3s ease-out}
+.note-toast:hover{border-color:var(--acc);background:#252932}
+.note-toast:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-color:var(--acc)}
+.note-toast .ach-ico{font-size:20px;flex:none}
 :root:not([data-motion=reduced]) .goal-celebration-toast{border-color:var(--acc);box-shadow:inset 4px 0 var(--acc),0 8px 24px #0005}
-.note-toast span:last-child{display:flex;flex-direction:column;line-height:1.25}
+.note-toast-text{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.25}
 .note-toast small{font-size:12.5px;opacity:.75}
 .note-toast b{font-size:15px}
-@media(prefers-reduced-motion:reduce){.note-toast{animation:none}}
+.note-toast-go{display:inline-flex;align-items:center;gap:4px;flex:none;white-space:nowrap;padding:5px 8px 5px 10px;border-radius:999px;background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.18);color:#5ce8ff;font-size:12.5px;font-weight:600;line-height:1.1;transition:background .15s,border-color .15s}
+.note-toast-go svg{flex:none;transition:transform .15s}
+.note-toast:hover .note-toast-go,.note-toast:focus-visible .note-toast-go{background:rgb(92 232 255/.16);border-color:#5ce8ff}
+.note-toast:hover .note-toast-go svg,.note-toast:focus-visible .note-toast-go svg{transform:translateX(2px)}
+@media(prefers-reduced-motion:reduce){.note-toast{animation:none}.note-toast-go svg,.notif-go svg{transition:none}}
 .notif-sub{font:700 14px Barlow,sans-serif;color:var(--mute);margin:12px 0 6px;text-transform:none}
 .notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .notif-clear-all{min-height:44px;padding:2px 10px;font-size:13px}
 .notif-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
-.notif-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--sub);border-radius:10px}
-.notif-list .ach-ico{font-size:18px}
-.notif-go{display:flex;flex:1;align-items:center;gap:10px;background:transparent;text-align:start;padding:4px 6px}
-.notif-go svg{flex:none}
-.notif-text{display:flex;flex-direction:column;flex:1;line-height:1.25}
+.notif-list li{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--sub);border-radius:10px}
+.notif-list li:not(:has(.notif-go)){gap:10px;padding:8px 10px}
+.notif-list .ach-ico{font-size:18px;flex:none}
+.notif-go{display:flex;flex:1;min-width:0;min-height:44px;align-items:center;gap:10px;border-color:transparent;background:transparent;text-align:start;padding:6px 8px;border-radius:8px}
+.notif-go:hover:not(:disabled){background:var(--accS);border-color:var(--acc)}
+.notif-go:focus-visible{border-color:var(--acc);outline:3px solid var(--acc);outline-offset:2px}
+.notif-go svg{flex:none;color:var(--acc);transition:transform .15s}
+.notif-go:hover svg,.notif-go:focus-visible svg{transform:translateX(2px)}
+.notif-text{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.25}
 .notif-text small{color:var(--mute);font-size:12px}
-.notif-clear{min-height:44px;width:44px;padding:0;font-size:18px;line-height:1;border-color:transparent;background:transparent}
+.notif-clear{flex:none;min-height:44px;width:44px;padding:0;font-size:18px;line-height:1;border-color:transparent;background:transparent}
+.notif-clear:hover:not(:disabled){border-color:var(--bad);color:var(--bad);background:var(--badS)}
 @media(max-width:820px){
   .hud-tabs{display:none}
   .hud-notif{grid-column:2;grid-row:2;justify-self:end}
