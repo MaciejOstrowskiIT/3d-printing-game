@@ -7,7 +7,7 @@ export function Energy() {
   const v = useS(s => ({ sup: supply(s), drw: drawP(s), pan: s.panels, e: eff(s), cost: panelCost(s), zl: s.zl }));
   const low = v.e < 1;
   return (
-    <section class="card">
+    <section class="card" data-note-destination="power" tabIndex={-1}>
       <CardHead title={t('power')} aside={t('effT', Math.round(v.e * 100))} />
       <div class="tiles">
         <Tile label={t('supplyS')} value={fmt(v.sup) + ' kW'} />

@@ -78,8 +78,10 @@ export const Tile = ({ label, value, warn }: { label: string; value: string; war
   <div class={'tile' + (warn ? ' warn' : '')}><small>{label}</small><b>{value}</b></div>
 );
 
-export const Item = ({ name, sub, children, className }: { name: string; sub: string; children: ComponentChildren; className?: string }) => (
-  <div class={className ? 'item ' + className : 'item'}><div class="it"><b>{name}</b><small>{sub}</small></div>{children}</div>
+export const Item = ({ name, sub, children, className, tabIndex }: {
+  name: string; sub: string; children: ComponentChildren; className?: string; tabIndex?: number;
+}) => (
+  <div class={className ? 'item ' + className : 'item'} tabIndex={tabIndex}><div class="it"><b>{name}</b><small>{sub}</small></div>{children}</div>
 );
 
 /** Progress bar. The fill is scaled, not resized: its slide then runs on the compositor instead of laying out and

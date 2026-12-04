@@ -23,7 +23,7 @@ function MarketOffer() {
   if (!e?.offer) return null;
   const cost = money(m.cost);
   return (
-    <div class={'ev' + (e.counter ? ' bad' : '')}>
+    <div class={'ev' + (e.counter ? ' bad' : '')} data-note-destination="market" tabIndex={-1}>
       <div class="evt">
         <b>{e.name[li()]}</b>
         <p>{e.desc[li()].replace('{0}', cost)} {t('mevExp', Math.ceil(m.offer))}</p>
@@ -70,7 +70,7 @@ function StoryCard() {
   const m = id ? STORY_MSG[id] : null;
   if (!m) return null;
   return (
-    <div class="ev story" role="status">
+    <div class="ev story" role="status" data-note-destination="story" tabIndex={-1}>
       <div class="evt"><b>✉️ {m.from[li()]}</b><p>{m.text[li()]}</p></div>
       <div class="evb"><button onClick={() => act('msgok')}>{t('msgOk')}</button></div>
     </div>
@@ -85,21 +85,21 @@ export function filamentNotice(s: GameState) {
   return { out, runway, mat: material(s).name[li()], alt, altG: alt ? materialStock(s, alt) : 0 };
 }
 
-/** Every open notification as a card. Lives in the HUD notification panel (`panel`), so the Workshop page never moves.
- *  Orders only get a short entry here that leads to the Orders card at the top of the Workshop (workshop/orders.tsx). */
+/** Story messages, breakdowns and market offers have a destination at the top of the Workshop.
+ *  The HUD panel also includes maintenance, market effects, filament warnings and links to orders. */
 export function Events({ panel = false }: { panel?: boolean }) {
-  const maintenance = useS(s => s.ph === 1 && s.farmOn);
-  const orders = useS(s => notifications(s).some(n => n.kind === 'order' || n.kind === 'daily'));
+  const maintenance = useS(s => panel && s.ph === 1 && s.farmOn);
+  const orders = useS(s => panel && notifications(s).some(n => n.kind === 'order' || n.kind === 'daily'));
   const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
-  const market = useS(s => s.ph === 1 && (!!s.mev || s.mfx.length > 0 || calendarOn(s.today).length > 0));
+  const market = useS(s => s.ph === 1 && (!!s.mev || (panel && (s.mfx.length > 0 || calendarOn(s.today).length > 0))));
   const msg = useS(s => !!s.msg);
-  const filament = useS(s => !!filamentNotice(s));
+  const filament = useS(s => panel && !!filamentNotice(s));
   if (!orders && !brk && !maintenance && !market && !msg && !filament) return panel ? <p class="hint">{t('workshopNoNotices')}</p> : null;
   return (
-    <div class="events" aria-label={t('workshopNotices')} role="region">
-      <FilamentAlert />
+    <div class={panel ? 'events' : 'events v-p'} aria-label={t('workshopNotices')} role="region">
+      {panel && <FilamentAlert />}
       {(brk || maintenance) && (
-        <div class={`ev${brk ? ' bad' : ''}${maintenance ? ' maintenance' : ''}`}>
+        <div class={`ev${brk ? ' bad' : ''}${maintenance ? ' maintenance' : ''}`} data-note-destination="repair" tabIndex={-1}>
           <div class="evt">
             <b>{t(brk ? 'brkTitle' : 'maintenanceTitle')}</b>
             <p>{brk ? t('bDesc', Math.round(brk.brk * 100), dict().causes[brk.c]) : t('maintenanceReady')}
@@ -109,10 +109,10 @@ export function Events({ panel = false }: { panel?: boolean }) {
           {brk && !brk.cam && <div class="evb"><button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button></div>}
         </div>
       )}
-      <OrdersLinks />
+      {panel && <OrdersLinks />}
       <StoryCard />
       <MarketOffer />
-      <MarketEffects />
+      {panel && <MarketEffects />}
     </div>
   );
 }

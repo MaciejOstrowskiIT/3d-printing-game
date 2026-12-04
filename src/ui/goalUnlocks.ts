@@ -14,7 +14,7 @@ let celebrationTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Celebrate goals completed during play and tell the player what they unlocked. */
 export function installGoalUnlocks() {
-  game.on(e => {
+  return game.on(e => {
     if (e.type !== 'goal') return;
     const goal = GOALS[e.index];
     if (!goal) return;
@@ -25,7 +25,7 @@ export function installGoalUnlocks() {
       celebrationTimer = setTimeout(() => { celebratingGoal.value = null; }, 900);
     }
     if (goal.u) {
-      pushNote({ icon: '🔓', title: t('goalUnlockNote', goal.t[li()]), body: goal.u[li()], goalCelebration: celebrate });
+      pushNote({ icon: '🔓', title: t('goalUnlockNote', goal.t[li()]), body: goal.u[li()], goalCelebration: celebrate, target: goal.go });
       recentUnlock.value = e.index;
       clearTimeout(timer);
       timer = setTimeout(() => { recentUnlock.value = null; }, UNLOCK_SHOW_MS);

@@ -59,7 +59,7 @@ export function Sales() {
   const loss = v.price < v.uc;
   const hint = loss ? t('hLoss') : v.premium > 0 ? t('qualityPrice', money(v.price)) : v.auto ? t('hAuto') : t('hBase');
   return (
-    <section class="card workshop-sales v-s">
+    <section class="card workshop-sales v-s" tabIndex={-1}>
       <CardHead title={v.owned.length > 1 ? t('salesOf', MODEL[id].name[li()]) : t('sales')} aside={t('soldT', fmt(v.sold))} />
       {v.owned.length > 1 && <div class="seg" role="group" aria-label={t('salesModel')}>
         {v.owned.map(o => <button key={o} aria-pressed={o === id} onClick={() => { salesPick.value = o; }}>{MODEL[o].name[li()]}</button>)}

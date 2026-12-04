@@ -1,16 +1,38 @@
 import { hudTexts as pl } from '../content/i18n/pl/hud';
 import { hudTexts as en } from '../content/i18n/en/hud';
-import { openHudPanel } from './components/hud/goTo';
+import { surveysUnlocked } from '../systems/beltSurvey';
+import { researchUnlocked } from '../systems/research';
+import { racksUnlocked } from '../systems/serverRacks';
+import { openHudPanel, phoneLayout } from './components/hud/goTo';
 import { ordersShown, showOrdersCard } from './components/workshop/orders';
-import { game } from './store';
+import { reducedMotion } from './i18n';
+import { game, mobileView, ui } from './store';
+import { MAIN_PANEL_ID } from './tablist';
 
-export type NoteTarget = 'orders' | 'filament' | 'repair' | 'market' | 'research' | 'power' | 'achievements';
+export type NoteTarget =
+  | 'orders' | 'filament' | 'repair' | 'market' | 'story' | 'power' | 'achievements'
+  | 'sales' | 'printers' | 'marketing' | 'research' | 'racks' | 'space' | 'surveys';
 
-// Reserved targets fall back to the inbox until their destinations are connected.
 const inboxTarget: { go(): void; label: [string, string] } = {
   go: () => openHudPanel('notif'),
   label: [pl.notifOpen, en.notifOpen],
 };
+
+function goToCard(selector: string, tab: 'w' | 'r' = 'w', view: 'p' | 's' = 'p', controls = 'button:enabled') {
+  if (tab === 'w' && phoneLayout()) mobileView.value = view;
+  ui(s => { s.tab = tab; });
+  // Give the tab and phone view time to render before looking for the card.
+  requestAnimationFrame(() => {
+    const card = document.getElementById(MAIN_PANEL_ID)?.querySelector<HTMLElement>(selector);
+    if (!card) {
+      inboxTarget.go();
+      return;
+    }
+    const destination = card.querySelector<HTMLElement>(controls) ?? card;
+    destination.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    destination.focus({ preventScroll: true });
+  });
+}
 
 export const NOTE_TARGETS: Record<NoteTarget, { go(): void; label: [string, string] }> = {
   orders: {
@@ -21,9 +43,51 @@ export const NOTE_TARGETS: Record<NoteTarget, { go(): void; label: [string, stri
     go: () => openHudPanel(game.s.ph === 1 ? 'fil' : 'notif'),
     label: [pl.notifOpenFilament, en.notifOpenFilament],
   },
-  repair: inboxTarget,
-  market: inboxTarget,
-  research: inboxTarget,
-  power: inboxTarget,
+  repair: {
+    go: () => game.s.ph === 1 && game.s.brk > 0 ? goToCard('[data-note-destination="repair"]') : inboxTarget.go(),
+    label: [pl.notifOpenRepair, en.notifOpenRepair],
+  },
+  market: {
+    go: () => game.s.ph === 1 && game.s.mev ? goToCard('[data-note-destination="market"]') : inboxTarget.go(),
+    label: [pl.notifOpenMarket, en.notifOpenMarket],
+  },
+  story: {
+    go: () => game.s.msg ? goToCard('[data-note-destination="story"]') : inboxTarget.go(),
+    label: [pl.notifOpenStory, en.notifOpenStory],
+  },
+  power: {
+    go: () => game.s.ph === 1 && game.s.farmOn ? goToCard('[data-note-destination="power"]') : inboxTarget.go(),
+    label: [pl.notifOpenPower, en.notifOpenPower],
+  },
+  sales: {
+    go: () => game.s.ph === 1 && game.s.goal >= 1
+      ? goToCard('.workshop-sales', 'w', 's', '.sw button:enabled')
+      : inboxTarget.go(),
+    label: [pl.notifOpenSales, en.notifOpenSales],
+  },
+  printers: {
+    go: () => game.s.ph === 1 && game.s.goal >= 2 ? goToCard('.printer-investment') : inboxTarget.go(),
+    label: [pl.notifOpenPrinters, en.notifOpenPrinters],
+  },
+  marketing: {
+    go: () => game.s.ph === 1 && game.s.goal >= 4 ? goToCard('.marketing-investment') : inboxTarget.go(),
+    label: [pl.notifOpenMarketing, en.notifOpenMarketing],
+  },
+  research: {
+    go: () => researchUnlocked(game.s) ? goToCard('[data-note-destination="research"]', 'r') : inboxTarget.go(),
+    label: [pl.notifOpenResearch, en.notifOpenResearch],
+  },
+  racks: {
+    go: () => racksUnlocked(game.s) ? goToCard('.racks', 'r') : inboxTarget.go(),
+    label: [pl.notifOpenRacks, en.notifOpenRacks],
+  },
+  space: {
+    go: () => game.s.ph === 2 ? goToCard('.space-belt', 'w', 'p', '.buy:enabled') : inboxTarget.go(),
+    label: [pl.notifOpenSpace, en.notifOpenSpace],
+  },
+  surveys: {
+    go: () => surveysUnlocked(game.s) ? goToCard('.belt-survey') : inboxTarget.go(),
+    label: [pl.notifOpenSurveys, en.notifOpenSurveys],
+  },
   achievements: inboxTarget,
 };

@@ -4,7 +4,7 @@ import { MARKET_EVENT } from '../../../content/events';
 import { clearAllNotes, clearNote, game, hideNoteToast, inbox, noteToasts, pushNote, useS, type Note } from '../../store';
 import { dict, fmt, li, localTime, t } from '../../i18n';
 import { NOTE_TARGETS } from '../../noteTargets';
-import { NOTIFICATION_KINDS, notifications, type NotificationKind } from '../../notifications';
+import { NOTIFICATION_KINDS, notifications, powerPercent, weakPower, type NotificationKind } from '../../notifications';
 import { Events } from '../workshop/events';
 import { popHandlers, type PopControl } from './chip';
 import { openHudPanel } from './goTo';
@@ -34,13 +34,19 @@ export function NotificationsButton({ pop }: { pop: PopControl }) {
 
 /** Content of the panel: what needs a decision right now (order, message, offer, breakdown, filament), and below it the
  *  notifications received so far. Those stay until the player clears them here. */
-export function NotificationPanel() {
-  const live = useS(s => notifications(s).length);
+export function NotificationPanel({ close }: { close: () => void }) {
+  const live = useS(s => notifications(s).some(n => n.kind !== 'power'));
+  const power = useS(s => weakPower(s) ? powerPercent(s) : null);
   const list = inbox.value;
   return (
     <section class="pop-body notif-panel">
       <h2>{t('notifTitle')}</h2>
-      {live > 0 && <><h3 class="notif-sub">{t('notifNow')}</h3><Events panel /></>}
+      {(live || power !== null) && <h3 class="notif-sub">{t('notifNow')}</h3>}
+      {live && <Events panel />}
+      {power !== null && <div class="ev bad">
+        <div class="evt"><b>{t('power')}</b><p>{t('enLow', power)}</p></div>
+        <div class="evb"><button onClick={() => { close(); NOTE_TARGETS.power.go(); }}>{t('notifOpenPower')}</button></div>
+      </div>}
       <div class="notif-head">
         <h3 class="notif-sub">{t('notifReceived')}</h3>
         {list.length > 0 && <button type="button" class="notif-clear-all" onClick={clearAllNotes}>{t('notifClearAll')}</button>}
@@ -57,7 +63,7 @@ export function NotificationPanel() {
                 <li key={n.key}>
                   {n.target
                     ? <button type="button" class="notif-go" aria-label={NOTE_TARGETS[n.target].label[li()]}
-                        aria-describedby={`notif-text-${n.key}`} onClick={() => openNote(n)}>
+                        aria-describedby={`notif-text-${n.key}`} onClick={() => { close(); openNote(n); }}>
                         {content}<HudIcon name="go" />
                       </button>
                     : content}
@@ -80,6 +86,7 @@ function describe(kind: NotificationKind, id: string): { title: string; body: st
     case 'market': return { title: t('toastMarket'), body: s.mev ? MARKET_EVENT[s.mev.id]?.name[li()] ?? '' : '' };
     case 'breakdown': return { title: t('toastBreakdown'), body: t('brkTitle') };
     case 'filament': return { title: t('toastFilament'), body: id.endsWith(':out') ? t('toastFilOut') : t('toastFilLow') };
+    case 'power': return { title: t('power'), body: t('enLow', powerPercent(s)) };
   }
 }
 

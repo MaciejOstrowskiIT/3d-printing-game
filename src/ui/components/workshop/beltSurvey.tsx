@@ -23,7 +23,7 @@ export function BeltSurvey() {
     ? (v.waiting > 1 ? t('surveyReadyN', fmt(v.waiting)) : t('surveyReady'))
     : v.next !== null ? t('surveyNext', fmt(100 * v.next, 0)) : t('surveyAllDone');
   return (
-    <section class="card belt-survey">
+    <section class="card belt-survey" tabIndex={-1}>
       <CardHead title={t('surveyTitle')} aside={t('surveyCount', fmt(v.done), fmt(surveyCount()))} />
       <Meter tone="or" pct={ready ? 100 : v.pct} />
       <p class={'survey-status' + (ready ? ' ready' : '')} aria-live="polite">{status}</p>
