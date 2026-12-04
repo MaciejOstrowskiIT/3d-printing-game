@@ -9,12 +9,21 @@ import { expectHealthy, test } from '../helpers';
 const box = (l: Locator) => l.evaluate(e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
 const height = (page: Page) => page.evaluate(() => innerHeight);
 
+const scrollPhone = (page: Page, y: number | 'end') => page.evaluate(v => {
+  const app = document.querySelector<HTMLElement>('.app');
+  if (app && /auto|scroll/.test(getComputedStyle(app).overflowY)) {
+    app.scrollTop = v === 'end' ? app.scrollHeight : Math.max(0, v);
+    return;
+  }
+  scrollTo(0, v === 'end' ? document.documentElement.scrollHeight : Math.max(0, v));
+}, y);
+
 // A breakdown that happens after the save loaded is news, so it gets a toast.
 async function showBreakdownToast(page: Page, scroll: 'top' | 'end') {
   await page.goto('/#debug');
   await page.waitForFunction(() => Boolean(window.__drk));
   await page.evaluate(s => window.__drk!.load(s), JSON.stringify(workshop));
-  if (scroll === 'end') await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  if (scroll === 'end') await scrollPhone(page, 'end');
   await page.evaluate(s => window.__drk!.load(s), JSON.stringify({ ...workshop, brk: 1, fails: workshop.fails + 1 }));
 }
 
@@ -44,7 +53,7 @@ test.describe('phone', () => {
     const hudTop = await page.evaluate(() => document.querySelector('.hud')!.getBoundingClientRect().top);
     // From the HUD sitting low on the screen, up to where it sticks at the top.
     for (const y of [0, hudTop - 300, hudTop - 200, hudTop - 150, hudTop - 100, hudTop - 50, hudTop, hudTop + 100]) {
-      await page.evaluate(v => scrollTo(0, Math.max(0, v)), y);
+      await scrollPhone(page, y);
       await page.waitForTimeout(120);
       const t = await box(toast), hud = await box(page.locator('.hud'));
       const overlap = Math.min(t.bottom, hud.bottom) - Math.max(t.top, hud.top);

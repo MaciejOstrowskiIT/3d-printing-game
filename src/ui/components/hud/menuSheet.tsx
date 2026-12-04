@@ -3,6 +3,7 @@ import { ACHIEVEMENTS } from '../../../content/achievements';
 import { fmt, t } from '../../i18n';
 import { newContent } from '../../newContent';
 import { reporter } from '../../report';
+import { scrollPageToTop } from '../../scroll';
 import { dialog, ui, useS } from '../../store';
 import { NewContentDot } from './newContentDot';
 
@@ -47,7 +48,7 @@ export function MenuSheet() {
     menuButton()?.focus({ preventScroll: true });
     next();
   };
-  const achievements = () => leave(() => { dialog.value = null; ui(s => { s.tab = 'a'; }); window.scrollTo({ top: 0 }); });
+  const achievements = () => leave(() => { dialog.value = null; ui(s => { s.tab = 'a'; }); scrollPageToTop(); });
   const to = (d: 'settings' | 'save' | 'report' | 'stats') => () => leave(() => { dialog.value = d; });
   return (
     <dialog ref={ref} class="modal menu-sheet" aria-labelledby="menu-title" onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>

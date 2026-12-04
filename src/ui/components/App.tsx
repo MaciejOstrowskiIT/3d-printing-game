@@ -20,6 +20,7 @@ import { End } from './End';
 import { Hud } from './Hud';
 import { AlertDot, CountDot, Tabs, useBadges, useResearchUnlocked } from './hud/tabs';
 import { MAIN_PANEL_ID, tabId } from '../tablist';
+import { handleAppScrollKey, scrollPageToTop } from '../scroll';
 import { LogAnnouncer } from './side/logAnnouncer';
 import { Research } from './Research';
 import { AchievementsCard } from './Achievements';
@@ -44,7 +45,7 @@ function Dock() {
   // An order offer waits in the Orders card (Production view) while the player looks at Sales.
   const offer = useS(offerWaiting) && v.tab === 'w' && mobileView.value === 's';
   if (v.sp) return <nav class="dock" aria-label={t('tabsNav')}><Tabs nav /></nav>;
-  const go = (view: 'p' | 's') => { mobileView.value = view; ui(s => { s.tab = 'w'; }); window.scrollTo({ top: 0 }); };
+  const go = (view: 'p' | 's') => { mobileView.value = view; ui(s => { s.tab = 'w'; }); scrollPageToTop(); };
   const on = (view: 'p' | 's') => v.tab === 'w' && (mobileView.value === view || (!v.sales && view === 'p'));
   const current = (yes: boolean) => (yes ? ('page' as const) : undefined);
   return (
@@ -56,7 +57,7 @@ function Dock() {
         <NavIcon d="M4 20V10M10 20V4M16 20v-7M22 20H2" /><span>{t('navSales')}</span>
       </button>
       <PrintButton short />
-      <button data-tut="research" class="tab" aria-current={current(v.tab === 'r')} disabled={!research} onClick={() => { ui(s => { s.tab = 'r'; }); window.scrollTo({ top: 0 }); }}>
+      <button data-tut="research" class="tab" aria-current={current(v.tab === 'r')} disabled={!research} onClick={() => { ui(s => { s.tab = 'r'; }); scrollPageToTop(); }}>
         <NavIcon d="M6 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M18 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M12 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5M7.5 8l3.5 8M16.5 8 13 16" />
         <span>{t('tabR')}</span>{b.research > 0 && <CountDot n={b.research} fresh={b.fresh.research} />}
       </button>
@@ -102,6 +103,7 @@ export function App() {
       // Space on a focused control activates that control instead (the HUD chips are role="button" elements).
       const editing = document.activeElement?.matches('button:enabled, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])');
       if (screen.value !== 'game' || dialog.value || saveConflict.peek()) return;
+      if (handleAppScrollKey(e)) return;
       if (e.code === 'Space' && !editing && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         if (e.repeat) return;
@@ -130,6 +132,7 @@ export function App() {
     <>
       <div class="app">
         <OrdersSlot top />
+        <AlphaBadge debug />
         <Side />
         <div class="main">
           <Hud />
@@ -153,7 +156,6 @@ export function App() {
       <SettingsDialog />
       <StatsDialog />
       <ReportDialog />
-      <AlphaBadge debug />
       <DebugMenu />
       <TutorialOverlay />
       <FxLayer />
