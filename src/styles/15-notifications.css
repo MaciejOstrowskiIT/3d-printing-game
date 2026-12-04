@@ -47,7 +47,7 @@
   .hud-notif{grid-column:2;grid-row:2;justify-self:end}
   /* Drawn 28 px high so the HUD stays slim (hud-actions.spec: at most 110 px); the touch area is 44 px. */
   .hud-notif .chip.notif{position:relative;min-width:44px;height:28px;padding:0 12px;border-radius:999px;flex-direction:row;justify-content:center}
-  .hud-notif .chip.notif::after{content:'';position:absolute;inset:-8px 0}
+  .hud-notif .chip.notif::after{content:'';position:absolute;inset:-9px 0}
   .hud-notif .chip.notif small{display:none}
   /* The bar only reaches the top of the screen once the page scrolls, so a toast hung under it popped up mid-screen
      (#316). It is fixed where the stuck bar ends instead (109 px on every stage), at the top of the screen whatever the scroll; while the bar scrolls up through that
