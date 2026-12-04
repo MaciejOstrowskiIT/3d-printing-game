@@ -15,4 +15,7 @@ export const tutorialTexts = {
   tutOpenFilament: 'Każda figurka zużywa filament. Dotknij kafelka Filament, aby otworzyć panel.',
   tutOpenEmptyFilament: 'Gdy filament się kończy, kafelek czerwienieje, a drukarki stają. Dotknij kafelka Filament.',
   tutBuySpool: 'Kup jedną szpulę podświetlonym przyciskiem.',
+  tutFindSales: 'Otwórz Sprzedaż z dolnego paska lub z kafelka Na stanie, aby zobaczyć, jak działają ceny.',
+  tutOpenSales: 'Wybierz Przejdź do sprzedaży, aby zobaczyć, jak działają ceny.',
+  tutSalesPrice: 'Klienci kupują sami. Niższe ceny przyciągają więcej klientów. Poczekaj na pierwszą sprzedaż, a potem zamknij okno.',
 };

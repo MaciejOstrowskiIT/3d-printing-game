@@ -15,4 +15,7 @@ export const tutorialTexts = {
   tutOpenFilament: 'Every figurine uses filament. Tap the Filament tile to open the panel.',
   tutOpenEmptyFilament: 'When filament runs out, the tile turns red and the printers stop. Tap the Filament tile.',
   tutBuySpool: 'Buy one spool with the highlighted button.',
+  tutFindSales: 'Open Sales from the phone dock or the In stock tile to see how prices work.',
+  tutOpenSales: 'Choose Go to Sales to see how prices work.',
+  tutSalesPrice: 'Customers buy on their own. Lower prices attract more customers. Wait for the first sale, then close Sales.',
 };
