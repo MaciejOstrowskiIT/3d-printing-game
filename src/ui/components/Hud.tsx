@@ -6,7 +6,7 @@ import { piecesInStock } from '../../systems/inventory';
 import { eff, gpu, opsCap } from '../../core/formulas';
 import { dur, fmt, mass, money, t } from '../i18n';
 import { currentSecondIncome } from '../../systems/workshopStats';
-import { hudPop, notifRequest, useDisplayS, useS } from '../store';
+import { hudOpenRequest, hudPop, useDisplayS, useS } from '../store';
 import { WorkshopStats } from './WorkshopStats';
 import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
@@ -36,7 +36,8 @@ export function Hud() {
   const compute = <Chip show={unlocked} class="compute-chip" icon="compute" label={t('compute')}
     value={<><span>{d.ops}</span>{' '}<span>/ {d.cap}</span></>} onAct={goToResearch} actHint={t('hudGoResearch')} />;
   const hud = useRef<HTMLElement>(null);
-  const [pop, setPop] = useState<{ id: PopId; left: number } | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [pop, setPop] = useState<{ id: PopId; left: number; focus: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   // The chip that opened the panel: focus goes back to it when the panel closes from inside (Escape, the × button).
   const opener = useRef<HTMLElement | null>(null);
@@ -45,18 +46,24 @@ export function Hud() {
     if (document.activeElement?.closest('.hud-pop')) opener.current?.focus();
     setPop(null);
   };
-  const show = (id: PopId, el: HTMLElement) => {
+  const show = (id: PopId, el: HTMLElement, focus = false) => {
     clearTimeout(timer.current);
     opener.current = el;
     const bar = hud.current?.getBoundingClientRect(), chip = el.getBoundingClientRect();
     if (!bar) return;
     const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, bar.width - 16);
-    setPop({ id, left: Math.max(8, Math.min(chip.left - bar.left, bar.width - width - 8)) });
+    setPop({ id, left: Math.max(8, Math.min(chip.left - bar.left, bar.width - width - 8)), focus });
   };
   const control: PopControl = {
     open: pop?.id ?? null, show,
     toggle: (id, el) => (pop?.id === id ? close() : show(id, el)),
-    hideSoon: () => { clearTimeout(timer.current); timer.current = setTimeout(() => setPop(null), 200); },
+    hideSoon: () => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        if (pop?.focus && panel.current?.contains(document.activeElement)) return;
+        setPop(null);
+      }, 200);
+    },
   };
   // The tutorial waits for the player to open a panel.
   useEffect(() => { hudPop.value = pop?.id ?? null; }, [pop?.id]);
@@ -70,12 +77,21 @@ export function Hud() {
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); };
   }, [pop?.id]);
   useEffect(() => { if ((v.sp && pop?.id !== 'notif') || (v.g < 1 && pop?.id !== 'notif')) close(); }, [v.sp, v.g < 1]);
-  // A click on a notification toast opens the panel.
-  const request = notifRequest.value;
-  useEffect(() => {
-    const el = document.querySelector<HTMLElement>('.hud-notif .chip');
-    if (request > 0 && el) show('notif', el);
+  const request = hudOpenRequest.value;
+  useLayoutEffect(() => {
+    if (!request) return;
+    hudOpenRequest.value = null;
+    const el = hud.current?.querySelector<HTMLElement>(`[data-pop="${request.id}"]`);
+    if (el) show(request.id, el, true);
   }, [request]);
+  // Focus the destination after the previous panel has been replaced.
+  useLayoutEffect(() => {
+    if (!pop?.focus || !panel.current) return;
+    const action = pop.id === 'fil'
+      ? panel.current.querySelector<HTMLElement>('.pop-fil-body button:not(:disabled), .pop-fil-body input:not(:disabled)')
+      : null;
+    (action ?? panel.current).focus();
+  }, [pop]);
   // Going to the Orders card (a panel entry was clicked): close the panel so it does not cover the card.
   const toOrders = ordersFocus.value;
   useEffect(() => { if (toOrders > 0 && pop?.id === 'notif') close(); }, [toOrders]);
@@ -107,7 +123,7 @@ export function Hud() {
       <div class="hud-tabs"><div class="tabs" role="tablist" aria-label={t('tabsNav')} onKeyDown={onTablistKey}><Tabs /></div></div>
       <NoteToasts hidden={pop?.id === 'notif'} />
       {pop && (
-        <div class={'hud-pop pop-' + pop.id} role="dialog" tabIndex={-1} aria-label={t(pop.id === 'funds' ? 'statsTitle' : pop.id === 'stock' ? 'popStock' : pop.id === 'notif' ? 'notifTitle' : 'popFil')}
+        <div key={pop.id} ref={panel} class={'hud-pop pop-' + pop.id} role="dialog" tabIndex={-1} aria-label={t(pop.id === 'funds' ? 'statsTitle' : pop.id === 'stock' ? 'popStock' : pop.id === 'notif' ? 'notifTitle' : 'popFil')}
           style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (e.pointerType === 'mouse') control.hideSoon(); }}
           onFocusOut={e => { const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
           <button class="pop-x" aria-label={t('popClose')} onClick={close}>×</button>

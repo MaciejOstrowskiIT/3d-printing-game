@@ -1,8 +1,14 @@
 import { reducedMotion } from '../../i18n';
-import { mobileView, ui } from '../../store';
+import { hudOpenRequest, mobileView, ui } from '../../store';
+import type { PopId } from './chip';
 
 /** Phones show one Workshop view at a time (Production or Sales) and every HUD panel as a sheet. */
 export const phoneLayout = () => typeof matchMedia === 'function' && matchMedia('(max-width: 820px)').matches;
+
+let hudRequestNumber = 0;
+export function openHudPanel(id: PopId) {
+  hudOpenRequest.value = { id, n: ++hudRequestNumber };
+}
 
 /** The Research tab, from the Compute tile. */
 export function goToResearch() {

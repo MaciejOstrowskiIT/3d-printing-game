@@ -26,6 +26,8 @@
 .notif-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .notif-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--sub);border-radius:10px}
 .notif-list .ach-ico{font-size:18px}
+.notif-go{display:flex;flex:1;align-items:center;gap:10px;background:transparent;text-align:start;padding:4px 6px}
+.notif-go svg{flex:none}
 .notif-text{display:flex;flex-direction:column;flex:1;line-height:1.25}
 .notif-text small{color:var(--mute);font-size:12px}
 .notif-clear{min-height:44px;width:44px;padding:0;font-size:18px;line-height:1;border-color:transparent;background:transparent}

@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { STORY_MSG } from '../../../content/story';
 import { MARKET_EVENT } from '../../../content/events';
-import { clearAllNotes, clearNote, game, hideNoteToast, inbox, noteToasts, notifRequest, pushNote, useS, type Note } from '../../store';
+import { clearAllNotes, clearNote, game, hideNoteToast, inbox, noteToasts, pushNote, useS, type Note } from '../../store';
 import { dict, fmt, li, localTime, t } from '../../i18n';
-import { notifications, type NotificationKind } from '../../notifications';
+import { NOTE_TARGETS } from '../../noteTargets';
+import { NOTIFICATION_KINDS, notifications, type NotificationKind } from '../../notifications';
 import { Events } from '../workshop/events';
-import { showOrdersCard } from '../workshop/orders';
 import { popHandlers, type PopControl } from './chip';
+import { openHudPanel } from './goTo';
+import { HudIcon } from './icons';
 import { useToastAnchor } from './toastAnchor';
+
+function openNote(note: Note) {
+  if (!note.target) {
+    openHudPanel('notif');
+    return;
+  }
+  NOTE_TARGETS[note.target].go();
+  hideNoteToast(note.key);
+}
 
 /** The HUD button between the resource chips and the tabs: a count of open notifications; hover or tap opens the panel. */
 export function NotificationsButton({ pop }: { pop: PopControl }) {
@@ -37,21 +48,27 @@ export function NotificationPanel() {
       {list.length === 0
         ? <p class="hint empty-hint">{t('notifNone')}</p>
         : <ul class="notif-list">
-            {list.map(n => (
-              <li key={n.key}>
+            {list.map(n => {
+              const content = <>
                 <span class="ach-ico" aria-hidden="true">{n.icon}</span>
-                <span class="notif-text"><b>{n.body || n.title}</b><small>{n.title} · {localTime(n.at)}</small></span>
-                <button type="button" class="notif-clear" aria-label={t('notifDismiss')} onClick={() => clearNote(n.key)}>×</button>
-              </li>
-            ))}
+                <span class="notif-text" id={n.target ? `notif-text-${n.key}` : undefined}><b>{n.body || n.title}</b><small>{n.title} · {localTime(n.at)}</small></span>
+              </>;
+              return (
+                <li key={n.key}>
+                  {n.target
+                    ? <button type="button" class="notif-go" aria-label={NOTE_TARGETS[n.target].label[li()]}
+                        aria-describedby={`notif-text-${n.key}`} onClick={() => openNote(n)}>
+                        {content}<HudIcon name="go" />
+                      </button>
+                    : content}
+                  <button type="button" class="notif-clear" aria-label={t('notifDismiss')} onClick={() => clearNote(n.key)}>×</button>
+                </li>
+              );
+            })}
           </ul>}
     </section>
   );
 }
-
-/** Kinds whose toast leads to the Orders card at the top of the Workshop rather than to the panel. */
-const ORDERS = new Set<NotificationKind>(['order', 'daily']);
-const ICON: Record<NotificationKind, string> = { story: '✉️', order: '📦', daily: '📅', market: '📈', breakdown: '⚠️', filament: '🧵' };
 
 /** What a toast says for a notification that just arrived. */
 function describe(kind: NotificationKind, id: string): { title: string; body: string } {
@@ -69,34 +86,26 @@ function describe(kind: NotificationKind, id: string): { title: string; body: st
 /** Shows a toast when a new notification arrives, so the page itself never has to move. What was already open when
  *  the game loaded is not news. Renders nothing. */
 export function NotificationToasts() {
-  const key = useS(s => notifications(s).map(n => `${n.kind}|${n.id}`).join(';'));
+  const items = useS(notifications);
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
-    const items = key ? key.split(';').map(x => { const [kind, ...id] = x.split('|'); return { kind: kind as NotificationKind, id: id.join('|') }; }) : [];
-    const ids = new Set(items.map(i => i.id));
-    if (seen.current === null) {
-      // Already open when the game loaded: kept in the panel, but not announced.
-      seen.current = ids;
-      for (const { kind, id } of items) pushNote({ icon: ICON[kind], orders: ORDERS.has(kind), ...describe(kind, id) }, true);
-      return;
+    // Already open when the game loaded: kept in the panel, but not announced.
+    const silent = seen.current === null;
+    for (const { kind, id, target } of items) {
+      if (seen.current?.has(id)) continue;
+      pushNote({ icon: NOTIFICATION_KINDS[kind].icon, target, ...describe(kind, id) }, silent);
     }
-    for (const { kind, id } of items) {
-      if (seen.current.has(id)) continue;
-      pushNote({ icon: ICON[kind], orders: ORDERS.has(kind), ...describe(kind, id) });
-    }
-    seen.current = ids; // a notification that goes away and comes back (filament low again) is news again
-  }, [key]);
+    seen.current = new Set(items.map(i => i.id)); // a notification that goes away and comes back is news again
+  }, [items]);
   return null;
 }
 
-/** Swipe sideways to hide a toast (a click or tap opens the panel instead, or for an order scrolls to the Orders card).
- *  Hiding it never clears the notification. */
+/** Swipe sideways to hide a toast, or activate it to open its destination. Hiding it keeps the inbox entry. */
 function NoteToast({ note }: { note: Note }) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; id: number } | null>(null);
   const moved = useRef(false);
   const out = Math.abs(dx) > 90;
-  const open = () => { if (note.orders) { hideNoteToast(note.key); showOrdersCard(); } else notifRequest.value++; };
   return (
     <div class={'note-toast' + (note.goalCelebration ? ' goal-celebration-toast' : '')} role="button" tabIndex={0}
       style={{ transform: `translateX(${dx}px)`, opacity: out ? 0.3 : Math.max(0.35, 1 - Math.abs(dx) / 220), transition: start.current ? 'none' : 'transform .2s, opacity .2s' }}
@@ -104,8 +113,8 @@ function NoteToast({ note }: { note: Note }) {
       onPointerMove={e => { if (!start.current) return; const d = e.clientX - start.current.x; if (Math.abs(d) > 8) moved.current = true; setDx(d); }}
       onPointerUp={() => { const d = dx; start.current = null; if (Math.abs(d) > 90) hideNoteToast(note.key); else setDx(0); }}
       onPointerCancel={() => { start.current = null; setDx(0); }}
-      onClick={() => { if (!moved.current) open(); }}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}>
+      onClick={() => { if (!moved.current) openNote(note); }}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNote(note); } }}>
       <span class="ach-ico" aria-hidden="true">{note.icon}</span>
       <span><small>{note.title}</small><b>{note.body}</b></span>
     </div>

@@ -2,6 +2,8 @@
 export const hudTexts = {
   notifTitle: 'Notifications',
   notifOpen: 'Open notifications',
+  notifOpenOrders: 'Open Orders',
+  notifOpenFilament: 'Open Filament',
   notifNow: 'Needs attention',
   notifReceived: 'Received',
   notifClearAll: 'Clear all',
