@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent, waitFor } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createState, type GameState } from '../src/core/state';
+import { NOTE_TARGETS, type NoteTarget } from '../src/ui/noteTargets';
 import { notifications } from '../src/ui/notifications';
-import { clearAllNotes, inbox, loadDebugState } from '../src/ui/store';
+import { clearAllNotes, inbox, loadDebugState, noteToasts } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -14,6 +15,14 @@ const shop = (over: Partial<GameState> = {}): GameState => ({ ...createState(), 
 const kinds = (s: GameState) => notifications(s).map(n => n.kind).sort();
 
 describe('notifications()', () => {
+  it('assigns targets to order, daily and filament notifications', () => {
+    const dord = { day: 3, n: 10, pay: 5, c: 0, done: false };
+    const items = notifications(shop({ ord: order, dday: 3, today: 3, dord, fil: 1 }));
+    expect(items.map(({ kind, target }) => [kind, target])).toEqual([
+      ['filament', 'filament'], ['order', 'orders'], ['daily', 'orders'],
+    ]);
+  });
+
   it('lists what wants attention and nothing else', () => {
     expect(notifications(shop())).toEqual([]);
     expect(kinds(shop({ msg: 'mum' }))).toEqual(['story']);
@@ -34,6 +43,17 @@ describe('notifications()', () => {
     expect(notifications(shop({ dday: 3, today: 3, dord }))).toEqual([]);
     expect(kinds(shop({ dday: 3, today: 3, dord: { ...dord, done: false } }))).toEqual(['daily']);
     expect(kinds(shop({ ph: 2, msg: 'mum', brk: 0.5, ord: { ...order } }))).toEqual(['story']);
+  });
+});
+
+describe('notification targets', () => {
+  const targets = {
+    orders: true, filament: true, repair: true, market: true, research: true, power: true, achievements: true,
+  } satisfies Record<NoteTarget, true>;
+
+  it.each(Object.keys(targets) as NoteTarget[])('resolves %s to an action and two labels', target => {
+    expect(NOTE_TARGETS[target].go).toBeTypeOf('function');
+    expect(NOTE_TARGETS[target].label).toEqual([expect.stringMatching(/\S/), expect.stringMatching(/\S/)]);
   });
 });
 
@@ -86,6 +106,71 @@ describe('toasts and the notification inbox', () => {
     loadDebugState(structuredClone(shop({ msg: 'mum' })));
     await waitFor(() => expect(c.querySelector('.note-toast')).not.toBeNull());
   };
+
+  it.each(['click', 'Enter', ' '])('takes a filament toast to the purchase action via %j', async activation => {
+    const c = renderHealthyApp(shop(), 'en');
+    loadDebugState(shop({ fil: 1, zl: 1000 }));
+    const toast = await waitFor(() => {
+      const el = c.querySelector('.note-toast');
+      expect(el?.textContent).toContain('Filament');
+      return el!;
+    });
+    const go = vi.spyOn(NOTE_TARGETS.filament, 'go');
+    try {
+      if (activation === 'click') fireEvent.click(toast);
+      else fireEvent.keyDown(toast, { key: activation });
+      expect(go).toHaveBeenCalledOnce();
+    } finally {
+      go.mockRestore();
+    }
+    await waitFor(() => {
+      const buy = c.querySelector('.pop-fil .pop-buy button');
+      expect(buy).not.toBeNull();
+      expect(document.activeElement).toBe(buy);
+    });
+    expect(noteToasts.value).toHaveLength(0);
+    expect(inbox.value).toHaveLength(1);
+  });
+
+  it('replaces the inbox with Filament and keeps the entry until separately dismissed', async () => {
+    const c = renderHealthyApp(shop({ fil: 1, zl: 0 }), 'en');
+    const bell = c.querySelector('.hud-notif .chip')!;
+    fireEvent.click(bell);
+    const row = c.querySelector('.notif-list li')!;
+    const action = row.querySelector<HTMLButtonElement>('button[aria-label="Open Filament"]')!;
+    action.focus();
+    fireEvent.click(action);
+    await waitFor(() => {
+      expect(c.querySelector('.pop-notif')).toBeNull();
+      const loan = c.querySelector('.pop-fil .loan-actions button');
+      expect(loan).not.toBeNull();
+      expect(document.activeElement).toBe(loan);
+    });
+    expect(inbox.value).toHaveLength(1);
+    fireEvent.click(bell);
+    fireEvent.click(c.querySelector('.notif-list .notif-clear')!);
+    expect(inbox.value).toHaveLength(0);
+  });
+
+  it('takes an order inbox entry to the Orders card', async () => {
+    const c = renderHealthyApp(shop({ ord: order, tab: 'r' }), 'en');
+    fireEvent.click(c.querySelector('.hud-notif .chip')!);
+    fireEvent.click(c.querySelector('.notif-list button[aria-label="Open Orders"]')!);
+    await waitFor(() => {
+      expect(c.querySelector('.pop-notif')).toBeNull();
+      const card = c.querySelector('.orders-card');
+      expect(card).not.toBeNull();
+      expect(document.activeElement).toBe(card);
+    });
+    expect(inbox.value).toHaveLength(1);
+  });
+
+  it('opens the inbox for a toast without a target', async () => {
+    const c = renderHealthyApp(shop(), 'en');
+    await arrive(c);
+    fireEvent.click(c.querySelector('.note-toast')!);
+    await waitFor(() => expect(c.querySelector('.pop-notif .notif-list li')).not.toBeNull());
+  });
 
   it('swiping a toast away hides only the toast; the notification stays in the panel until cleared there', async () => {
     const c = renderHealthyApp(shop(), 'en');

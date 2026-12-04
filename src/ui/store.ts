@@ -16,6 +16,8 @@ import { serverTime, WorkshopClock } from './workshopClock';
 import { ACH_TOAST_MS, addAchievementToast, expireAchievementToasts, type AchToast } from './achievementToasts';
 import { finishTickSample, startTickSample } from './qaPerformance';
 import { displayNow, displayTick, displayVer, pauseDisplay } from './uiClock';
+import type { PopId } from './components/hud/chip';
+import type { NoteTarget } from './noteTargets';
 
 function loadSaved() {
   try { const raw = platform.loadGame(); return raw ? migrate(JSON.parse(raw)) : undefined; } catch { return undefined; }
@@ -205,7 +207,7 @@ function pushToast(id: string) {
 }
 
 /** A notification the player has received: kept in the notification panel until they clear it there. */
-export interface Note { key: number; icon: string; title: string; body: string; at: number; goalCelebration?: boolean; /** Clicking it shows the Orders card instead of the panel. */ orders?: boolean }
+export interface Note { key: number; icon: string; title: string; body: string; at: number; goalCelebration?: boolean; target?: NoteTarget }
 /** Received notifications, newest first. Session only; only the panel clears them. */
 export const inbox = signal<Note[]>([]);
 /** New notifications shown as toasts under the HUD bell. Swiping or timing out hides the toast, never the inbox entry. */
@@ -224,8 +226,8 @@ export const hideNoteToast = (key: number) => { noteToasts.value = noteToasts.va
 /** Clears from the panel: one notification, or all of them. */
 export const clearNote = (key: number) => { inbox.value = inbox.value.filter(x => x.key !== key); hideNoteToast(key); };
 export const clearAllNotes = () => { inbox.value = []; noteToasts.value = []; };
-/** Bumped to ask the HUD to open the notification panel (a toast was clicked). */
-export const notifRequest = signal(0);
+/** One-shot request to open a HUD panel and move focus into it. */
+export const hudOpenRequest = signal<{ id: PopId; n: number } | null>(null);
 
 /** True while a rewarded ad is being requested or shown. */
 export const adPending = signal(false);
