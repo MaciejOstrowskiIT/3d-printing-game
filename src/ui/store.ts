@@ -130,11 +130,13 @@ export function sameValue(a: unknown, b: unknown, nested = false): boolean {
 }
 
 let debugStateLoaded = false;
+/** The debug menu changed this session: nothing is written, so a reload brings back the real save. */
+let savesFrozen = false;
 
 const save = () => {
   // The tutorial lives in its own slot; the main save is never written while it runs.
   if (tutorial.value) { saveTutorial(); return; }
-  if ((import.meta.env.DEV || import.meta.env.MODE === 'qa') && debugStateLoaded) return;
+  if (savesFrozen || ((import.meta.env.DEV || import.meta.env.MODE === 'qa') && debugStateLoaded)) return;
   if (saveConflict.value || checkStoredSaves()) return;
   game.s.serverThrough = clock.checkpoint(lastT);
   const ts = Date.now();
@@ -355,7 +357,7 @@ export const screen = signal<'title' | 'game'>('title');
 /** Shared with presentation work that should stop on visibility changes and pagehide. */
 export const pageVisible = signal(true);
 /** Open modal dialog, if any. */
-export const dialog = signal<null | 'save' | 'report' | 'settings' | 'menu' | 'stats'>(null);
+export const dialog = signal<null | 'save' | 'report' | 'settings' | 'menu' | 'stats' | 'debug'>(null);
 
 /** Local calendar day number, for the order of the day. The core only accepts days moving forward. */
 export const localDay = (now = new Date()) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
@@ -449,6 +451,19 @@ function tickGame(seconds: number, maxStep = seconds) {
     if (import.meta.env.MODE === 'qa') finishTickSample(sample);
     remaining -= dt;
   }
+}
+
+/** Debug menu: change the live state, and stop saving for this page. */
+export function debugEdit(change: (s: GameState) => void) {
+  savesFrozen = true;
+  change(game.s);
+  bump();
+}
+
+/** Debug menu: skip game time, and stop saving for this page. */
+export function debugStep(seconds: number) {
+  savesFrozen = true;
+  stepDebugState(seconds);
 }
 
 export function stepDebugState(seconds: number) {
