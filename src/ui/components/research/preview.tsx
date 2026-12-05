@@ -4,9 +4,10 @@ import { freePts } from '../../../core/formulas';
 import { nextResearch, nodeStatus } from '../../../systems/research';
 import { fmt, li, t } from '../../i18n';
 import { newContent } from '../../newContent';
-import { act, game, ui, useS } from '../../store';
+import { act, game, useS } from '../../store';
 import { useShown } from '../../uiClock';
 import { Meter } from '../common';
+import { goToResearch } from '../hud/goTo';
 import { NewContentText } from '../hud/newContentDot';
 import { nodeProgress } from './nodeProgress';
 import { costText } from './tree';
@@ -53,7 +54,7 @@ export function ResearchPreview() {
           </span>
           {fresh && <NewContentText />}
         </h2>
-        <button class="rp-all" onClick={() => ui(s => { s.tab = 'r'; })}>{t('rpAll')} →</button>
+        <button class="rp-all" onClick={goToResearch}>{t('rpAll')} →</button>
       </div>
       <div class="rp-points">
         <span><span class="rp-long">{t('rpPoints', fmt(v.fp))}</span><span class="rp-short">{t('rpPointsShort', fmt(v.fp))}</span></span>

@@ -11,7 +11,7 @@ export function openHudPanel(id: PopId) {
   hudOpenRequest.value = { id, n: ++hudRequestNumber };
 }
 
-/** The Research tab, from the Compute tile. */
+/** Open the Research tab and scroll to the top (from the Compute tile or Workshop preview). */
 export function goToResearch() {
   ui(s => { s.tab = 'r'; });
   scrollPageToTop();
