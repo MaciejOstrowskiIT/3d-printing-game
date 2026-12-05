@@ -234,4 +234,67 @@ test.describe('keyboard', () => {
     const insideEnd = await page.evaluate(() => Boolean(document.activeElement?.closest('dialog.end')));
     expect(insideEnd).toBe(true);
   });
+
+  test('research cards expose details and state without focus wrappers, effects form a named group, and Space HUD has no extra tab stop', async ({ page }) => {
+    await page.goto('/#debug');
+    await loadStage(page, 'research');
+    await page.evaluate(save => window.__drk!.load(save), JSON.stringify({
+      ...createState(), goal: 8, tab: 'r', total: 200, sold: 60, fails: 0, auto: 5, brk: 0.2,
+      ops: 1000, zl: 100, done: ['profil', 'dysza', 'fw'], mfx: [{ id: 'holiday', t: 60 }],
+    }));
+
+    // No focusable .ncell wrapper masks node details.
+    await expect(page.locator('.tree .ncell[tabindex]')).toHaveCount(0);
+
+    const ready = page.locator('#n-autobuy');
+    const avail = page.locator('#n-hurt');
+    const need = page.locator('#n-kamera');
+    const done = page.locator('#n-profil');
+
+    await expect(ready).not.toHaveAttribute('aria-disabled', 'true');
+    for (const node of [avail, need, done]) {
+      await expect(node).toHaveAttribute('aria-disabled', 'true');
+      await node.focus();
+      await expect(node).toBeFocused();
+    }
+
+    await expect(avail).toContainText('Wholesale deal');
+    await expect(avail).toContainText('Filament in 5 kg packs, 15% cheaper.');
+    await expect(need).toContainText('Printer camera');
+    await expect(need).toContainText('1 breakdown');
+    await expect(done).toContainText('Seller profile');
+    await expect(done).toContainText('Done');
+
+    // Unavailable and completed nodes cannot be activated by keyboard or click.
+    for (const node of [avail, need, done]) {
+      await expect(node).toBeDisabled();
+      await node.focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Space');
+      await node.click({ force: true });
+    }
+    const doneAfter = await page.evaluate(() => window.__drk!.state().done);
+    expect(doneAfter).toEqual(['profil', 'dysza', 'fw']);
+
+    // Ready node still activates via keyboard.
+    await ready.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.__drk!.state().done)).toContain('autobuy');
+
+    await expectNoViolations(page, 'research tree with all node states');
+
+    // Workshop active effects are exposed as a named group in the notification panel.
+    await page.locator('.chip.notif:visible').click();
+    const clearAll = page.locator('.hud-pop.pop-notif .notif-clear-all');
+    if (await clearAll.isVisible()) await clearAll.click();
+    const effects = page.locator('.hud-pop.pop-notif').getByRole('group', { name: 'Market' });
+    await expect(effects).toBeVisible();
+    await expectNoViolations(page, 'notification panel with active market effects');
+    await page.keyboard.press('Escape');
+
+    // Space HUD does not put a redundant tab stop on the chips container.
+    await loadStage(page, 'space');
+    await expect(page.locator('.hud .chips')).not.toHaveAttribute('tabindex');
+    await expectNoViolations(page, 'space HUD');
+  });
 });

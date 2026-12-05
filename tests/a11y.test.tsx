@@ -114,3 +114,81 @@ describe('createAnnouncer', () => {
     expect(said).toEqual([]);
   });
 });
+
+describe('research tree semantics', () => {
+  const treeState = () => ({
+    ...createState(), goal: 8, tab: 'r' as const, total: 200, sold: 60, fails: 0, auto: 5,
+    ops: 1000, zl: 100, done: ['profil', 'dysza', 'fw'],
+  });
+
+  it('keeps ready, unavailable, locked and completed nodes focusable with full accessible names and blocks unavailable activation', () => {
+    const c = renderHealthyApp(treeState(), 'en');
+    for (const cell of c.querySelectorAll('.tree .ncell')) {
+      expect(cell.getAttribute('tabindex')).toBeNull();
+      expect(cell.getAttribute('aria-label')).toBeNull();
+    }
+
+    const ready = c.querySelector<HTMLButtonElement>('#n-autobuy')!;
+    const avail = c.querySelector<HTMLButtonElement>('#n-hurt')!;
+    const need = c.querySelector<HTMLButtonElement>('#n-kamera')!;
+    const done = c.querySelector<HTMLButtonElement>('#n-profil')!;
+
+    for (const el of [ready, avail, need, done]) {
+      expect(el.tagName).toBe('BUTTON');
+      expect(el.disabled).toBe(false);
+      expect(el.tabIndex).toBe(0);
+    }
+
+    expect(ready.getAttribute('aria-disabled')).toBeNull();
+    expect(avail.getAttribute('aria-disabled')).toBe('true');
+    expect(need.getAttribute('aria-disabled')).toBe('true');
+    expect(done.getAttribute('aria-disabled')).toBe('true');
+
+    expect(computeAccessibleName(ready)).toContain('Filament auto-buy');
+    expect(computeAccessibleName(ready)).toContain('Orders filament when it runs low.');
+    expect(computeAccessibleName(ready)).toContain('1,000');
+
+    expect(computeAccessibleName(avail)).toContain('Wholesale deal');
+    expect(computeAccessibleName(avail)).toContain('Filament in 5 kg packs, 15% cheaper.');
+    expect(computeAccessibleName(avail)).toContain('4,200');
+
+    expect(computeAccessibleName(need)).toContain('Printer camera');
+    expect(computeAccessibleName(need)).toContain('Breakdowns fix themselves in 5 s.');
+    expect(computeAccessibleName(need)).toContain('1 breakdown');
+    expect(computeAccessibleName(need)).toContain('800');
+
+    expect(computeAccessibleName(done)).toContain('Seller profile');
+    expect(computeAccessibleName(done)).toContain('Reviews and photos: demand +30%.');
+    expect(computeAccessibleName(done)).toContain('Done');
+
+    const beforeDone = [...game.s.done];
+    fireEvent.click(avail);
+    fireEvent.click(need);
+    fireEvent.click(done);
+    expect(game.s.done).toEqual(beforeDone);
+
+    fireEvent.click(ready);
+    expect(game.s.done).toContain('autobuy');
+  });
+});
+
+describe('workshop market effects', () => {
+  it('exposes active effects as a named group', () => {
+    const c = renderHealthyApp({ ...researchState(), brk: 0.2, mfx: [{ id: 'holiday', t: 60 }] }, 'en');
+    fireEvent.click(c.querySelector<HTMLElement>('.chip.notif')!);
+    const mfx = c.querySelector('.hud-pop .mfx')!;
+    expect(mfx).not.toBeNull();
+    expect(mfx.getAttribute('role')).toBe('group');
+    expect(computeAccessibleName(mfx)).toBe('Market');
+  });
+});
+
+describe('space HUD', () => {
+  it('does not add a redundant tab stop on the chips strip', () => {
+    const c = renderHealthyApp({ ...createState(), ph: 2, goal: 12, done: ['replik'], mat: 1000, inv: 500, ops: 100 }, 'en');
+    const chips = c.querySelector('.hud .chips')!;
+    expect(chips.getAttribute('tabindex')).toBeNull();
+    expect(chips.getAttribute('role')).toBeNull();
+    expect(chips.getAttribute('aria-label')).toBeNull();
+  });
+});

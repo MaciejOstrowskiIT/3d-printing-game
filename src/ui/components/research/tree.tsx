@@ -46,13 +46,13 @@ function Node({ n, hidden, col, row, mark, onFocusNode, onPin, onJump }: NodePro
   // Prerequisites that live in another branch are not always on screen (other page, narrow layout): name them here.
   const links = st === 'done' ? [] : [...(n.req ?? []).map(id => ({ id, alt: false })), ...(n.reqAny ?? []).map(id => ({ id, alt: true }))]
     .filter(l => NODE[l.id].col !== n.col);
-  const disabled = st !== 'ready' && st !== 'done';
+  const ready = st === 'ready';
   return (
     <div class={'ncell' + (hidden ? ' off' : '') + (mark ? ' ' + mark : '')} style={{ gridColumn: col + 1, gridRow: row }}
-      tabIndex={disabled ? 0 : undefined} aria-label={disabled ? n.n[li()] : undefined}
       onPointerEnter={e => { if (e.pointerType === 'mouse') onFocusNode(n.id); }} onPointerLeave={e => { if (e.pointerType === 'mouse') onFocusNode(null); }}
       onFocusIn={() => onFocusNode(n.id)} onFocusOut={() => onFocusNode(null)} onClick={e => { if ((e as unknown as PointerEvent).pointerType !== 'mouse') onPin(n.id); }}>
-      <button id={'n-' + n.id} class={'node ' + st + (prog?.memoryShort ? ' mem-short' : '')} disabled={disabled} onClick={() => act(`t:${n.id}`)}>
+      <button type="button" id={'n-' + n.id} class={'node ' + st + (prog?.memoryShort ? ' mem-short' : '')}
+        aria-disabled={ready ? undefined : 'true'} onClick={ready ? () => act(`t:${n.id}`) : undefined}>
         <b>{n.n[li()]}</b><small>{n.d[li()]}</small>
         <em class="rq">{requirement}</em>
         <em class="cs">{st === 'done' ? t('done') : costText(n)}</em>
@@ -217,7 +217,7 @@ export function Tree() {
     const el = document.getElementById('n-' + jump) as HTMLButtonElement | null;
     if (!el?.offsetParent) return;
     el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    (el.disabled ? el.parentElement : el)?.focus({ preventScroll: true });
+    el.focus({ preventScroll: true });
     setJump(null);
   }, [jump, selectedBranch, doneKey]);
   const legend = (
