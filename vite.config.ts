@@ -23,7 +23,7 @@ export default defineConfig(({ command, mode }) => {
     // Keep component names in opt-in QA render counts. Release bundles stay minified as before.
     esbuild: mode === 'qa' ? { keepNames: true } : undefined,
     build: { target: 'es2020', assetsInlineLimit: 100_000_000 },
-    // css.include: tests/contrast.test.ts reads the colour tokens and end-screen button rules as raw text (CSS is stubbed out in tests otherwise).
-    test: { environment: 'node', include: ['tests/**/*.test.{ts,tsx}'], setupFiles: ['tests/setup.ts'], css: { include: [/(?:01-base|06-progress|16-end)\.css/] } },
+    // css.include: tests read specific stylesheets as raw text (CSS is stubbed out in tests otherwise).
+    test: { environment: 'node', include: ['tests/**/*.test.{ts,tsx}'], setupFiles: ['tests/setup.ts'], css: { include: [/(?:01-base|06-progress|13-extras|16-end)\.css/] } },
   };
 });
