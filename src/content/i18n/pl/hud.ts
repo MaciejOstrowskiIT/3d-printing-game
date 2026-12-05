@@ -19,6 +19,7 @@ export const hudTexts = {
   notifReceived: 'Odebrane',
   notifClearAll: 'Wyczyść wszystko',
   notifDismiss: 'Usuń powiadomienie',
+  toastDismiss: 'Zamknij powiadomienie',
   notifNone: 'Brak powiadomień. Tu pojawią się zlecenia, wiadomości i awarie.',
   toastStory: 'Nowa wiadomość',
   toastOrder: 'Nowe zamówienie',

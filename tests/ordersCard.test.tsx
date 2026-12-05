@@ -212,7 +212,7 @@ describe('getting to the Orders card', () => {
     const c = renderHealthyApp(shop({ ord: null, tab: 'r' }), 'en');
     loadDebugState(structuredClone(shop({ ord: { ...offer }, tab: 'r' })));
     const toast = await waitFor(() => {
-      const el = [...c.querySelectorAll('.note-toast')].find(t => t.textContent?.includes('New order'));
+      const el = [...c.querySelectorAll('.note-toast .note-toast-open')].find(t => t.textContent?.includes('New order'));
       expect(el).toBeDefined();
       return el!;
     });

@@ -298,4 +298,76 @@ test.describe('keyboard', () => {
     await expect(page.locator('.hud .chips')).not.toHaveAttribute('tabindex');
     await expectNoViolations(page, 'space HUD');
   });
+
+  test('goal progress stays out of live regions and toasts announce, dismiss without navigating, and still navigate', async ({ page }) => {
+    await page.goto('/#debug');
+    await page.waitForFunction(() => Boolean(window.__drk));
+    await page.evaluate(save => window.__drk!.load(save), JSON.stringify({ ...createState(), goal: 0, total: 0, fil: 1000 }));
+
+    // Ticking goal progress is not in a live region and printing does not mutate the goal announcer.
+    await expect(page.locator('.goal')).not.toHaveAttribute('aria-live', /.+/);
+    const goalLive = page.locator('.goal .goal-live[aria-live="polite"]');
+    await expect(goalLive).toHaveCount(1);
+    await expect(goalLive).toHaveText('');
+    await page.locator('.side .pbtn').click();
+    await expect(page.locator('.goal .gt span').last()).toHaveText('1 / 10');
+    await expect(goalLive).toHaveText('');
+
+    // Toast announcer is already mounted before the first toast arrives.
+    const announcer = page.locator('.note-toast-announcer[aria-live="polite"]');
+    await expect(announcer).toHaveCount(1);
+    await expect(announcer).toHaveText('');
+
+    // First toast arrives: announced in the pre-mounted live region and passes axe.
+    await page.evaluate(save => window.__drk!.load(save), JSON.stringify({
+      ...createState(), goal: 4, total: 200, fil: 1, zl: 1000, auto: 2, seen: ['mum'],
+    }));
+    const filamentToast = page.locator('.note-toast', { hasText: 'Filament' });
+    await expect(filamentToast).toBeVisible();
+    await expect(page.locator('.note-toasts')).not.toHaveAttribute('aria-live', /.+/);
+    await expect(announcer).toContainText('Filament');
+    await expectNoViolations(page, 'notification toast');
+
+    // Dismissing with keyboard hides the toast without opening a panel or changing tabs.
+    const dismissBtn = filamentToast.getByRole('button', { name: 'Dismiss notification' });
+    await dismissBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(filamentToast).toHaveCount(0);
+    await expect(page.locator('.hud-pop')).toHaveCount(0);
+
+    // Dismissing by click also works without navigating.
+    await page.evaluate(save => window.__drk!.load(save), JSON.stringify({
+      ...createState(), goal: 4, total: 200, fil: 1000, zl: 1000, auto: 2, brk: 0.3, seen: ['mum'],
+    }));
+    const breakdownToast = page.locator('.note-toast', { hasText: 'Printer breakdown' });
+    await expect(breakdownToast).toBeVisible();
+    await breakdownToast.getByRole('button', { name: 'Dismiss notification' }).click();
+    await expect(breakdownToast).toHaveCount(0);
+    await expect(page.locator('.hud-pop')).toHaveCount(0);
+
+    // Navigation from a toast still works via keyboard.
+    await page.evaluate(save => window.__drk!.load(save), JSON.stringify({
+      ...createState(), goal: 4, total: 200, fil: 1, zl: 1000, auto: 2, seen: ['mum'],
+    }));
+    const navToast = page.locator('.note-toast', { hasText: 'Filament' });
+    await expect(navToast).toBeVisible();
+    await navToast.locator('.note-toast-open').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.hud-pop.pop-fil')).toBeVisible();
+    await expect(navToast).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    // Opening a toast without a navigation target opens the notification panel and clears its toast.
+    await page.evaluate(save => window.__drk!.load(save), JSON.stringify({
+      ...createState(), goal: 5, total: 700, fil: 1e6, zl: 1e5, done: ['dysza'], seen: ['mum'],
+    }));
+    await page.evaluate(() => window.__drk!.step(0.01));
+    const unlockToast = page.locator('.note-toast:not(.has-target)').first();
+    await expect(unlockToast).toBeVisible();
+    await unlockToast.locator('.note-toast-open').click();
+    await expect(page.locator('.hud-pop.pop-notif')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.hud-pop.pop-notif')).toBeHidden();
+    await expect(page.locator('.note-toast:not(.has-target)')).toHaveCount(0);
+  });
 });

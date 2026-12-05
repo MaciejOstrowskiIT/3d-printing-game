@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { fireEvent } from '@testing-library/preact';
+import { fireEvent, waitFor } from '@testing-library/preact';
 import { computeAccessibleName } from 'dom-accessibility-api';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createState } from '../src/core/state';
 import { createAnnouncer } from '../src/ui/announce';
-import { game } from '../src/ui/store';
+import { act, game, loadDebugState } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -73,6 +73,26 @@ describe('HUD chips', () => {
     expect(c.querySelector('.hud-pop[role="dialog"]')).not.toBeNull();
     fireEvent.keyDown(funds, { key: 'Enter' });
     expect(c.querySelector('.hud-pop')).toBeNull();
+  });
+});
+
+describe('goal announcements', () => {
+  it('keeps ticking goal progress out of the live region and announces goal changes', async () => {
+    const c = renderHealthyApp({ ...createState(), goal: 0, total: 0, fil: 1000 }, 'en');
+    const goal = c.querySelector('.goal')!;
+    expect(goal.getAttribute('aria-live')).toBeNull();
+    const counter = goal.querySelector('.gt span:last-child')!;
+    expect(counter.closest('[aria-live]')).toBeNull();
+    const live = goal.querySelector('.goal-live[aria-live="polite"]')!;
+    expect(live).not.toBeNull();
+    expect(live.textContent).toBe('');
+
+    act('print');
+    await waitFor(() => expect(counter.textContent).toBe('1 / 10'));
+    expect(live.textContent).toBe('');
+
+    loadDebugState({ ...createState(), goal: 1, total: 10, fil: 1000 });
+    await waitFor(() => expect(live.textContent).toContain('Goal 2 of '));
   });
 });
 
