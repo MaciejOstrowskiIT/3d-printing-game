@@ -16,7 +16,7 @@ export function pagesPwa(): Plugin {
         { tag: 'meta', attrs: { name: 'theme-color', content: '#1e2128' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }, injectTo: 'head' },
-        { tag: 'style', children: read('../src/styles/20-pwa.css').toString(), injectTo: 'head' },
+        { tag: 'style', children: read('update.css').toString(), injectTo: 'head' },
       ];
     },
     generateBundle: {
