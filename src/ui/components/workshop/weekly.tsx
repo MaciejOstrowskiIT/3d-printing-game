@@ -17,8 +17,10 @@ export function WeeklyChallenges() {
   });
   if (!v) return null;
   const lang = li();
+  const claimable = v.list.some(c => !c.claimed && c.progress >= c.target);
   return (
-    <Fold id="weekly" class="weekly-card" title={t('weeklyTitle')} startOpen={false}
+    <Fold id="weekly" class="weekly-card" icon="🎯" title={t('weeklyTitle')} titleId="weekly-title"
+      alert={claimable} startOpen={claimable}
       summary={t('foldWeekly', v.list.filter(c => c.claimed).length, v.list.length)}>
       <div class="ch">
         <span class={'wk-bonus' + (v.bonusDone ? ' done' : '')}>

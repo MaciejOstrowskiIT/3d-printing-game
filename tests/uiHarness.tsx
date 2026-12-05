@@ -5,6 +5,7 @@ import { en } from '../src/content/i18n/en';
 import { pl } from '../src/content/i18n/pl';
 import type { GameState } from '../src/core/state';
 import { App } from '../src/ui/components/App';
+import { resetFoldDefaults } from '../src/ui/components/workshop/fold';
 import { prefs, type Lang } from '../src/ui/i18n';
 import { loadDebugState, screen } from '../src/ui/store';
 
@@ -21,7 +22,7 @@ export function setupAppRenderTests() {
       disconnect() {}
     });
   });
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); resetFoldDefaults(); });
   afterAll(() => vi.unstubAllGlobals());
 }
 

@@ -69,6 +69,26 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
     });
   });
 
+  it('opens a closed Power fold and focuses the enabled control inside its body, not the fold header', async () => {
+    const c = renderShop(shop({ tab: 'w', farmOn: true, farm: 1, panels: 2, zl: 1e5 }));
+    const power = c.querySelector('[data-note-destination="power"]')!;
+    const toggle = power.querySelector<HTMLButtonElement>('.fold-btn')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    loadDebugState(shop({ tab: 'w', farmOn: true, farm: 20, panels: 2, zl: 1e5 }));
+    const toast = await waitFor(() => {
+      const el = c.querySelector('.note-toast');
+      expect(el?.textContent).toContain('Power');
+      return el!;
+    });
+    fireEvent.click(toast);
+    await waitFor(() => {
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(power.querySelector('.fold-body .buy'));
+      expect(document.activeElement).not.toBe(toggle);
+    });
+  });
+
   it('focuses the Power panel when the warning chip is used and the purchase is unavailable', async () => {
     const c = renderShop(shop({ tab: 'r', farmOn: true, farm: 4, zl: 0 }));
     const chip = c.querySelector('button.chip.warn')!;

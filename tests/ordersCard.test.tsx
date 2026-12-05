@@ -179,7 +179,11 @@ describe('getting to the Orders card', () => {
 
     const card = c.querySelector('.workshop-support .weekly-card');
     expect(card).not.toBeNull();
+    expect(card?.getAttribute('aria-labelledby')).toBe('weekly-title');
+    expect(card?.querySelector('#weekly-title')?.textContent).toContain('🎯');
     expect(card?.querySelector('h2')?.textContent).toContain('Weekly');
+    expect(card?.querySelector('.fold-btn')?.getAttribute('aria-expanded')).toBe('false');
+    expect(card?.querySelector('.fold-btn .dot')).toBeNull();
     expect(card?.querySelector('.wk-bonus')?.textContent).toBeTruthy();
     const wkRows = card!.querySelectorAll('.wk-row');
     expect(wkRows).toHaveLength(2);
@@ -187,5 +191,33 @@ describe('getting to the Orders card', () => {
     expect(wkRows[0].querySelector('.wk-reward')?.textContent).toBeTruthy();
     expect(wkRows[0].querySelector('.wk-meter .meter')).not.toBeNull();
     expect(wkRows[1].classList.contains('done')).toBe(true);
+  });
+
+  it('starts Weekly challenges open with an alert dot when a challenge is claimable', () => {
+    const claimable = [
+      { id: 'wPrint', target: 500, progress: 500, reward: 1200, claimed: false },
+      { id: 'wEarn', target: 2000, progress: 200, reward: 1800, claimed: false },
+    ];
+    const c = renderHealthyApp(shop({ wchal: claimable, wbonus: false }), 'en');
+    const card = c.querySelector('.workshop-support .weekly-card')!;
+    expect(card.querySelector('.fold-btn')?.getAttribute('aria-expanded')).toBe('true');
+    expect(card.querySelector('.fold-btn .dot')).not.toBeNull();
+  });
+
+  it('shows the Weekly alert dot without auto-opening if a challenge becomes claimable later', async () => {
+    const initial = [
+      { id: 'wPrint', target: 500, progress: 250, reward: 1200, claimed: false },
+    ];
+    const c = renderHealthyApp(shop({ wchal: initial, wbonus: false }), 'en');
+    const card = c.querySelector('.workshop-support .weekly-card')!;
+    expect(card.querySelector('.fold-btn')?.getAttribute('aria-expanded')).toBe('false');
+    expect(card.querySelector('.fold-btn .dot')).toBeNull();
+
+    loadDebugState(structuredClone(shop({
+      wchal: [{ id: 'wPrint', target: 500, progress: 500, reward: 1200, claimed: false }],
+      wbonus: false,
+    })));
+    await waitFor(() => expect(card.querySelector('.fold-btn .dot')).not.toBeNull());
+    expect(card.querySelector('.fold-btn')?.getAttribute('aria-expanded')).toBe('false');
   });
 });

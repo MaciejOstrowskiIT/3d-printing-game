@@ -29,7 +29,8 @@ function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:ena
       return;
     }
     const focus = () => {
-      const destination = card.querySelector<HTMLElement>(controls) ?? card;
+      const body = card.querySelector<HTMLElement>('.fold-body') ?? card;
+      const destination = body.querySelector<HTMLElement>(controls) ?? card;
       destination.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
       destination.focus({ preventScroll: true });
     };
