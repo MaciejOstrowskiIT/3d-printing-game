@@ -38,6 +38,22 @@ jobs:
           VITE_TRANSFER_ENDPOINT: ${{ vars.TRANSFER_ENDPOINT }}
       - name: Check the Pages JavaScript budget
         run: node scripts/check-pages-bundle.mjs
+      # The e2e suite runs against builds without the deployment variables (no analytics, so no consent question),
+      # exactly like the per-shard builds it replaces. The tests and the type check already ran above.
+      - name: Build the release and QA copies for Playwright
+        if: github.ref == 'refs/heads/main'
+        run: |
+          npx vite build --outDir dist-e2e
+          npx vite build --mode qa --outDir dist-qa
+      - name: Upload the release and QA builds for Playwright
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-builds
+          path: |
+            dist-e2e/
+            dist-qa/
+          if-no-files-found: error
       # Preview of unmerged work at /staging/ (branch `staging`, see AGENTS.md). It must never block the real deploy,
       # so every step of it may fail without failing the job.
       - name: Check for the staging branch
@@ -81,6 +97,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Download the release and QA builds
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-builds
       - name: Read the Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -98,6 +118,8 @@ jobs:
         run: npx playwright install-deps chromium
       # The slow layout stability checks (@layout) run nightly in layout.yml instead of blocking the deploy.
       - run: npm run e2e -- --shard=${{ matrix.shard }}/4 --grep-invert @layout
+        env:
+          PLAYWRIGHT_PREBUILT: '1'
       - name: Upload the Playwright report and traces
         if: failure()
         uses: actions/upload-artifact@v4

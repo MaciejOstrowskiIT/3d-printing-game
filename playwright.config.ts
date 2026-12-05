@@ -12,6 +12,8 @@ const skipWalks = [walkthroughSpec, desktopWalkSpec];
 const desktop = devices['Desktop Chrome'];
 const mobile = { ...desktop, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const ci = Boolean(process.env.CI);
+// Deploy shards download both builds. Local runs and the standalone nightly workflow build their own copies.
+const prebuilt = process.env.PLAYWRIGHT_PREBUILT === '1';
 
 export default defineConfig({
   testDir: './e2e',
@@ -36,12 +38,12 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+      command: `${prebuilt ? '' : 'npm run build && '}npm run preview -- ${prebuilt ? '--outDir dist-e2e ' : ''}--host 127.0.0.1 --port 4173 --strictPort`,
       url: baseURL,
       stdout: 'pipe',
     },
     {
-      command: 'npm run build:qa && npm run preview -- --mode qa --outDir dist-qa --host 127.0.0.1 --port 4174 --strictPort',
+      command: `${prebuilt ? '' : 'npm run build:qa && '}npm run preview -- --mode qa --outDir dist-qa --host 127.0.0.1 --port 4174 --strictPort`,
       url: qaBaseURL,
       stdout: 'pipe',
     },
