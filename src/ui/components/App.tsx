@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { HINTS } from '../../content/hints';
-import { li, prefs, reducedMotion, t } from '../i18n';
+import { li, motionEffect, prefs, t } from '../i18n';
 import { monitorNewContent } from '../newContent';
 import { act, dialog, mobileView, pageVisible, saveConflict, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
@@ -89,9 +89,10 @@ export function App() {
   const textScale = prefs.value.textScale ?? 100;
   useLayoutEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useLayoutEffect(() => { document.documentElement.dataset.textScale = String(textScale); }, [textScale]);
-  const motionReduced = reducedMotion();
   // Settings → Reduce motion (or the system setting) switches every animation off through one CSS hook.
-  useEffect(() => { document.documentElement.dataset.motion = motionReduced ? 'reduced' : 'full'; }, [motionReduced]);
+  useLayoutEffect(() => motionEffect(reduced => {
+    document.documentElement.dataset.motion = reduced ? 'reduced' : 'full';
+  }), []);
 
   useEffect(() => { document.body.classList.toggle('space', sp); }, [sp]);
   useEffect(() => { document.documentElement.lang = lang; document.title = (STAGING ? STAGING_LABEL + ' · ' : '') + t('pageTitle', t('title')); }, [lang]);

@@ -1,10 +1,10 @@
 /* Statistics screen (ui/components/StatsDialog.tsx) */
 .stats-screen .modal-box{width:min(100%,520px)}
-.modal-box h4{font-size:14px;margin:12px 0 2px;color:var(--mute)}
+.modal-box h4{font-size:0.875rem;margin:12px 0 2px;color:var(--mute)}
 .gs-list{list-style:none;margin:4px 0 0;padding:0}
-.gs-list li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.gs-list li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:0.875rem}
 .gs-bars{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
-.gs-bars li{display:grid;grid-template-columns:84px 1fr 64px;align-items:center;gap:8px;font-size:13.5px}
+.gs-bars li{display:grid;grid-template-columns:5.25rem 1fr 4rem;align-items:center;gap:8px;font-size:0.84375rem}
 .gs-bars b{text-align:right;font-variant-numeric:tabular-nums}
 .gs-bar{display:block;height:10px;border-radius:5px;background:var(--sub);overflow:hidden}
 .gs-bar i{display:block;height:100%;background:var(--acc);border-radius:5px}

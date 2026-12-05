@@ -3,8 +3,18 @@
 .sr-only{position:absolute!important;top:0;left:0;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 :is(a,select,textarea,summary,[tabindex],[role=button]):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hud-pop:focus-visible{outline-offset:-3px}
-/* Windows high contrast: keep the focus ring and the selected tab visible when colours are forced. */
+/* Windows high contrast: keep focus rings, selected controls, meters, and filament swatches readable when colours are forced. */
 @media (forced-colors:active){
   :focus-visible{outline:3px solid CanvasText!important}
-  .tab:is([aria-selected=true],[aria-current=page]){border:2px solid Highlight}
+  .tab:is([aria-selected=true],[aria-current=page]),
+  :is(.set-choice,.seg,.brsel,.vt,.pop-materials,.material-actions) button[aria-pressed=true],
+  .tpages button[aria-selected=true]{border:2px solid Highlight}
+  .meter,.chip-meter,.mbar,.gs-bar,.alloc{min-block-size:6px;border:1px solid CanvasText;background:Canvas}
+  .meter i,.chip-meter i,.mbar i,.gs-bar i,.away-earnings-bars i{forced-color-adjust:none;background:Highlight}
+  .alloc i{forced-color-adjust:none}
+  .sw button{forced-color-adjust:none;border:2px solid ButtonText}
+  .sw button[aria-pressed=true]{border:3px solid Highlight;box-shadow:0 0 0 2px Canvas,0 0 0 4px CanvasText}
+  .sw button.hot::after{forced-color-adjust:none;background:Highlight;border:2px solid Canvas}
+  .ord-row:is(.offer,.ready,.urgent){border-inline-start:4px solid Highlight}
+  .new-content-dot,.tree-filter-dot,.station-state::before{forced-color-adjust:none;background:Highlight}
 }

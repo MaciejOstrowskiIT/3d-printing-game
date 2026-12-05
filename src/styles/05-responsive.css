@@ -13,12 +13,12 @@
   .side.expand .pic .cap,.side.expand .pic .more{display:flex}
   .side.expand .pic svg.inset{display:block}
   .side.expand .brand{grid-template-columns:1fr}
-  h1{font-size:20px;align-self:end}
-  .count .num{font-size:36px}.count small{font-size:13px}
+  h1{font-size:1.25rem;align-self:end}
+  .count .num{font-size:2.25rem}.count small{font-size:0.8125rem}
   .count{align-self:start}
   .side>.pbtn,.side>.settings{display:none}
   .goal{padding:10px 12px;box-shadow:none}
-  .goal h3{font-size:18px}
+  .goal h3{font-size:1.125rem}
   .log{min-height:0;max-height:2.2em;padding:6px 12px;flex:none}
   .hud{padding:8px 14px;top:0}
   .hud .tabs{display:none}
@@ -26,7 +26,7 @@
   .chip{flex:none}
   .content{padding:12px 14px 44px}
   .comp{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .compute-cell b{white-space:nowrap;font-size:clamp(14px,4.4vw,20px)}
+  .compute-cell b{white-space:nowrap;font-size:clamp(0.875rem,4.4vw,1.25rem)}
   .brsel{display:flex}
   .tree{grid-template-columns:minmax(0,1fr);min-width:0}
   .tree .ncell,.tree .bh{grid-column:1!important}
@@ -34,14 +34,14 @@
   .dock{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px;position:relative;flex:none;z-index:8;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
   /* space (no Print button): Workshop, Research and Achievements share one row */
   .dock:not(.nav4){grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:8px;padding-inline:12px}
-  .dock .tab{min-height:48px;border-radius:12px;font-size:15px;min-width:0;padding-inline:6px}
+  .dock .tab{min-height:48px;border-radius:12px;font-size:0.9375rem;min-width:0;padding-inline:6px}
   .dock .tab>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dock .tab:is([aria-selected=true],[aria-current=page]){background:var(--sub);box-shadow:none;color:var(--ink)}
-  .dock .pbtn{width:132px;min-height:58px;border-radius:16px;margin-top:-22px;box-shadow:0 6px 18px #0004;font-size:16px;background:var(--or);border-color:var(--or)}
+  .dock .pbtn{width:132px;min-height:58px;border-radius:16px;margin-top:-22px;box-shadow:0 6px 18px #0004;font-size:1rem;background:var(--or);border-color:var(--or)}
   .dock .pbtn:hover:not(:disabled){background:var(--orD);border-color:var(--orD)}
   /* Disabled only when a press does nothing (no filament): a hollow, muted button that says why, never a grey "Print!". */
   .dock .pbtn:disabled{background:var(--sub);border-color:var(--line);color:var(--mute);opacity:1;box-shadow:none}
   .mset{display:grid;margin-top:20px}
-  .settings button,.mset button{min-height:44px;font-size:13.5px}
+  .settings button,.mset button{min-height:44px;font-size:0.84375rem}
 }
-@media(max-width:420px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{padding:6px 8px}.tile b{font-size:17px}.buy{min-width:104px}}
+@media(max-width:420px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{padding:6px 8px}.tile b{font-size:1.0625rem}.buy{min-width:104px}}
