@@ -10,15 +10,19 @@ const shop = (over: Partial<GameState> = {}): GameState =>
   ({ ...createState(), auto: 10, fil: 1e7, goal: 6, dem: 3, brkT: 1e9, mevT: 1e9, ordT: 1e9, ...over });
 
 describe('double offline earnings', () => {
-  it('offers what the shop earned while away, once', () => {
-    const g = createGame({ state: shop(), rng: () => 0.5 });
-    const zl = g.s.zl;
-    g.catchUp(3600);
-    const earned = g.s.zl - zl;
-    expect(earned).toBeGreaterThan(0);
+  it.each<{ scenario: string; mdl: string; fleet: GameState['fleet']; precision: boolean }>([
+    { scenario: 'subsecond prints', mdl: 'keychain', fleet: {}, precision: false },
+    { scenario: 'long prints', mdl: 'bust', fleet: {}, precision: false },
+    { scenario: 'a mixed fleet with price premiums', mdl: 'fig', fleet: { bust: 4 }, precision: true },
+  ])('offers the reported sales revenue once for $scenario', ({ mdl, fleet, precision }) => {
+    const models = [mdl, ...Object.keys(fleet)];
+    const state = shop({ mdl, mdls: [...new Set(['fig', ...models])], fleet, precision });
+    const g = createGame({ state, rng: () => 0.5 });
+    const summary = g.catchUp(BAL.offlineBonusMinSeconds)!.summary;
+    for (const id of models) expect(g.s.modelRev[id]).toBeGreaterThan(0);
+    expect(summary.revenue).toBeGreaterThan(0);
     expect(offlineBonusReady(g.s)).toBe(true);
-    expect(g.s.offB).toBeGreaterThan(earned * 0.95);
-    expect(g.s.offB).toBeLessThan(earned * 1.05);
+    expect(g.s.offB).toBe(Math.floor(summary.revenue * BAL.offlineBonusMult));
 
     const before = g.s.zl, bonus = g.s.offB;
     expect(g.act('offx2')).toBe(true);

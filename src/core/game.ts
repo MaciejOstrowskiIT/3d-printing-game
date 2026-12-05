@@ -195,13 +195,11 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       ctx.tally = tally;
       const revenueHistory: AwayRevenueInterval[] = [];
       let nextSample = s.ph === 1 && showSummary ? Math.ceil(elapsed / AWAY_REVENUE_INTERVALS) : Infinity;
-      let rem = elapsed, bonusRevenue = 0, idle = 0, sampledRevenue = 0;
+      let rem = elapsed, idle = 0, sampledRevenue = 0;
       let filamentOutAt = idleForFilament(s) ? 0 : null;
       while (rem > 0) {
-        const d = Math.min(1, rem), sold = s.sold, price = s.price;
+        const d = Math.min(1, rem);
         game.tick(d);
-        // Preserve the existing rewarded-ad amount while reporting the actual sales in the dialog.
-        bonusRevenue += (s.sold - sold) * (price + s.price) / 2;
         rem -= d;
         // Round sample boundaries up to simulation ticks so collecting them never changes the tick sizes.
         const end = elapsed - rem;
@@ -220,7 +218,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       ctx.tally = undefined;
       const made = Math.floor(s.total - before.total);
       const sold = s.goal >= 1 ? s.sold - before.sold : 0;
-      grantOfflineBonus(s, elapsed, bonusRevenue, made);
+      grantOfflineBonus(s, elapsed, tally.revenue, made);
       if (!showSummary) return;
       const duration = '~' + Math.round(elapsed);
       const idleNote = idle >= BAL.offlineIdleNoteSeconds ? Math.round(idle) : undefined;
