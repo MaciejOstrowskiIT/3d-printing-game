@@ -1,4 +1,5 @@
 import { BAL } from '../content/balance';
+import { CLIENTS } from '../content/clients';
 import { COLORS } from '../content/colors';
 import { GOALS } from '../content/goals';
 import { KEPT_AUTOMATION, PATENT } from '../content/patents';
@@ -73,7 +74,7 @@ export function validSave(s: GameState, defaults: GameState) {
         e.a.every((v: unknown) => typeof v === 'string' || Number.isFinite(v)))) return false;
   if (s.ord !== null && !(record(s.ord) && typeof s.ord.acc === 'boolean' &&
       [s.ord.n, s.ord.got, s.ord.time, s.ord.left, s.ord.offer, s.ord.pay].every(v => Number.isFinite(v) && v >= 0) &&
-      integer(s.ord.c, 0, 6) && s.ord.got <= s.ord.n)) return false;
+      integer(s.ord.c, 0, CLIENTS.length - 1) && s.ord.got <= s.ord.n)) return false;
   if (!validPatents(s.meta)) return false;
   if (s.priorPlay < 0) return false;
   if (!integer(s.priorCompletions)) return false;

@@ -99,8 +99,7 @@ function SpecialOrderRow() {
     return <Row kind="special" state="empty" icon="📦" title={t('ordersSpecial')} tag={t('ordersNext')} detail={detail}
       short={<><b>{t('ordersNext')}</b>{next > 0 && <> · {clock(next)}</>}</>} />;
   }
-  const client = clientOf(o.c);
-  const title = t('oFrom', dict().clients[o.c] ?? client.name[li()]);
+  const title = t('oFrom', dict().clients[o.c]);
   const repTag = t('clientRep', o.rep, BAL.clientMaxRep);
   const acceptedModels = orderModels(game.s, o).map(id => MODEL[id]?.name[li()] ?? id).join(', ');
   if (!o.acc) {
@@ -151,7 +150,7 @@ function DailyOrderRow() {
   const streak = d.streak + 1;
   return (
     <Row kind="daily" state={ready ? 'ready' : 'todo'} icon="📅" title={t('dTitle')} tag={t('dStreak', fmt(streak))}
-      detail={t('ordersDailyDesc', dict().clients[d.c] ?? '', count('figurines', d.n), money(d.pay))}
+      detail={t('ordersDailyDesc', dict().clients[d.c], count('figurines', d.n), money(d.pay))}
       short={<><b>{t('ordersStreakShort', fmt(streak))}</b> · {t('ordersProgShort', fmt(Math.min(d.inv, d.n)), fmt(d.n), money(d.pay))}</>}
       meter={Math.min(100, (100 * d.inv) / d.n)} side={<span class="ord-stock">{t('dNeed', fmt(Math.min(d.inv, d.n)), fmt(d.n))}</span>}>
       {rescue}
@@ -221,7 +220,7 @@ export function OrdersLinks() {
   );
   return (
     <>
-      {v.order && entry('📦', t('oFrom', dict().clients[v.order.c] ?? clientOf(v.order.c).name[li()]), t(v.order.acc ? 'ordersInProgress' : 'ordersWaiting'))}
+      {v.order && entry('📦', t('oFrom', dict().clients[v.order.c]), t(v.order.acc ? 'ordersInProgress' : 'ordersWaiting'))}
       {v.daily && entry('📅', t('dTitle'), t(v.daily.done ? 'dRescue' : 'ordersToShip'))}
     </>
   );
