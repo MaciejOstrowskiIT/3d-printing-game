@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { importSave, serialize } from '../../core/save';
-import type { GameState } from '../../core/state';
 import type { Transfer, TransferError } from '../../platform/transfer';
 import { formatCode } from '../../platform/transferCode';
 import { track } from '../analytics';
 import { localTime, t, type Key } from '../i18n';
-import { requestSaveImport } from '../store';
+import { portableSave, requestSaveImport, useS } from '../store';
 import { transfer as defaultTransfer } from '../transfer';
 
 /** Player-facing text for each transfer failure; also used by the long-code field when it gets a short code. */
@@ -21,8 +20,10 @@ type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 
 /** "Move to another device" in the Save dialog (issue #365): a short code that moves the save through the transfer worker.
  *  Renders nothing when the build has no VITE_TRANSFER_ENDPOINT. */
-export function SaveTransfer({ open, save, client = defaultTransfer }: { open: boolean; save: GameState; client?: Transfer }) {
-  const [code, setCode] = useState<{ code: string; expiresAt: number } | null>(null);
+export function SaveTransfer({ open, client = defaultTransfer }: { open: boolean; client?: Transfer }) {
+  const [issuedCode, setCode] = useState<{ code: string; expiresAt: number } | null>(null);
+  const canExport = useS(() => portableSave() !== null);
+  const code = canExport ? issuedCode : null;
   const [creating, setCreating] = useState(false);
   const [createErr, setCreateErr] = useState<TransferError | null>(null);
   const [copied, setCopied] = useState(false);
@@ -48,6 +49,8 @@ export function SaveTransfer({ open, save, client = defaultTransfer }: { open: b
   const expired = !!code && now >= code.expiresAt;
 
   const create = async () => {
+    const save = portableSave();
+    if (!save) return;
     setCreating(true); setCreateErr(null); setCopied(false);
     const r = await client.create(serialize(save));
     setCreating(false);
@@ -55,7 +58,7 @@ export function SaveTransfer({ open, save, client = defaultTransfer }: { open: b
     else { setCode(null); setCreateErr(r.error); }
   };
   const copy = async () => {
-    if (!code) return;
+    if (!portableSave() || !code) return;
     try { await navigator.clipboard.writeText(formatCode(code.code)); setCopied(true); setTimeout(() => setCopied(false), 2000); }
     catch { /* the code is short enough to read off the screen */ }
   };
@@ -83,9 +86,9 @@ export function SaveTransfer({ open, save, client = defaultTransfer }: { open: b
       <div class="ctl">
         {code && !expired
           ? <button class="btn-main" onClick={copy}>{copied ? t('sCopied') : t('stCopy')}</button>
-          : <button class="btn-main" disabled={creating} onClick={create}>{creating ? t('stCreating') : t('stCreate')}</button>}
+          : <button class="btn-main" disabled={creating || !canExport} onClick={create}>{creating ? t('stCreating') : t('stCreate')}</button>}
       </div>
-      {createErr && <p class="hint bad" role="status">{t(TRANSFER_ERRORS[createErr])}</p>}
+      {createErr && canExport && <p class="hint bad" role="status">{t(TRANSFER_ERRORS[createErr])}</p>}
 
       <form class="transfer-redeem" onSubmit={e => { e.preventDefault(); if (input.trim() && !loading) void redeem(); }}>
         <label for="transfer-input">{t('stEnter')}</label>
