@@ -47,6 +47,15 @@ for (const width of [360, 390, 430]) {
 test.describe('phone App Shell (#343)', () => {
   test.beforeEach(({ isMobile }) => { test.skip(!isMobile, 'phone layout only'); });
 
+  test('the game badge scrolls away from the sticky HUD in space', async ({ page }) => {
+    await page.goto('/#debug');
+    await loadStage(page, 'space');
+    const badge = page.locator('.app > .alpha-badge');
+    await expect(badge).toBeInViewport();
+    await page.locator('.app').evaluate(app => { app.scrollTop = app.scrollHeight; });
+    await expect(badge).not.toBeInViewport();
+  });
+
   test('scrolls inside .app while locking the root document and keeping .dock pinned at 393x558', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 558 });
     await page.goto('/#debug');
