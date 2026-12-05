@@ -35,7 +35,7 @@ export const progressTexts = {
   boostCd: 'znów za {0}',
   adGate: 'kolejna reklama za {0}',
   prReal: 'Wyzwanie: linia realistyczna',
-  prRealDesc: 'Trudne wyzwanie. Druk trwa {0}× dłużej (drukarki i kliknięcia), a drukarki pracują jeszcze wolniej; filament kosztuje {3}×, drukarki i farmy {4}×, popyt jest o {5}% niższy, a awarie zdarzają się {6}× częściej. Postęp offline do {1} h. Za ukończenie takiej linii dostaniesz {2}× więcej patentów.',
+  prRealDesc: 'Kliknięcia i drukarki wykonują 1/{0} zwykłej pracy. Tempo drukarek spada o kolejne {7}%. Filament kosztuje {3}× tyle co zwykle, a drukarki i farmy {4}× tyle. Popyt jest o {5}% niższy, a awarie zdarzają się {6}× częściej. Postęp offline do {1} h. Przy resecie linii realistycznej otrzymasz {2}× tyle patentów co zwykle.',
   prBtnR: 'Nowa linia realistyczna (+{0} pat.)',
   prRealNow: 'linia realistyczna: patenty ×{0}',
 };

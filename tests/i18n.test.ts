@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
-import { count, editDecimal, fmt, logText, money, prefs } from '../src/ui/i18n';
+import { count, editDecimal, fmt, logText, money, prefs, t } from '../src/ui/i18n';
 import { ACHIEVEMENTS } from '../src/content/achievements';
+import { BAL } from '../src/content/balance';
 import { CALENDAR } from '../src/content/calendar';
 import { COLORS } from '../src/content/colors';
 import { MARKET_EVENTS } from '../src/content/events';
@@ -13,6 +15,8 @@ import { STORY } from '../src/content/story';
 import { BRANCHES, TREE } from '../src/content/tree';
 import { en } from '../src/content/i18n/en';
 import { pl } from '../src/content/i18n/pl';
+import { createState } from '../src/core/state';
+import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 const placeholders = (s: string) => [...s.matchAll(/\{\d+\}/g)].map(m => m[0]).sort();
 /** Every text in a dictionary by path: values can be strings, lists of strings (clients) or nested groups (log lines). */
@@ -107,6 +111,73 @@ describe('player-facing locale and number formatting', () => {
       expect(text, path).not.toMatch(/\.(?:toFixed|toLocale(?:String|DateString|TimeString))\(/);
       expect(text, path).not.toMatch(/new Intl\./);
     }
+  });
+});
+
+describe('mechanics and navigation copy', () => {
+  setupAppRenderTests();
+
+  it.each(['pl', 'en'] as const)('uses the workshop panel names and renders saved log arguments in %s', lang => {
+    const previous = prefs.value;
+    try {
+      prefs.value = { lang, mute: true };
+      const dict = lang === 'pl' ? pl : en;
+      const index = lang === 'pl' ? 0 : 1;
+      const printerUnlock = GOALS.find(goal => goal.go === 'printers');
+      expect(printerUnlock?.u?.[index]).toContain(dict.investTitle);
+      expect(GOALS.find(goal => goal.go === 'orders')?.h[index]).toContain(dict.investTitle);
+      expect(printerUnlock?.u?.[index]).toContain(lang === 'pl' ? 'kolor filamentu' : 'filament colour');
+
+      const legacyHint = logText({ k: 'matHint', a: ['/petg', 200] });
+      expect(legacyHint).toContain(dict.materialsTitle);
+      expect(legacyHint).toContain('PETG (200 g');
+      const currentHint = logText({ k: 'matHintM', a: ['/petg', '(1500'] });
+      expect(currentHint).toContain(dict.materialsTitle);
+      expect(currentHint).toContain(lang === 'pl' ? 'PETG (1,5 kg)' : 'PETG (1.5 kg in stock)');
+      expect(logText({ k: 'trend', a: ['&2'] })).toBe(lang === 'pl'
+        ? 'Modny kolor filamentu: czerwony.'
+        : 'Trending filament colour: red.');
+      expect(logText({ k: 'prestigeR', a: [17] })).toContain(lang === 'pl'
+        ? 'Patenty za poprzednią linię: 17.'
+        : 'Patents earned from the previous line: 17.');
+      expect(logText({ k: 'qUpgraded', a: [2] })).toBe(lang === 'pl'
+        ? 'Nowy poziom kubitów komputera kwantowego: 2.'
+        : 'Quantum computer upgraded to qubit level 2.');
+    } finally {
+      prefs.value = previous;
+    }
+  });
+
+  it('uses compute for the Research filter and Rozwój for the Polish HUD link', () => {
+    const previous = prefs.value;
+    try {
+      prefs.value = { lang: 'en', mute: true };
+      expect(t('trfOverCap', 160, 100)).toContain('costs 160 compute, limit 100');
+      prefs.value = { lang: 'pl', mute: true };
+      expect(t('tabR')).toBe('Rozwój');
+      expect(t('hudGoResearch')).toContain(t('tabR'));
+    } finally {
+      prefs.value = previous;
+    }
+  });
+
+  it.each(['pl', 'en'] as const)('shows Realistic mode speed, offline duration and patent multipliers in %s', lang => {
+    const app = renderHealthyApp({ ...createState(), ph: 2, total: 1e9 }, lang);
+    const offer = app.querySelector('.real-offer p')?.textContent;
+    const printerReduction = Math.round((1 - BAL.realisticSpeedMul) * 100);
+    expect(offer).toContain(`1/${BAL.realisticSlow}`);
+    expect(offer).toContain(lang === 'pl' ? `o kolejne ${printerReduction}%` : `a further ${printerReduction}%`);
+    expect(offer).toContain(`${BAL.realisticOfflineMax / 3600} h`);
+    expect(offer).toContain(lang === 'pl'
+      ? `${BAL.realisticPatentMult}× tyle patentów`
+      : `${BAL.realisticPatentMult}× the usual patents`);
+  });
+
+  it.each(['pl', 'en'] as const)('labels quantum power draw in kW in %s', lang => {
+    const qLvl = 2;
+    const app = renderHealthyApp({ ...createState(), goal: 5, tab: 'r', qOn: true, qLvl }, lang);
+    const prefix = lang === 'pl' ? 'Pobór mocy' : 'Power draw';
+    expect(app.textContent).toContain(`${prefix}: ${qLvl * BAL.quantumDraw} kW`);
   });
 });
 

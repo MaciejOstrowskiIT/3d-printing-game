@@ -70,7 +70,7 @@ export const hudTexts = {
   tabA: 'Osiągnięcia',
   tabsNav: 'Widoki gry',
   hudNav: 'Stan warsztatu',
-  hudGoResearch: '(otwiera Badania)',
+  hudGoResearch: '(otwiera zakładkę Rozwój)',
   tabAlert: '(wymaga uwagi)',
   tabNewContent: '(nowa zawartość)',
   tabReady: '(gotowe: {0})',
