@@ -1,4 +1,4 @@
-import { signal, useComputed } from '@preact/signals';
+import { computed, effect, signal, useComputed } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { adState, storageGet, storageSet, storageDelete } from '../platform/Platform';
 import { haptic } from '../platform/haptics';
@@ -374,6 +374,17 @@ setTrackContext(() => ({
 
 /** Title screen first; the simulation only runs on the game screen. */
 export const screen = signal<'title' | 'game'>('title');
+// Replacing the state starts a new session, even if the Workshop stays open.
+const playableSession = computed(() => {
+  if (screen.value === 'title') return null;
+  void ver.value;
+  return game.s.end ? null : game.s;
+});
+effect(() => {
+  if (!playableSession.value) return;
+  platform.gameplayStart();
+  return () => platform.gameplayStop();
+});
 /** Shared with presentation work that should stop on visibility changes and pagehide. */
 export const pageVisible = signal(true);
 /** Open modal dialog, if any. */
@@ -396,7 +407,6 @@ export function startGame(fresh = false) {
   dialog.value = null;
   screen.value = 'game';
   track('session', { kind: fresh ? 'new' : resumed ? 'continue' : 'first' });
-  platform.gameplayStart();
   void synchronizeClock();
 }
 
