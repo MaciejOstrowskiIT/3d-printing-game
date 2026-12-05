@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { GOALS } from '../../content/goals';
-import { GIFTS, TEXT, debugEnabled, jumpToGoal, unlockResearch } from '../debugMenu';
+import styles from '../../styles/13-debug-menu.css?inline';
+import { GIFTS, TEXT, jumpToGoal, unlockResearch } from '../debugMenu';
 import { debugEdit, debugStep, dialog, useS } from '../store';
 import { useModalDialog } from './common';
 
@@ -10,15 +11,17 @@ const close = () => { dialog.value = null; };
 /** Developer tool, opened by the ALPHA badge when the link has `?debug`. English only. Nothing it does is saved:
  *  a reload brings back the real save. */
 export function DebugMenu() {
-  const open = debugEnabled && dialog.value === 'debug';
+  const open = dialog.value === 'debug';
   const ref = useRef<HTMLDialogElement>(null);
   useModalDialog(ref, open);
-  if (!debugEnabled) return null;
   return (
-    <dialog ref={ref} class="modal debug-menu" aria-labelledby="debug-title" onCancel={e => { e.preventDefault(); close(); }}
-      onClick={e => { if (e.target === e.currentTarget) close(); }}>
-      {open && <DebugBody />}
-    </dialog>
+    <>
+      <style>{styles}</style>
+      <dialog ref={ref} class="modal debug-menu" aria-labelledby="debug-title" onCancel={e => { e.preventDefault(); close(); }}
+        onClick={e => { if (e.target === e.currentTarget) close(); }}>
+        {open && <DebugBody />}
+      </dialog>
+    </>
   );
 }
 

@@ -1,9 +1,8 @@
 import { render } from 'preact';
 // Fonts are bundled (Latin + Latin Extended for Polish) so the game makes no third-party requests.
 import './fonts.css';
-// Every src/styles/NN-*.css is loaded, in file-name order (that order is the cascade). There is no list to edit: a new
-// area is a new file, so parallel branches never touch the same line.
-import.meta.glob('./styles/[0-9][0-9]-*.css', { eager: true });
+// Shared styles load in file-name order. The debug menu loads its own styles when it renders.
+import.meta.glob(['./styles/[0-9][0-9]-*.css', '!./styles/13-debug-menu.css'], { eager: true });
 import { PagesUpdate, startPagesUpdates } from './ui/components/PagesUpdate';
 import { App } from './ui/components/App';
 import { platform } from './ui/platform';
