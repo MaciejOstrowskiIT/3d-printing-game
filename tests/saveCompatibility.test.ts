@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { seededRng } from '../src/core/ctx';
 import { createGame } from '../src/core/game';
-import { migrate } from '../src/core/save';
+import { exportSave, importSave, migrate, serialize } from '../src/core/save';
 import { validSave } from '../src/core/saveValidation';
 import { createState, SAVE_VERSION } from '../src/core/state';
+import { modelStock, stockPrice } from '../src/systems/inventory';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 type SaveFixture = Partial<ReturnType<typeof createState>> & {
@@ -41,6 +43,59 @@ describe('save compatibility', () => {
       expect(fixture?.raw.v ?? 3).toBe(v);
     }
     expect(names).toEqual(expect.arrayContaining(['mid-space', 'after-prestige']));
+  });
+
+  it.each([
+    { price: 0 }, { price: Number.MIN_VALUE }, { price: Number.MAX_SAFE_INTEGER + 1 },
+    { spool: 0 }, { spool: BAL.spoolMin - 1 }, { spool: BAL.spoolMax + 1 },
+    { spoolG: 0 }, { spoolG: 1001 }, { spoolG: 10000 },
+    { spoolT: -1 }, { spoolT: BAL.spoolEvery[1] + 1 }, { spoolD: -1 }, { spoolD: 2 },
+    { brk: -0.01 }, { brk: 1.01 }, { brkC: 1.5 }, { brkC: 7 },
+    { brkT: -100 }, { brkT: 1e9 }, { fixT: -100 }, { fixT: BAL.cameraFix + 1 },
+    { fails: -1 }, { fails: 0.5 }, { sacc: -0.01 }, { sacc: 1 }, { acc: -0.01 }, { acc: 1 },
+    { mat0: 0 }, { mat0: BAL.beltMatter + 1 }, { mat: -1 }, { mat: BAL.beltMatter + 1 },
+    { ft: -1 }, { ft: BAL.beltMatter + 1 }, { mat: BAL.beltMatter / 2, ft: BAL.beltMatter / 2 + 1 },
+  ])('rejects invalid core fields %j on load and import', overrides => {
+    const raw = serialize({ ...createState(), ...overrides });
+    expect(() => migrate(JSON.parse(raw))).toThrow('Invalid saved progress');
+    expect(importSave(raw)).toBeNull();
+  });
+
+  it.each([
+    { price: -1 }, { price: Number.MIN_VALUE }, { price: Number.MAX_SAFE_INTEGER + 1 },
+    { saleCarry: -0.01 }, { saleCarry: 1 },
+    { filamentCost: Number.MAX_SAFE_INTEGER + 1 }, { progressCost: -1 }, { reservedCost: Number.MAX_VALUE },
+  ])('rejects invalid inventory fields %j on load and import', overrides => {
+    const s = createState();
+    Object.assign(modelStock(s, 'fig'), overrides);
+    const raw = serialize(s);
+    expect(() => migrate(JSON.parse(raw))).toThrow('Invalid saved progress');
+    expect(importSave(raw)).toBeNull();
+  });
+
+  it.each([
+    { spool: BAL.spoolMin, spoolG: 1000, spoolT: 0, spoolD: BAL.spoolMin / BAL.spoolMax - 1,
+      brk: 1, brkC: 6, brkT: -0.25, fixT: BAL.cameraFix, fails: 1, sacc: 1 - Number.EPSILON, acc: 0 },
+    { price: Number.MAX_SAFE_INTEGER, spool: BAL.spoolMax, spoolG: 5000,
+      spoolT: BAL.spoolEvery[1], spoolD: BAL.spoolMax / BAL.spoolMin - 1,
+      brk: 0, brkC: 0, brkT: 1e6, fixT: -0.25, fails: 0, sacc: 0, acc: 1 - Number.EPSILON },
+    { ph: 2 as const, mat0: 4e7, mat: 4e7, ft: 0 },
+    { ph: 2 as const, mat0: BAL.beltMatter, mat: 0, ft: BAL.beltMatter + 1e-6 },
+  ])('round-trips valid state limits %j through stored saves and portable codes', limits => {
+    const s = { ...createState(), ...limits };
+    expect(migrate(JSON.parse(serialize(s)))).toMatchObject(limits);
+    expect(importSave(exportSave(s))).toMatchObject(limits);
+  });
+
+  it('round-trips a one-cent model and its scaled fallback price', () => {
+    const s = { ...createState(), mdl: 'kineticSculpture', mdls: ['fig', 'kineticSculpture', 'keychain'] };
+    const game = createGame({ state: s });
+    expect(game.act('price:kineticSculpture:set:1')).toBe(true);
+    Object.assign(modelStock(s, 'keychain'), { price: stockPrice(s, 'keychain'), saleCarry: 1 - Number.EPSILON });
+    modelStock(s, 'fig');
+    for (const restored of [migrate(JSON.parse(serialize(s))), importSave(exportSave(s))]) {
+      expect(restored).toMatchObject({ price: s.price, modelStock: s.modelStock });
+    }
   });
 
   const locales = ['pl', 'en'] as const;

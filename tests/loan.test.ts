@@ -8,7 +8,7 @@ import { canRecoverFilament, canTakeLoan, cheapestSpool, isStuck, RECOVERY_FILAM
 import { bookCash } from '../src/systems/workshopStats';
 
 const stuck = (over: Partial<GameState> = {}): GameState =>
-  ({ ...createState(), total: 500, goal: 2, zl: 0, fil: 0, inv: 0, brkT: 1e9, mevT: BAL.marketEventEvery[1], ordT: 1e9, msgT: -1e9, ...over });
+  ({ ...createState(), total: 500, goal: 2, zl: 0, fil: 0, inv: 0, brkT: 3600, mevT: BAL.marketEventEvery[1], ordT: 1e9, msgT: -1e9, ...over });
 
 describe('workshop loan', () => {
   it('detects a stuck player and only then offers a loan', () => {
