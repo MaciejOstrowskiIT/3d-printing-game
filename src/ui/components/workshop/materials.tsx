@@ -46,7 +46,7 @@ export function Materials() {
   return (
     <section class="card wide v-p materials" ref={section}>
       <CardHead title={t('materialsTitle')} aside={pending.length > 0 ? <NewContentDot /> : undefined} />
-      <p class="hint">{t('materialBuyShortcuts', mass(grams))}</p>
+      <p class="hint material-shortcuts">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
       <LoanOffer />
       {canSwitch && <AutoMaterialToggle />}
@@ -59,7 +59,7 @@ export function Materials() {
           ].join(' · ')}>
             <div class="material-actions" data-material={m.id} role="group" aria-label={m.name[li()]}>
               <WalletBuyButton wallet="zl" action={`spool:${m.id}`} cost={cost} label={t('materialBuy', mass(grams), money(cost))}
-                modifiedAction={e => e.shiftKey ? `spool:${m.id}:100` : e.ctrlKey ? `spool:${m.id}:10` : undefined} />
+                modifiedAction={e => e.shiftKey ? `spool:${m.id}:100` : (e.ctrlKey || e.metaKey) ? `spool:${m.id}:10` : undefined} />
               <WalletBuyButton wallet="zl" action={`spool:${m.id}:10`} cost={cost10} label={t('materialBuy', mass(10_000), money(cost10))} />
               <WalletBuyButton wallet="zl" action={`spool:${m.id}:100`} cost={cost100} label={t('materialBuy', mass(100_000), money(cost100))} />
               {canSwitch && <button aria-pressed={selected} disabled={selected} onClick={() => act(`material:${m.id}`)}>

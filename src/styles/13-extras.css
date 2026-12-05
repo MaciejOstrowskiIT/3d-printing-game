@@ -10,6 +10,7 @@
 .material-actions .buy{min-width:0;white-space:normal}
 .material-actions button[aria-pressed=false]{background:var(--sub);border-color:var(--acc);color:var(--ink)}
 .material-actions button[aria-pressed=false]:hover{background:var(--accS)}
+@media (hover:none) and (pointer:coarse){.material-shortcuts{display:none}}
 
 /* Report dialog: counter sits under the field, actions are separated and right-aligned */
 .count-row{display:flex;justify-content:flex-end;margin-top:4px}
