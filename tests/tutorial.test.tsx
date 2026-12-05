@@ -117,6 +117,7 @@ describe('tutorial mode', () => {
   it('enters the Workshop directly from the completion button and keeps tutorial progress separate', () => {
     const before = localStorage.getItem(GAME_KEY);
     const gameplayStart = vi.spyOn(platform, 'gameplayStart');
+    const gameplayStop = vi.spyOn(platform, 'gameplayStop');
     startTutorial();
     act('print');
     renameWorkshop('Tutorial shop');
@@ -128,7 +129,8 @@ describe('tutorial mode', () => {
 
     expect(tutorial.value).toBeNull();
     expect(screen.value).toBe('game');
-    expect(gameplayStart).toHaveBeenCalledTimes(1);
+    expect(gameplayStart).toHaveBeenCalledTimes(2);
+    expect(gameplayStop).toHaveBeenCalledTimes(1);
     expect(game.s.total).toBe(777);
     expect(game.s.workshopName).toBe('Main');
     expect(localStorage.getItem(TUTORIAL_KEY)).toBeNull();
@@ -137,13 +139,15 @@ describe('tutorial mode', () => {
 
   it('returns to the title screen from the skip button without entering the Workshop', () => {
     const gameplayStart = vi.spyOn(platform, 'gameplayStart');
+    const gameplayStop = vi.spyOn(platform, 'gameplayStop');
     startTutorial();
     const { getByRole } = render(<TutorialOverlay />);
     fireEvent.click(getByRole('button', { name: t('tutSkip') }));
 
     expect(tutorial.value).toBeNull();
     expect(screen.value).toBe('title');
-    expect(gameplayStart).not.toHaveBeenCalled();
+    expect(gameplayStart).toHaveBeenCalledTimes(1);
+    expect(gameplayStop).toHaveBeenCalledTimes(1);
     expect(game.s.total).toBe(777);
     expect(game.s.workshopName).toBe('Main');
   });
@@ -160,7 +164,7 @@ describe('tutorial mode', () => {
     expect(tutorial.value).toBeNull();
     expect(localStorage.getItem(TUTORIAL_KEY)).toBeNull();
     expect(screen.value).toBe('title');
-    expect(gameplayStart).not.toHaveBeenCalled();
+    expect(gameplayStart).toHaveBeenCalledTimes(1);
     expect(saveConflict.value?.source).toBe('platform');
     expect(saveConflict.value?.current.total).toBe(777);
     expect(saveConflict.value?.incoming.total).toBe(999);

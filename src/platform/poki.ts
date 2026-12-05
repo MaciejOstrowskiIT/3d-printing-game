@@ -12,6 +12,18 @@ declare global { interface Window { PokiSDK?: PokiSdk } }
 
 let sdk: PokiSdk | null = null;
 const safe = (fn: () => void) => { try { fn(); } catch { /* SDK hiccups must not break the game */ } };
+let gameplayActive = false;
+let gameplayReported = false;
+let adRequest: object | null = null;
+
+/** An ad pauses SDK gameplay. Screen and run transitions still update the current gameplay intent. */
+function syncGameplay() {
+  const active = gameplayActive && adRequest === null;
+  if (active === gameplayReported) return;
+  gameplayReported = active;
+  if (active) safe(() => sdk?.gameplayStart());
+  else safe(() => sdk?.gameplayStop());
+}
 
 export const pokiPlatform: Platform = {
   name: 'poki',
@@ -27,19 +39,21 @@ export const pokiPlatform: Platform = {
   savePrefs: json => storageSet(PREF_KEY, json),
   get rewardedAvailable() { return !!sdk; },
   async showRewardedAd() {
-    if (!sdk) return false;
-    // Poki requires gameplayStop before an ad break and gameplayStart after it.
-    safe(() => sdk!.gameplayStop());
+    if (!sdk || adRequest) return false;
+    const request = {};
+    adRequest = request;
+    syncGameplay();
     try {
-      return await sdk.rewardedBreak({ size: 'medium', onStart: () => { adState.playing = true; } });
+      return await sdk.rewardedBreak({ size: 'medium', onStart: () => { if (adRequest === request) adState.playing = true; } });
     } catch {
       return false;
     } finally {
       adState.playing = false;
-      safe(() => sdk!.gameplayStart());
+      adRequest = null;
+      syncGameplay();
     }
   },
   track: () => {},
-  gameplayStart: () => safe(() => sdk?.gameplayStart()),
-  gameplayStop: () => safe(() => sdk?.gameplayStop()),
+  gameplayStart: () => { gameplayActive = true; syncGameplay(); },
+  gameplayStop: () => { gameplayActive = false; syncGameplay(); },
 };
