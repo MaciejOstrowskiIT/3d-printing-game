@@ -1,7 +1,7 @@
 export const saveConflictTexts = {
-  sDeviceHint: 'Ta przeglądarka przechowuje własny zapis gry.',
+  sDeviceHint: 'Postęp zapisuje się automatycznie w tej przeglądarce.',
   sAccountHint: 'CrazyGames może synchronizować zapisy po zalogowaniu.',
-  sImportHint: 'Na drugim urządzeniu otwórz to menu, wklej kod lub wybierz plik, a potem wybierz zapis.',
+  sImportHint: 'Wklej kod zapisu lub wybierz plik z kopią. Przed nadpisaniem porównasz oba zapisy.',
   saveCompare: 'Porównaj zapisy',
   saveCompareHint: 'Wybierz zapis, z którego chcesz kontynuować grę.',
   saveCurrent: 'Obecny zapis',

@@ -1,7 +1,7 @@
 export const saveConflictTexts = {
-  sDeviceHint: 'This browser stores its own progress.',
+  sDeviceHint: 'Progress saves automatically in this browser.',
   sAccountHint: 'CrazyGames can sync saves when you’re signed in.',
-  sImportHint: 'On the other device, open this menu, paste the code or choose the file, then pick the save to use.',
+  sImportHint: 'Paste a save code or choose a backup file. You can compare both saves before replacing your progress.',
   saveCompare: 'Compare saves',
   saveCompareHint: 'Choose which save to continue with.',
   saveCurrent: 'Current save',

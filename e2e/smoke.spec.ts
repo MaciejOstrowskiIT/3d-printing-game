@@ -37,10 +37,10 @@ test('starts a fresh workshop, prints and switches game tabs', async ({ page, is
   // Research unlocks later. Reach it via the normal save import UI.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
-  await settings.getByRole('button', { name: 'Move save to another device', exact: true }).click();
+  await settings.getByRole('button', { name: 'Save & load', exact: true }).click();
   await expect(settings).toBeHidden();
-  const save = page.getByRole('dialog', { name: 'Saved game' });
-  await save.getByRole('textbox', { name: 'Load a save' }).fill(JSON.stringify({ ...createState(), goal: 5 }));
+  const save = page.getByRole('dialog', { name: 'Save & load' });
+  await save.getByRole('textbox', { name: 'Import save' }).fill(JSON.stringify({ ...createState(), goal: 5 }));
   await save.getByRole('button', { name: 'Load', exact: true }).click();
   const compare = page.getByRole('dialog', { name: 'Compare saves' });
   await expect(compare.getByText('Last played', { exact: true })).toHaveCount(2);

@@ -19,7 +19,7 @@ export const TRANSFER_ERRORS: Record<TransferError, Key> = {
 
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 
-/** "Quick transfer" in the Save dialog (issue #365): a short code that moves the save through the transfer worker.
+/** "Move to another device" in the Save dialog (issue #365): a short code that moves the save through the transfer worker.
  *  Renders nothing when the build has no VITE_TRANSFER_ENDPOINT. */
 export function SaveTransfer({ open, save, client = defaultTransfer }: { open: boolean; save: GameState; client?: Transfer }) {
   const [code, setCode] = useState<{ code: string; expiresAt: number } | null>(null);
