@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TUTORIAL_STEPS } from '../../../content/tutorial';
 import { li, reducedMotion, t } from '../../i18n';
 import { advanceTutorial, completeTutorial, dialog, exitTutorial, hudPop, pageVisible, tutorial, tutorialStepDone, useS } from '../../store';
+import { uiZoomFactor } from '../../uiScale';
 
 interface Box { left: number; top: number; width: number; height: number }
 
@@ -44,6 +45,7 @@ export function TutorialOverlay() {
     const measure = () => {
       const el = findTarget(targets);
       if (!el) { last = ''; target = null; setBox(null); return; }
+      const z = uiZoomFactor();
       let r = el.getBoundingClientRect();
       if (el !== target) {
         target = el;
@@ -52,7 +54,7 @@ export function TutorialOverlay() {
           r = el.getBoundingClientRect();
         }
       }
-      const b = { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
+      const b = { left: Math.round(r.left / z), top: Math.round(r.top / z), width: Math.round(r.width / z), height: Math.round(r.height / z) };
       const key = `${b.left},${b.top},${b.width},${b.height}`;
       if (key !== last) { last = key; setBox(b); }
     };
@@ -82,7 +84,7 @@ export function TutorialOverlay() {
   if (!state) return null;
   const last = step >= TUTORIAL_STEPS.length;
   // The card sits on the half of the screen away from the spotlight.
-  const high = !box || box.top + box.height / 2 > window.innerHeight / 2;
+  const high = !box || (box.top + box.height / 2) * uiZoomFactor() > window.innerHeight / 2;
   const compact = !!(ui.dialog || (ui.pop && !accent));
   return (
     <div class="tut" data-step={def?.id ?? 'end'}>

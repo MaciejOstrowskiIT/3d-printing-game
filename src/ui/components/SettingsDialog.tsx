@@ -4,6 +4,7 @@ import { fmt, fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type Text
 import { dialog, resetGame } from '../store';
 import { useModalDialog } from './common';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
+import { UiScaleSetting } from './UiScaleSetting';
 import { PlaytimeSetting } from './hud/playtime';
 import { StatsSetting } from './StatsSetting';
 
@@ -82,6 +83,8 @@ export function SettingsDialog() {
             ))}
           </div>
         </div>
+
+        <UiScaleSetting />
 
         <div class="set-row">
           <b id="set-notation">{t('setNotation')}</b>

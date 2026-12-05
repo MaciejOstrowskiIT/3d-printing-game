@@ -12,6 +12,7 @@ import { popHandlers, type PopControl } from './chip';
 import { openHudPanel } from './goTo';
 import { HudIcon } from './icons';
 import { useToastAnchor } from './toastAnchor';
+import { uiZoomFactor } from '../../uiScale';
 
 function openNote(note: Note) {
   hideNoteToast(note.key);
@@ -143,7 +144,7 @@ function NoteToast({ note }: { note: Note }) {
       }}
       onPointerMove={e => {
         if (!start.current) return;
-        const d = e.clientX - start.current.x;
+        const d = (e.clientX - start.current.x) / uiZoomFactor();
         if (Math.abs(d) > 8) {
           if (!moved.current) (e.currentTarget as HTMLElement).setPointerCapture?.(start.current.id);
           moved.current = true;

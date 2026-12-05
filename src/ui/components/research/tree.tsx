@@ -10,6 +10,7 @@ import { act, game, ui, useDisplayS, useS } from '../../store';
 import { CardHead, Meter } from '../common';
 import { onTablistKey } from '../../tablist';
 import { useWide } from '../workshop/orders';
+import { uiScale, uiZoomFactor } from '../../uiScale';
 
 export function costText(n: TreeNode) {
   const c = n.ops ? [t('cOps', fmt(n.ops))] : [];
@@ -85,16 +86,17 @@ function useTreeLines(treeRef: { current: HTMLDivElement | null }, svgRef: { cur
   const draw = () => {
     const tree = treeRef.current, svg = svgRef.current;
     if (!tree || !svg || !tree.offsetParent) return;
+    const z = uiZoomFactor();
     const tr = tree.getBoundingClientRect();
-    svg.setAttribute('width', String(tr.width));
-    svg.setAttribute('height', String(tr.height));
+    svg.setAttribute('width', String(tr.width / z));
+    svg.setAttribute('height', String(tr.height / z));
     let h = '';
     for (const n of TREE) for (const r of [...(n.req ?? []), ...(n.reqAny ?? [])]) {
       if (n.col === 3 && r === 'replik') continue;
       const A = tree.querySelector<HTMLElement>('#n-' + r), B = tree.querySelector<HTMLElement>('#n-' + n.id);
       if (!A?.offsetParent || !B?.offsetParent) continue;
       const a = A.getBoundingClientRect(), b = B.getBoundingClientRect();
-      const x1 = a.left + a.width / 2 - tr.left, y1 = a.bottom - tr.top, x2 = b.left + b.width / 2 - tr.left, y2 = b.top - tr.top, m = (y1 + y2) / 2;
+      const x1 = (a.left + a.width / 2 - tr.left) / z, y1 = (a.bottom - tr.top) / z, x2 = (b.left + b.width / 2 - tr.left) / z, y2 = (b.top - tr.top) / z, m = (y1 + y2) / 2;
       h += `<path class="${(A.classList.contains('done') ? 'on' : '') + (n.reqAny?.includes(r) ? ' alt' : '') + (path?.has(n.id) && path.has(r) ? ' hl' : '')}" d="M${x1} ${y1} C${x1} ${m} ${x2} ${m} ${x2} ${y2}"/>`;
     }
     svg.innerHTML = h;
@@ -210,7 +212,7 @@ export function Tree() {
   const [jump, setJump] = useState<string | null>(null);
   const active = pin ?? hover;
   const path = active ? pathOf(active) : null;
-  useTreeLines(treeRef, svgRef, doneKey + '|' + br + '|' + (page?.i ?? 0) + '|' + prefs.value.lang + '|' + (active ?? ''), path);
+  useTreeLines(treeRef, svgRef, doneKey + '|' + br + '|' + (page?.i ?? 0) + '|' + prefs.value.lang + '|' + uiScale.value + '|' + (active ?? ''), path);
   const jumpTo = (id: string) => { ui(s => { s.br = NODE[id].col; }); setPin(id); setJump(id); };
   useEffect(() => {
     if (!jump) return;
