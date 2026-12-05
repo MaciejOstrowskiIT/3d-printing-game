@@ -36,6 +36,8 @@ jobs:
           VITE_REPORT_ENDPOINT: ${{ vars.REPORT_ENDPOINT }}
           # Save transfer worker (infra/transfer-worker); empty hides the short transfer code.
           VITE_TRANSFER_ENDPOINT: ${{ vars.TRANSFER_ENDPOINT }}
+      - name: Check the Pages JavaScript budget
+        run: node scripts/check-pages-bundle.mjs
       # Preview of unmerged work at /staging/ (branch `staging`, see AGENTS.md). It must never block the real deploy,
       # so every step of it may fail without failing the job.
       - name: Check for the staging branch
