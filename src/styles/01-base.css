@@ -19,9 +19,9 @@
 html{font-size:calc(16px * var(--text-scale));-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #app{-webkit-user-select:none;user-select:none}
 #app :is(input,textarea,.log,.modal-box p){-webkit-user-select:text;user-select:text}
-body{margin:0;background:var(--bg);color:var(--ink);font:calc(15px * var(--text-scale))/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:0.9375rem/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
-button{font:600 calc(15px * var(--text-scale)) Barlow,sans-serif;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,transform .08s}
+button{font:600 0.9375rem Barlow,sans-serif;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,transform .08s}
 button:hover:not(:disabled){border-color:var(--acc)}
 button:active:not(:disabled){transform:scale(.97)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}

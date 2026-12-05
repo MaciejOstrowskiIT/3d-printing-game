@@ -222,3 +222,32 @@ test('completing a special order stays stable during live play', { tag: '@layout
   expect(cls, `CLS sources: ${[...new Set(shifts.flatMap(shift => shift.sources))].join(', ')}`).toBeLessThan(MAX_CLS);
   expect(violations).toEqual([]);
 });
+
+test('360 px at 130% text scale stays stable without horizontal overflow', { tag: '@layout' }, async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Narrow phone viewport check');
+  test.setTimeout(30_000);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'en', textScale: 130, mute: true }));
+  });
+  await page.addInitScript({ content: `Math.random = (${seededRng.toString()})(1);` });
+  await page.clock.setFixedTime(new Date('2026-02-03T12:00:00Z'));
+  await page.goto('/#debug');
+  await expect(page.locator('.title-screen')).toBeVisible();
+  await loadStage(page, 'workshop');
+  await expect(page.locator('html')).toHaveAttribute('data-text-scale', '130');
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+
+  const { samples, shifts } = await measureIdleLayout(page, 5);
+  const cls = clsScore(shifts);
+  const overflows = new Map<string, number>();
+  for (const [second, sample] of samples.entries()) {
+    if (sample.scrollWidth > sample.clientWidth) overflows.set(`document ${sample.scrollWidth}px > ${sample.clientWidth}px`, second);
+    for (const element of sample.offenders) if (!overflows.has(element)) overflows.set(element, second);
+  }
+  expect(cls, `CLS sources: ${[...new Set(shifts.flatMap(shift => shift.sources))].join(', ')}`).toBeLessThan(MAX_CLS);
+  expect([...overflows], 'Horizontal overflow at 360 px / 130%').toEqual([]);
+});

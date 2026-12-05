@@ -2,21 +2,21 @@
 .tfilter{display:grid;gap:6px;margin-bottom:10px}
 .tfilter .seg{margin-bottom:0}
 .tfilter .seg button{min-height:44px}
-.tsearch{min-width:0;width:100%;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 16px Barlow,sans-serif}
+.tsearch{min-width:0;width:100%;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 1rem Barlow,sans-serif}
 .tree-none{margin:4px 0 8px}
 @media (min-width:821px){.tfilter{grid-template-columns:auto minmax(180px,320px);align-items:center;justify-content:space-between}.tfilter .seg button,.tsearch{min-height:36px}}
 /* The line above the tree (#318): what is ready, or the research to save up for and what it still needs (a tap shows
    it). The same height in every state, so the tree below never moves when something becomes ready. */
-.tree-ready{box-sizing:border-box;min-height:52px;margin-bottom:4px}
+.tree-ready{box-sizing:border-box;min-height:3.25rem;margin-bottom:4px}
 .tree-next{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;width:100%;padding:6px 12px;border:1.5px dashed var(--acc);border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;white-space:normal}
 .tree-next b,.tree-next small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree-next b{font-weight:600}
-.tree-next small{color:var(--mute);font-size:13.5px}
+.tree-next small{color:var(--mute);font-size:0.84375rem}
 /* Tree controls on a phone (#317, #348): legend behind an ⓘ popover and status filter behind a Filter button in
    CardHead, with all unlocked branches in a single horizontally scrollable snap row. */
 .tree-card{position:relative}
 .tree-head-acts{display:flex;align-items:center;gap:6px}
-.tree-filter-btn,.tree-info-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 12px;font-size:14px}
+.tree-filter-btn,.tree-info-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 12px;font-size:0.875rem}
 .tree-info-btn{min-width:44px;padding:4px}
 .tree-filter-btn.active{border-color:var(--or);background:var(--orS);color:var(--orT)}
 .tree-filter-dot{width:7px;height:7px;border-radius:50%;background:var(--or)}

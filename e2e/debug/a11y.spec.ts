@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import { BAL } from '../../src/content/balance';
+import { exportSave } from '../../src/core/save';
 import { createState } from '../../src/core/state';
 import { loadStage, openAwaySummary, type Stage } from '../fixtures';
 import { test } from '../helpers';
@@ -130,6 +132,226 @@ test.describe('axe', () => {
     await page.locator('.chip.notif:visible').click();
     await expect(page.locator('.hud-pop.pop-notif')).toBeVisible();
     await expectNoViolations(page, 'the notification panel');
+  });
+});
+
+test.describe('display overrides', () => {
+  test('text scale 115% and 130% scale typography and rows at 360 px without clipping or overflow', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Narrow 360 px phone check');
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/#debug');
+    await page.waitForFunction(() => Boolean(window.__drk));
+    const day = 99_999;
+    const offer = { n: 1250, got: 0, time: 90, left: 90, offer: BAL.orderOffer, acc: false, c: 2, pay: 25000 };
+    const workshopState = {
+      ...createState(),
+      goal: 5, total: 800, fil: 1e6, zl: 5000, ops: 599, auto: 12,
+      mdls: ['fig', 'bust'],
+      clients: { dentist: { rep: 2, done: 2, maxed: false } },
+      today: day, dday: day, dstreak: 2, dbest: 2,
+      dord: { day, n: 120, pay: 500, c: 1, done: false },
+      ord: offer,
+    };
+    await page.evaluate(s => window.__drk!.load(s), workshopState);
+    await page.evaluate(() => document.fonts.ready);
+
+    const measure = () => page.evaluate(() => {
+      const fs = (sel: string) => {
+        const el = document.querySelector(sel);
+        return el ? parseFloat(getComputedStyle(el).fontSize) : 0;
+      };
+      const orderCard = document.querySelector('.orders-card');
+      const specialRow = document.querySelector('.ord-row.special');
+      const ordShort = document.querySelector('.ord-row.special .ord-short');
+      const rpDesc = document.querySelector('.rprev .rp-row .rp-desc');
+      return {
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        orderH2: fs('.orders-card h2'),
+        orderTitle: fs('.ord-row.special .ord-l1 b'),
+        orderSum: fs('.ord-row.special .ord-sum'),
+        hudVal: fs('.hud .chips-main .chip b'),
+        rpTitle: fs('.rprev .rp-row .it b'),
+        orderCardH: orderCard ? orderCard.getBoundingClientRect().height : 0,
+        specialClip: specialRow ? specialRow.scrollHeight - specialRow.clientHeight : 0,
+        shortClip: ordShort ? ordShort.scrollHeight - ordShort.clientHeight : 0,
+        rpDescClip: rpDesc ? rpDesc.scrollHeight - rpDesc.clientHeight : 0,
+      };
+    });
+
+    const at100 = await measure();
+    expect(at100.overflow).toBeLessThanOrEqual(1);
+
+    for (const [scale, ratio] of [[115, 1.15], [130, 1.3]] as const) {
+      await page.evaluate(s => { document.documentElement.dataset.textScale = String(s); }, scale);
+      await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      const m = await measure();
+      expect(m.overflow, `horizontal overflow at ${scale}%`).toBeLessThanOrEqual(1);
+      expect(m.orderH2 / at100.orderH2, `orders h2 ratio at ${scale}%`).toBeCloseTo(ratio, 1);
+      expect(m.orderTitle / at100.orderTitle, `order title ratio at ${scale}%`).toBeCloseTo(ratio, 1);
+      expect(m.orderSum / at100.orderSum, `order summary ratio at ${scale}%`).toBeCloseTo(ratio, 1);
+      expect(m.hudVal / at100.hudVal, `HUD value ratio at ${scale}%`).toBeCloseTo(ratio, 1);
+      expect(m.rpTitle / at100.rpTitle, `research preview title ratio at ${scale}%`).toBeCloseTo(ratio, 1);
+      expect(m.orderCardH, `orders card grows at ${scale}%`).toBeGreaterThan(at100.orderCardH);
+      expect(m.specialClip, `special order row clip at ${scale}%`).toBeLessThanOrEqual(1);
+      expect(m.shortClip, `order summary clip at ${scale}%`).toBeLessThanOrEqual(1);
+      expect(m.rpDescClip, `research preview desc clip at ${scale}%`).toBeLessThanOrEqual(1);
+
+      // Orders card height stays constant when switching from offer to accepted at scaled text sizes.
+      const heightOffer = m.orderCardH;
+      await page.evaluate(s => window.__drk!.load(s), { ...workshopState, ord: { ...offer, acc: true, got: 300, left: 60 } });
+      const heightAccepted = await page.locator('.orders-card').evaluate(e => e.getBoundingClientRect().height);
+      expect(Math.abs(heightAccepted - heightOffer), `orders card height stable at ${scale}%`).toBeLessThanOrEqual(1);
+      await page.evaluate(s => window.__drk!.load(s), workshopState);
+    }
+
+    // Save dialog and Save conflict cards at 360 px and 130% text scale: no crowding or horizontal overflow.
+    await page.locator('.dock .menu-btn').click();
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Save & load', exact: true }).click();
+    const saveDlg = page.getByRole('dialog', { name: 'Save & load' });
+    await expect(saveDlg).toBeVisible();
+    await saveDlg.locator('.modal-box').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    const saveMetrics = await saveDlg.locator('.modal-box').evaluate(box => {
+      const boxRect = box.getBoundingClientRect();
+      const buttons = [...box.querySelectorAll<HTMLElement>('.save-section .ctl :is(button, .file-btn)')];
+      const rects = buttons.map(b => b.getBoundingClientRect());
+      return {
+        scrollOverflow: box.scrollWidth - box.clientWidth,
+        docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        minHeight: Math.min(...rects.map(r => r.height)),
+        outsideBox: rects.some(r => r.left < boxRect.left - 1 || r.right > boxRect.right + 1),
+      };
+    });
+    expect(saveMetrics.scrollOverflow).toBeLessThanOrEqual(1);
+    expect(saveMetrics.docOverflow).toBeLessThanOrEqual(1);
+    expect(saveMetrics.minHeight).toBeGreaterThanOrEqual(44);
+    expect(saveMetrics.outsideBox).toBe(false);
+
+    // Import an alternate save to open SaveConflictDialog and verify cards stack cleanly on 360 px.
+    const altCode = exportSave({ ...createState(), goal: 9, total: 2000, zl: 99000, ts: Date.UTC(2026, 1, 1, 12) });
+    await saveDlg.locator('textarea:not([readonly])').fill(altCode);
+    await saveDlg.getByRole('button', { name: 'Load', exact: true }).click();
+    const conflictDlg = page.locator('dialog.save-conflict[open]');
+    await expect(conflictDlg).toBeVisible();
+    await conflictDlg.locator('.modal-box').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    const conflictMetrics = await conflictDlg.locator('.modal-box').evaluate(box => {
+      const cards = [...box.querySelectorAll<HTMLElement>('.save-conflict-option')].map(el => el.getBoundingClientRect());
+      return {
+        scrollOverflow: box.scrollWidth - box.clientWidth,
+        docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        count: cards.length,
+        stacked: cards.length === 2 && cards[1].top >= cards[0].bottom - 1,
+      };
+    });
+    expect(conflictMetrics.scrollOverflow).toBeLessThanOrEqual(1);
+    expect(conflictMetrics.docOverflow).toBeLessThanOrEqual(1);
+    expect(conflictMetrics.count).toBe(2);
+    expect(conflictMetrics.stacked).toBe(true);
+    await page.keyboard.press('Escape');
+  });
+
+  test('forced-colors keeps meter fills and filament swatches distinguishable', async ({ page, isMobile }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/#debug');
+    await loadStage(page, 'workshop');
+    // Ensure a color trend is active so .sw button.hot is rendered.
+    await page.evaluate(() => {
+      const s = window.__drk!.state();
+      window.__drk!.load({ ...s, col: 0, trend: 2, trendT: 120 });
+    });
+    if (isMobile) {
+      await page.locator('.dock').getByRole('button', { name: 'Sales', exact: true }).click();
+    }
+
+    const meter = page.locator('.goal .meter').first();
+    await expect(meter).toBeVisible();
+    const meterStyle = await meter.evaluate(el => {
+      const track = getComputedStyle(el);
+      const fill = getComputedStyle(el.querySelector('i')!);
+      return {
+        borderTop: parseFloat(track.borderTopWidth),
+        trackBg: track.backgroundColor,
+        fillBg: fill.backgroundColor,
+        fillAdjust: fill.forcedColorAdjust,
+      };
+    });
+    expect(meterStyle.borderTop).toBeGreaterThanOrEqual(1);
+    expect(meterStyle.fillAdjust).toBe('none');
+    expect(meterStyle.fillBg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(meterStyle.fillBg).not.toBe(meterStyle.trackBg);
+
+    const swatches = page.locator('.sw button');
+    await expect(swatches.first()).toBeVisible();
+    const swatchInfo = await swatches.evaluateAll(els => els.map(el => {
+      const cs = getComputedStyle(el);
+      const after = getComputedStyle(el, '::after');
+      return {
+        pressed: el.getAttribute('aria-pressed') === 'true',
+        hot: el.classList.contains('hot'),
+        bg: cs.backgroundColor,
+        adjust: cs.forcedColorAdjust,
+        borderWidth: parseFloat(cs.borderTopWidth),
+        hotBg: el.classList.contains('hot') ? after.backgroundColor : null,
+        hotAdjust: el.classList.contains('hot') ? after.forcedColorAdjust : null,
+      };
+    }));
+    expect(swatchInfo.every(s => s.adjust === 'none')).toBe(true);
+    expect(new Set(swatchInfo.map(s => s.bg)).size).toBeGreaterThan(2);
+    const selected = swatchInfo.find(s => s.pressed)!;
+    const unselected = swatchInfo.find(s => !s.pressed)!;
+    expect(selected.borderWidth).toBeGreaterThan(unselected.borderWidth);
+    const hot = swatchInfo.find(s => s.hot)!;
+    expect(hot.hotAdjust).toBe('none');
+    expect(hot.hotBg).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('in-game motion preference overrides system prefers-reduced-motion in both directions', async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#debug');
+    await page.waitForFunction(() => Boolean(window.__drk));
+    const urgentOffer = { n: 1250, got: 0, time: 90, left: 90, offer: 8, acc: false, c: 2, pay: 25000 };
+    await page.evaluate(s => window.__drk!.load(s), { ...createState(), goal: 4, total: 500, fil: 1e6, ord: urgentOffer });
+    await expect(page.locator('.ord-row.urgent')).toBeVisible();
+
+    const motionState = () => page.evaluate(() => {
+      const row = document.querySelector('.ord-row.urgent');
+      const cd = document.querySelector('.ord-row.urgent .countdown.urgent');
+      const fx = document.querySelector('.fx-layer');
+      return {
+        attr: document.documentElement.dataset.motion,
+        rowAnim: row ? getComputedStyle(row).animationName : '',
+        cdAnim: cd ? getComputedStyle(cd).animationName : '',
+        fxDisplay: fx ? getComputedStyle(fx).display : '',
+      };
+    });
+
+    // Follows OS reduce by default.
+    expect(await motionState()).toMatchObject({ attr: 'reduced', rowAnim: 'none', cdAnim: 'none', fxDisplay: 'none' });
+
+    // Explicitly turn OFF Reduce motion in Settings while OS still prefers reduced motion.
+    const openSettings = async () => {
+      if (isMobile) {
+        await page.locator('.dock .menu-btn').click();
+        await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Settings', exact: true }).click();
+      } else {
+        await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+      }
+    };
+    await openSettings();
+    const motionToggle = page.getByRole('dialog', { name: 'Settings' }).getByRole('checkbox', { name: 'Reduce motion' });
+    await expect(motionToggle).toBeChecked();
+    await motionToggle.uncheck();
+    await page.keyboard.press('Escape');
+
+    expect(await motionState()).toMatchObject({ attr: 'full', rowAnim: 'ordUrgent', cdAnim: 'cdpulse', fxDisplay: 'block' });
+
+    // Switch OS to no-preference and explicitly turn ON Reduce motion in Settings.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await openSettings();
+    await motionToggle.check();
+    await page.keyboard.press('Escape');
+
+    expect(await motionState()).toMatchObject({ attr: 'reduced', rowAnim: 'none', cdAnim: 'none', fxDisplay: 'none' });
   });
 });
 

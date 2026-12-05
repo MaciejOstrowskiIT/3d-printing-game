@@ -3,12 +3,12 @@
 .modal[open]{display:grid;place-items:center}
 .modal::backdrop{background:#0d0c1fcc}
 .modal-box{width:min(100%,520px);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--ink);border-radius:16px;padding:18px 20px;box-shadow:0 20px 50px #0007}
-.modal-box h3{font-size:17px;margin:16px 0 4px}
-.modal-box textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--sub);color:var(--ink);resize:vertical;margin-top:6px;word-break:break-all}
+.modal-box h3{font-size:1.0625rem;margin:16px 0 4px}
+.modal-box textarea{width:100%;font:0.8125rem/1.4 ui-monospace,Menlo,monospace;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--sub);color:var(--ink);resize:vertical;margin-top:6px;word-break:break-all}
 .modal-box textarea.report-text{word-break:normal;overflow-wrap:anywhere}
-.modal-box .x{min-height:44px;width:44px;padding:0;font-size:22px;line-height:1}
+.modal-box .x{min-height:44px;width:44px;padding:0;font-size:1.375rem;line-height:1}
 .hint.good{color:var(--acc);font-weight:600}
-.file-btn{display:inline-flex;align-items:center;justify-content:center;font:600 15px Barlow,sans-serif;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;flex:1 1 auto}
+.file-btn{display:inline-flex;align-items:center;justify-content:center;font:600 0.9375rem Barlow,sans-serif;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;flex:1 1 auto}
 .file-btn input{position:absolute;width:1px;height:1px;opacity:0}
 .file-btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 
@@ -19,7 +19,7 @@
 .away-stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .away-earnings{margin:14px 0;padding:10px 12px;background:var(--sub);border:1px solid var(--line);border-radius:10px}
 .away-earnings figcaption{font-weight:600;margin-bottom:6px}
-.away-earnings-plot{display:flex;gap:8px;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.away-earnings-plot{display:flex;gap:8px;color:var(--mute);font-size:0.75rem;font-variant-numeric:tabular-nums}
 .away-earnings-axis{display:flex;flex-direction:column;justify-content:space-between;text-align:end;height:68px;max-width:36%;overflow-wrap:anywhere}
 .away-earnings-series{flex:1}
 .away-earnings-bars{height:68px;display:flex;gap:3px;border-block:1px solid var(--line);background:linear-gradient(var(--line),var(--line)) center / 100% 1px no-repeat}
@@ -60,4 +60,4 @@
   .hud{max-width:1180px}
 }
 /* iOS zooms into any focused field under 16px. */
-@media (pointer:coarse){.modal-box textarea,.modal-box input{font-size:16px}}
+@media (pointer:coarse){.modal-box textarea,.modal-box input{font-size:max(16px,1rem)}}

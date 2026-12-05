@@ -9,14 +9,14 @@
 .tut-card.bottom{bottom:calc(92px + env(safe-area-inset-bottom))}
 .tut-card.compact{padding:8px 14px}
 .tut-card.compact p,.tut-card.compact .tut-count{display:none}
-.tut-card.compact h2{font-size:15px;margin:0 0 6px}
+.tut-card.compact h2{font-size:0.9375rem;margin:0 0 6px}
 .tut-card:focus-visible{box-shadow:0 0 0 3px var(--or),0 12px 36px #0006}
-.tut-card h2{font-size:18px;margin:2px 0 4px}
-.tut-card p{margin:0 0 10px;font-size:14.5px;line-height:1.4}
-.tut-count{color:var(--mute);font-size:12.5px}
+.tut-card h2{font-size:1.125rem;margin:2px 0 4px}
+.tut-card p{margin:0 0 10px;font-size:0.90625rem;line-height:1.4}
+.tut-count{color:var(--mute);font-size:0.78125rem}
 .tut-actions{display:flex;gap:8px;flex-wrap:wrap}
 .tut-actions button{min-height:44px}
 .tut-offer{margin:10px 0 0;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;text-align:center}
-.tut-offer p{margin:0 0 8px;font-size:14px}
+.tut-offer p{margin:0 0 8px;font-size:0.875rem}
 .tut-offer div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 @media (min-width:821px){.tut-card.bottom{bottom:24px}}
