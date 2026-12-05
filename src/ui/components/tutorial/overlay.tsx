@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TUTORIAL_STEPS } from '../../../content/tutorial';
 import { li, reducedMotion, t } from '../../i18n';
-import { advanceTutorial, dialog, exitTutorial, hudPop, pageVisible, tutorial, tutorialStepDone, useS } from '../../store';
+import { advanceTutorial, completeTutorial, dialog, exitTutorial, hudPop, pageVisible, tutorial, tutorialStepDone, useS } from '../../store';
 
 interface Box { left: number; top: number; width: number; height: number }
 
@@ -93,7 +93,7 @@ export function TutorialOverlay() {
         <p id="tut-text">{last ? t('tutEndText') : typeof def.text === 'function' ? t(def.text(ui)) : def.text[li()]}</p>
         <div class="tut-actions">
           {last
-            ? <button class="pbtn" onClick={exitTutorial}>{t('tutStartReal')}</button>
+            ? <button class="pbtn" onClick={completeTutorial}>{t('tutStartReal')}</button>
             : <>
                 <button onClick={advanceTutorial}>{t('tutSkipStep')}</button>
                 <button class="ghost" onClick={exitTutorial}>{t('tutSkip')}</button>

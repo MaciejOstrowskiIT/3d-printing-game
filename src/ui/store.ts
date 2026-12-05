@@ -215,7 +215,7 @@ export function tutorialStepDone() {
   return !!t && stepDone(t.step, game.s, t.base, { dialog: dialog.value, pop: hudPop.value });
 }
 
-/** Leaves the tutorial (finished or skipped) for the title screen, with the main game exactly as it was. */
+/** Leaves the tutorial for the title screen, with the main game exactly as it was. */
 export function exitTutorial() {
   if (!tutorial.value) return;
   tutorial.value = null;
@@ -231,6 +231,13 @@ export function exitTutorial() {
   mobileView.value = 'p';
   screen.value = 'title';
   bump();
+}
+
+/** Finishes the tutorial and enters the Workshop through the normal start path. */
+export function completeTutorial() {
+  if (!tutorial.value) return;
+  exitTutorial();
+  startGame();
 }
 
 export function act(a: Action) {
