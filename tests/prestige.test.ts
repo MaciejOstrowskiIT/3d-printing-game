@@ -8,6 +8,15 @@ import { playthrough } from './bot';
 
 const newGame = () => createGame({ rng: seededRng(5) });
 
+const keepLevels = [
+  { level: 1, projects: ['kamera', 'autobuy'] },
+  { level: 2, projects: ['kamera', 'autobuy', 'autocena', 'automkt'] },
+  { level: 3, projects: [
+    'kamera', 'autobuy', 'autocena', 'automkt', 'autodruk', 'autopkt',
+    'b2b', 'autooffer', 'autodaily', 'automodel', 'autobud',
+  ] },
+];
+
 describe('prestige', () => {
   it('pays out few patents at liftoff and many more at the end', () => {
     const s = createState();
@@ -60,13 +69,24 @@ describe('prestige', () => {
     expect(g.s.meta.patents).toBe(10 - 1 - 1 - 1 - 2);
   });
 
-  it('kept automation is unlocked at the start of a new line', () => {
+  it.each(keepLevels)('unlocks and enables Keep level $level projects on purchase', ({ level, projects }) => {
+    const g = newGame();
+    g.s.meta.patents = g.s.meta.earned = 19;
+    for (let i = 0; i < level; i++) expect(g.act('pat:keep')).toBe(true);
+    expect(g.s.meta.pat.keep).toBe(level);
+    expect([...g.s.done].sort()).toEqual([...projects].sort());
+    expect(g.s.amOn).toEqual(Object.fromEntries(projects.map(id => [id, true])));
+  });
+
+  it.each(keepLevels)('starts a new line with Keep level $level projects', ({ level, projects }) => {
     const g = newGame();
     Object.assign(g.s, { ph: 2, total: 1e9 });
-    g.s.meta.pat.keep = 2;
-    g.act('prestige');
-    expect(g.s.done).toEqual(expect.arrayContaining(['kamera', 'autobuy', 'autocena', 'automkt']));
-    expect(g.s.amOn.autobuy).toBe(true);
+    g.s.meta.pat.keep = level;
+    g.s.done.push('zarzad');
+    g.s.amOn.zarzad = true;
+    expect(g.act('prestige')).toBe(true);
+    expect([...g.s.done].sort()).toEqual([...projects].sort());
+    expect(g.s.amOn).toEqual(Object.fromEntries(projects.map(id => [id, true])));
   });
 
   it('a second line with a typical set of patents is clearly faster', () => {
