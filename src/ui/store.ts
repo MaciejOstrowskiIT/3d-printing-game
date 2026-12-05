@@ -51,6 +51,7 @@ function checkStoredSaves(slots: SaveSlot[] = [0, 1]) {
       current.ts = Math.max(current.ts, incoming.ts);
       continue;
     }
+    pendingSync = null;
     saveConflict.value = { current, incoming, source: 'platform', slot: index };
     return true;
   }
@@ -61,7 +62,9 @@ function checkStoredSaves(slots: SaveSlot[] = [0, 1]) {
 export const game = createGame();
 export const awayReport = signal<ReturnType<typeof game.catchUp>>(undefined);
 let lastT = performance.now();
-let clock = new WorkshopClock(0, lastT);
+// The saved checkpoint stays parked in game.s until a workshop session starts.
+let clock: WorkshopClock | null = null;
+let pendingSync: { clock: WorkshopClock } | null = null;
 
 /** Loads the save through the platform. Call after platform.init(), before the first render. */
 export function loadSavedGame() {
@@ -73,7 +76,7 @@ export function loadSavedGame() {
   if (!saved) return;
   game.load(saved);
   lastT = performance.now();
-  clock = new WorkshopClock(saved.serverThrough ?? 0, lastT);
+  clock = null;
   if (conflict) {
     saveConflict.value = { current: device, incoming: primary, source: 'platform', slot: 0, deviceVsAccount: true };
   }
@@ -138,7 +141,7 @@ const save = () => {
   if (tutorial.value) { saveTutorial(); return; }
   if (savesFrozen || ((import.meta.env.DEV || import.meta.env.MODE === 'qa') && debugStateLoaded)) return;
   if (saveConflict.value || checkStoredSaves()) return;
-  game.s.serverThrough = clock.checkpoint(lastT);
+  if (clock) game.s.serverThrough = clock.checkpoint(lastT);
   const ts = Date.now();
   const json = serialize(game.s, ts);
   platform.saveGame(json, seenSaves[1] ?? undefined);
@@ -174,6 +177,8 @@ export function startTutorial() {
       state = migrate(JSON.parse(saved.state)); step = saved.step; base = saved.base;
     }
   } catch { state = null; }
+  if (clock) game.s.serverThrough = clock.checkpoint(lastT);
+  clock = null;
   mainState = game.s;
   pauseTracking(true);
   game.load(state ?? tutorialState());
@@ -223,6 +228,7 @@ export function exitTutorial() {
   pauseTracking(false);
   if (mainState) game.load(mainState);
   mainState = null;
+  clock = null;
   lastT = performance.now();
   awayReport.value = undefined;
   clearAllNotes();
@@ -249,8 +255,8 @@ export function ui(fn: (s: GameState) => void) { fn(game.s); bump(); }
 export function resetGame(logKey?: string) {
   if (saveConflict.value || (!tutorial.value && !debugStateLoaded && checkStoredSaves())) return;
   game.reset(logKey);
-  restartClock();
   lastT = performance.now();
+  restartClock();
   awayReport.value = undefined;
   clearAllNotes();
   save();
@@ -369,9 +375,11 @@ export function startGame(fresh = false) {
   if (fresh) resetGame('fresh');
   reportDay();
   lastT = performance.now();
+  clock ??= new WorkshopClock(game.s.serverThrough, lastT);
   screen.value = 'game';
   track('session', { kind: fresh ? 'new' : resumed ? 'continue' : 'first' });
   platform.gameplayStart();
+  void synchronizeClock();
 }
 
 export function requestSaveImport(incoming: GameState, onImported: () => void) {
@@ -381,6 +389,7 @@ export function requestSaveImport(incoming: GameState, onImported: () => void) {
     onImported();
     return;
   }
+  pendingSync = null;
   saveConflict.value = { current, incoming, source: 'import', onImported };
 }
 
@@ -396,13 +405,13 @@ export function resolveSaveConflict(useIncoming: boolean) {
     if (useIncoming) {
       loadImported(conflict.incoming);
       conflict.onImported();
-    }
+    } else void synchronizeClock();
     return;
   }
   if (tutorial.value) exitTutorial();
   if (useIncoming) {
     game.load(conflict.incoming);
-    clock = new WorkshopClock(game.s.serverThrough, lastT);
+    clock = screen.peek() === 'game' ? new WorkshopClock(game.s.serverThrough, lastT) : null;
     awayReport.value = undefined;
     toasts.value = [];
     clearAllNotes();
@@ -475,23 +484,28 @@ export function stepDebugState(seconds: number) {
   bump();
 }
 
-let pendingSync: WorkshopClock | null = null;
-
 function restartClock() {
-  clock = new WorkshopClock(0, performance.now());
+  game.s.serverThrough = 0;
+  clock = screen.peek() === 'game' && !tutorial.peek() ? new WorkshopClock(0, lastT) : null;
   void synchronizeClock();
 }
 
+const canSynchronizeClock = () =>
+  screen.peek() === 'game' && pageVisible.peek() && !document.hidden &&
+  !tutorial.peek() && !saveConflict.peek() && !adState.playing && !suspendedDuringAd;
+
 async function synchronizeClock() {
   const current = clock;
-  if (!pageVisible.peek() || tutorial.peek() || saveConflict.peek() || pendingSync === current) return;
-  pendingSync = current;
+  if (!current || !canSynchronizeClock() || pendingSync?.clock === current) return;
+  const request = { clock: current };
+  pendingSync = request;
   try {
     const sample = await serverTime();
-    if (sample === null || current !== clock || !pageVisible.peek() || tutorial.peek() || saveConflict.peek()) return;
+    if (sample === null || current !== clock || pendingSync !== request || !canSynchronizeClock()) return;
+    if (!debugStateLoaded && !savesFrozen && checkStoredSaves()) return;
     const now = performance.now();
-    const missing = clock.synchronize(sample, now);
-    if (missing > 0 && !adState.playing && !suspendedDuringAd) {
+    const missing = current.synchronize(sample, now);
+    if (missing > 0) {
       const report = game.catchUp(missing);
       if (report) awayReport.value = report;
       bump();
@@ -499,7 +513,7 @@ async function synchronizeClock() {
     // The next tick still owns the monotonic interval since lastT.
     save();
   } finally {
-    if (pendingSync === current) pendingSync = null;
+    if (pendingSync === request) pendingSync = null;
   }
 }
 
@@ -525,14 +539,13 @@ export function startLoop() {
     const wall = Date.now();
     const gap = Math.abs((wall - lastWall) / 1000 - dt);
     lastWall = wall;
+    lastT = now;
+    if (saveConflict.value || screen.value !== 'game' || adState.playing || dt <= 0) return;
+    if (resuming && !tutorial.value && !debugStateLoaded && checkStoredSaves()) return;
     if (gap > 5 || now - lastClockCheck > 5 * 60_000) {
       lastClockCheck = now;
       void synchronizeClock();
     }
-    lastT = now;
-    if (saveConflict.value || screen.value !== 'game' || adState.playing || dt <= 0) return;
-    if (resuming && !tutorial.value && !debugStateLoaded && checkStoredSaves()) return;
-
     // A long gap with a visible tab can also mean the device was asleep.
     if (resuming || dt > 2) {
       void synchronizeClock();
@@ -560,6 +573,7 @@ export function startLoop() {
     if (!pageVisible.peek()) return;
     advance();
     pageVisible.value = false;
+    pendingSync = null;
     clearInterval(timer);
     timer = undefined;
     pauseDisplay();
@@ -576,6 +590,7 @@ export function startLoop() {
       lastWall = Date.now();
     } else {
       advance(true);
+      void synchronizeClock();
     }
     startTimer();
   }
