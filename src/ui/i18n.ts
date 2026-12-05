@@ -7,11 +7,11 @@ import { CALENDAR_EVENT } from '../content/calendar';
 import { STORY_MSG } from '../content/story';
 import { MATERIAL } from '../content/materials';
 import { COLORS } from '../content/colors';
-import { en } from '../content/i18n/en';
-import { pl, type Dict } from '../content/i18n/pl';
+import type { Dict } from '../content/i18n/pl';
 import { NODE } from '../content/tree';
 import type { LogEntry } from '../core/state';
 import { platform } from './platform';
+import { dictionaries, loadDictionary } from './localeDictionaries';
 
 export type Lang = 'pl' | 'en';
 export type Notation = 'short' | 'scientific' | 'full';
@@ -46,6 +46,7 @@ function loadPrefs(): Prefs {
     return {
       ...base,
       ...saved,
+      lang: saved?.lang === 'pl' || saved?.lang === 'en' ? saved.lang : base.lang,
       theme: theme === 'light' || theme === 'dark' || theme === 'contrast' ? theme : 'system',
       textScale: textScale === 115 || textScale === 130 ? textScale : 100,
     };
@@ -54,11 +55,31 @@ function loadPrefs(): Prefs {
 
 export const prefs = signal<Prefs>(loadPrefs());
 /** Re-reads preferences once the platform is ready (a portal SDK may hold them). */
-export const reloadPrefs = () => { prefs.value = loadPrefs(); };
-export const setPrefs = (p: Partial<Prefs>) => { prefs.value = { ...prefs.value, ...p }; platform.savePrefs(JSON.stringify(prefs.value)); };
+export function reloadPrefs() {
+  const next = loadPrefs();
+  const apply = () => { prefs.value = next; };
+  if (__PAGES_PWA__ && !dictionaries[next.lang]) return loadDictionary(next.lang).then(apply);
+  apply();
+}
 
-const DICTS: Record<Lang, Dict> = { pl, en };
-export const dict = () => DICTS[prefs.value.lang];
+let localeRequest = 0;
+export function setPrefs(p: Partial<Prefs>) {
+  const apply = () => {
+    prefs.value = { ...prefs.value, ...p };
+    platform.savePrefs(JSON.stringify(prefs.value));
+  };
+  if (__PAGES_PWA__ && p.lang) {
+    const request = ++localeRequest;
+    if (!dictionaries[p.lang]) return loadDictionary(p.lang).then(
+      () => { if (request === localeRequest) apply(); },
+      error => { if (request === localeRequest) throw error; },
+    );
+  }
+  apply();
+}
+
+// Boot and language switches load the dictionary before publishing the preference to the UI.
+export const dict = () => dictionaries[prefs.value.lang]!;
 export const li = () => (prefs.value.lang === 'pl' ? 0 : 1);
 
 export type Key = { [K in keyof Dict]: Dict[K] extends string ? K : never }[keyof Dict];

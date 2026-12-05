@@ -8,6 +8,8 @@ export const dialogsTexts = {
   setLanguage: 'Język',
   setLangPl: 'Polski',
   setLangEn: 'English',
+  setLangFailed: 'Nie udało się wczytać języka. Odśwież stronę i spróbuj ponownie.',
+  dialogLoadFailed: 'Nie udało się otworzyć okna. Odśwież stronę',
   setTheme: 'Motyw',
   setThemeSystem: 'Systemowy',
   setThemeLight: 'Jasny',

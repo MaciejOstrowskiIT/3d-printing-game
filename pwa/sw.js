@@ -8,7 +8,10 @@ const assets = new Set(files.map(file => new URL(file, scope).href));
 
 worker.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache =>
-    cache.addAll([...assets].map(url => new Request(url, { cache: 'reload' }))),
+    cache.addAll(files.map(file => new Request(new URL(file, scope), {
+      // Hashed assets can safely reuse the HTTP cache. The entry and PWA metadata have stable URLs.
+      cache: file.startsWith('assets/') ? 'force-cache' : 'reload',
+    }))),
   ));
 });
 

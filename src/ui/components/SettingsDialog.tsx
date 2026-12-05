@@ -20,13 +20,18 @@ export function SettingsDialog() {
   const open = dialog.value === 'settings';
   const ref = useRef<HTMLDialogElement>(null);
   const [sure, setSure] = useState(false);
-  const replaceModal = useModalDialog(ref, open, () => setSure(false));
+  const [localeFailed, setLocaleFailed] = useState(false);
+  const replaceModal = useModalDialog(ref, open, () => { setSure(false); setLocaleFailed(false); });
   useEffect(() => {
     if (!open || !sure) return;
     const timeout = setTimeout(() => setSure(false), 4000);
     return () => clearTimeout(timeout);
   }, [open, sure]);
   const p = prefs.value;
+  const chooseLanguage = (lang: typeof p.lang) => {
+    setLocaleFailed(false);
+    void setPrefs({ lang })?.catch(() => setLocaleFailed(true));
+  };
   const close = () => { dialog.value = null; };
   const volume = Math.round((p.volume ?? 1) * 100);
   const notation = p.notation ?? 'short';
@@ -61,9 +66,10 @@ export function SettingsDialog() {
         <div class="set-row">
           <b id="set-lang">{t('setLanguage')}</b>
           <div class="set-choice" role="group" aria-labelledby="set-lang">
-            <button aria-pressed={p.lang === 'pl'} onClick={() => setPrefs({ lang: 'pl' })} lang="pl">{t('setLangPl')}</button>
-            <button aria-pressed={p.lang === 'en'} onClick={() => setPrefs({ lang: 'en' })} lang="en">{t('setLangEn')}</button>
+            <button aria-pressed={p.lang === 'pl'} onClick={() => chooseLanguage('pl')} lang="pl">{t('setLangPl')}</button>
+            <button aria-pressed={p.lang === 'en'} onClick={() => chooseLanguage('en')} lang="en">{t('setLangEn')}</button>
           </div>
+          {localeFailed && <p class="hint" role="alert">{t('setLangFailed')}</p>}
         </div>
 
         <div class="set-row">

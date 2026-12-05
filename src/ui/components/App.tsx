@@ -12,11 +12,8 @@ import { DebugMenu } from './DebugMenu';
 import { MenuButton, MenuSheet } from './hud/menuSheet';
 import { NewContentDot } from './hud/newContentDot';
 import { NotificationToasts } from './hud/notifications';
-import { ReportDialog } from './ReportDialog';
-import { SaveDialog } from './SaveDialog';
+import { PlayerDialogs } from './PlayerDialogs';
 import { SaveConflictDialog } from './SaveConflictDialog';
-import { SettingsDialog } from './SettingsDialog';
-import { StatsDialog } from './StatsDialog';
 import { Title } from './Title';
 import { End } from './End';
 import { Hud } from './Hud';
@@ -129,7 +126,7 @@ export function App() {
     };
   }, []);
 
-  if (screen.value === 'title') return (<><Title /><SaveDialog /><SettingsDialog /><StatsDialog /><ReportDialog /><SaveConflictDialog /></>);
+  if (screen.value === 'title') return (<><Title /><PlayerDialogs /><SaveConflictDialog /></>);
 
   return (
     <>
@@ -154,11 +151,8 @@ export function App() {
       <NotificationToasts />
       <Toasts />
       <End />
-      <SaveDialog />
       <MenuSheet />
-      <SettingsDialog />
-      <StatsDialog />
-      <ReportDialog />
+      <PlayerDialogs />
       {debugEnabled && <DebugMenu />}
       <TutorialOverlay />
       <FxLayer />
