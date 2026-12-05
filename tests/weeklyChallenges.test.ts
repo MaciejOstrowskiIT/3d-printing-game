@@ -220,4 +220,20 @@ describe('weekly challenges', () => {
     expect(validWeeklyState({ ...g.s, wchal: [{ id: 'nope', target: 10, progress: 0, reward: 10, claimed: false }] })).toBe(false);
     expect(validWeeklyState({ ...g.s, wchal: [{ id: 'wPrint', target: 10, progress: 20, reward: 10, claimed: false }] })).toBe(false);
   });
+  it('caps carried rewards at the new line value without raising them', () => {
+    const g = createGame({ state: shop(), rng: () => 0.25 });
+    g.act(`day:${DAY}`);
+    const fresh = g.s.wchal.map(c => c.reward);
+    g.s.wsnap = null;
+    g.s.wchal.forEach(c => { c.reward *= 1000; });
+    g.tick(1);
+    g.s.wchal.forEach((c, i) => expect(c.reward).toBeLessThanOrEqual(fresh[i] * 1.5));
+
+    const low = createGame({ state: shop(), rng: () => 0.25 });
+    low.act(`day:${DAY}`);
+    low.s.wsnap = null;
+    low.s.wchal.forEach(c => { c.reward = 1; });
+    low.tick(1);
+    low.s.wchal.forEach(c => expect(c.reward).toBe(1));
+  });
 });

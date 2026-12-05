@@ -87,6 +87,13 @@ export function weeklyAllDoneBonus(s: GameState): number {
 
 export function weeklyChallengesSystem(s: GameState, _dt: number, ctx: Ctx) {
   if (!weeklyUnlocked(s) || !s.wchal.length) return;
+  // First tick after a prestige carried the challenges to a new line (no snapshot yet): the rewards were sized for
+  // the old line's income, so cap each unclaimed one at what this line would be offered now. Never raised.
+  if (!s.wsnap) {
+    for (const c of s.wchal) {
+      if (!c.claimed && WEEKLY_CHALLENGE[c.id]) c.reward = Math.min(c.reward, buildChallenge(s, c.id).reward);
+    }
+  }
   const snap = s.wsnap ?? takeSnapshot(s);
   const cur = takeSnapshot(s);
   const deltas: Record<keyof WeeklySnapshot, number> = {
