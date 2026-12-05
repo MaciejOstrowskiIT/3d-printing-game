@@ -28,9 +28,17 @@ function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:ena
       inboxTarget.go();
       return;
     }
-    const destination = card.querySelector<HTMLElement>(controls) ?? card;
-    destination.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    destination.focus({ preventScroll: true });
+    const focus = () => {
+      const body = card.querySelector<HTMLElement>('.fold-body') ?? card;
+      const destination = body.querySelector<HTMLElement>(controls) ?? card;
+      destination.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      destination.focus({ preventScroll: true });
+    };
+    const toggle = card.closest('.fold')?.querySelector<HTMLButtonElement>('.fold-btn[aria-expanded="false"]');
+    if (toggle) {
+      toggle.click();
+      requestAnimationFrame(focus);
+    } else focus();
   });
 }
 

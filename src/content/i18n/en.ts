@@ -14,12 +14,14 @@ import { qualityTexts } from './en/quality';
 import { researchTexts } from './en/research';
 import { researchFilterTexts } from './en/researchFilter';
 import { saveConflictTexts } from './en/saveConflict';
+import { saveTransferTexts } from './en/saveTransfer';
 import { sideTexts } from './en/side';
 import { statsTexts } from './en/stats';
 import { summaryTexts } from './en/summary';
 import { tutorialTexts } from './en/tutorial';
 import { surveyTexts } from './en/survey';
 import { workshopTexts } from './en/workshop';
+import { workshopAccordionTexts } from './en/workshopAccordion';
 import { workshopNameTexts } from './en/workshopName';
 import { clients, causes } from './en/lists';
 import { logTexts } from './en/log';
@@ -40,12 +42,14 @@ export const en: Dict = {
   ...researchTexts,
   ...researchFilterTexts,
   ...saveConflictTexts,
+  ...saveTransferTexts,
   ...sideTexts,
   ...statsTexts,
   ...summaryTexts,
   ...tutorialTexts,
   ...surveyTexts,
   ...workshopTexts,
+  ...workshopAccordionTexts,
   ...workshopNameTexts,
   counts,
   L: logTexts,

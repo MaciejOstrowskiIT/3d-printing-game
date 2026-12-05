@@ -8,7 +8,8 @@ export function Energy() {
   const v = useS(s => ({ sup: supply(s), drw: drawP(s), pan: s.panels, e: eff(s), cost: panelCost(s), zl: s.zl }));
   const low = v.e < 1;
   return (
-    <Fold id="energy" note="power" title={t('power')} summary={t('effT', Math.round(v.e * 100))} alert={low} startOpen={low}>
+    <Fold id="energy" note="power" title={t('power')} summary={t('foldPower', v.pan, Math.round(v.e * 100))}
+      alert={low} startOpen={low || (v.pan === 0 && v.zl >= v.cost)}>
       <div class="tiles">
         <Tile label={t('supplyS')} value={fmt(v.sup) + ' kW'} />
         <Tile label={t('drawS')} value={fmt(v.drw) + ' kW'} />

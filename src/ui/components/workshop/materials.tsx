@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { MATERIAL, MATERIALS, materialDemand } from '../../../content/materials';
 import { spoolPrice } from '../../../core/formulas';
+import { canTakeLoan } from '../../../systems/loan';
 import { act, useS } from '../../store';
 import { li, mass, money, t } from '../../i18n';
 import { markMaterialSeen, newContent } from '../../newContent';
@@ -8,6 +9,7 @@ import { Item, WalletBuyButton } from '../common';
 import { Fold } from './fold';
 import { LoanOffer } from './loan';
 import { NewContentDot } from '../hud/newContentDot';
+import { filamentNotice } from './events';
 
 function AutoMaterialToggle() {
   const on = useS(s => s.autoMat);
@@ -20,8 +22,10 @@ function AutoMaterialToggle() {
 }
 
 export function Materials() {
-  const { rows, grams, priceChange } = useS(s => ({
+  const { rows, grams, priceChange, funds, filament, active, low, loan } = useS(s => ({
     grams: s.spoolG,
+    funds: s.zl, filament: s.fil, active: s.materialId,
+    low: !!filamentNotice(s), loan: canTakeLoan(s),
     priceChange: Math.round(s.spoolD * 100),
     rows: MATERIALS.filter(m => s.total >= m.unlockAt).map(m => ({
       id: m.id, selected: s.materialId === m.id,
@@ -44,8 +48,12 @@ export function Materials() {
     return () => observer.disconnect();
   }, [pending]);
 
+  const stock = `${MATERIAL[active].name[li()]} · ${mass(filament)}`;
+  const affordableNew = rows.some(row => pending.includes(row.id) && row.cost <= funds);
   return (
-    <Fold id="materials" class="wide v-p materials" sectionRef={section} title={t('materialsTitle')} startOpen summary={pending.length > 0 ? <NewContentDot /> : undefined}>
+    <Fold id="materials" class="wide v-p materials" sectionRef={section} title={t('materialsTitle')}
+      startOpen={low || loan || affordableNew} alert={low || loan}
+      summary={low ? t('foldFilamentLow', stock) : stock} badge={pending.length > 0 && <NewContentDot />}>
       <p class="hint">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
       <LoanOffer />

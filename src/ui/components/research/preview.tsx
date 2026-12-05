@@ -7,12 +7,13 @@ import { newContent } from '../../newContent';
 import { act, game, ui, useS } from '../../store';
 import { useShown } from '../../uiClock';
 import { Meter } from '../common';
-import { NewContentText } from '../hud/newContentDot';
+import { NewContentDot, NewContentText } from '../hud/newContentDot';
+import { Fold } from '../workshop/fold';
 import { nodeProgress } from './nodeProgress';
 import { costText } from './tree';
 
 /** The next few research nodes, shown in the Workshop so progression is visible without opening the tree. */
-export function ResearchPreview() {
+export function ResearchPreview({ accordion = false }: { accordion?: boolean }) {
   const v = useS(s => {
     const picks = nextResearch(s, 3);
     return {
@@ -42,19 +43,9 @@ export function ResearchPreview() {
   const shown = useShown(Object.fromEntries(rows.map(r => [r.n.id, r])));
   if (!picks.length && v.fp < 1) return null;
   const fresh = newContent.value.research;
-  return (
-    <section class="card wide rprev">
-      <div class="head rp-head">
-        <h2>
-          {t('rpTitle')}
-          {/* Phones show only the count, so the title and the tree link share one line. */}
-          <span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready} title={t('rpReady', fmt(v.ready))}>
-            <span class="rp-long">{t('rpReady', fmt(v.ready))}</span><span class="rp-short">{fmt(v.ready)}</span>
-          </span>
-          {fresh && <NewContentText />}
-        </h2>
-        <button class="rp-all" onClick={() => ui(s => { s.tab = 'r'; })}>{t('rpAll')} →</button>
-      </div>
+  const treeLink = <button class="rp-all" onClick={() => ui(s => { s.tab = 'r'; })}>{t('rpAll')} →</button>;
+  const body = (
+    <>
       <div class="rp-points">
         <span><span class="rp-long">{t('rpPoints', fmt(v.fp))}</span><span class="rp-short">{t('rpPointsShort', fmt(v.fp))}</span></span>
         <span class="pts"><button disabled={v.fp < 1} onClick={() => act('proc1')}>{t('rpProc')}</button><button disabled={v.fp < 1} onClick={() => act('mem1')}>{t('rpMemBtn')}</button></span>
@@ -79,6 +70,29 @@ export function ResearchPreview() {
         );
       })}
       </div>
+    </>
+  );
+  if (accordion) return (
+    <Fold id="research" class="wide rprev" title={t('rpTitle')} summary={t('foldResearch', v.ready)}
+      startOpen={v.ready > 0 || v.fp >= 1} badge={fresh && <NewContentDot />}>
+      <div class="head rp-head">{treeLink}</div>
+      {body}
+    </Fold>
+  );
+  return (
+    <section class="card wide rprev">
+      <div class="head rp-head">
+        <h2>
+          {t('rpTitle')}
+          {/* Phones show only the count, so the title and the tree link share one line. */}
+          <span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready} title={t('rpReady', fmt(v.ready))}>
+            <span class="rp-long">{t('rpReady', fmt(v.ready))}</span><span class="rp-short">{fmt(v.ready)}</span>
+          </span>
+          {fresh && <NewContentText />}
+        </h2>
+        {treeLink}
+      </div>
+      {body}
     </section>
   );
 }

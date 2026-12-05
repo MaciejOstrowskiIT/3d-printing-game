@@ -1,8 +1,13 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { createState } from '../../src/core/state';
 import { test } from '../helpers';
 
 test.use({ locale: 'pl-PL' });
+
+async function openMaterials(panel: Locator) {
+  const toggle = panel.locator('.fold-btn[aria-expanded="false"]');
+  if (await toggle.count()) await toggle.click();
+}
 
 test('buys a material from its row and keeps it in reserve until selected', async ({ page }) => {
   await page.goto('/#debug');
@@ -10,6 +15,7 @@ test('buys a material from its row and keeps it in reserve until selected', asyn
   await page.evaluate(save => window.__drk!.load(save), { ...createState(), goal: 1, total: 150, zl: 1000 });
 
   const panel = page.locator('section.materials');
+  await openMaterials(panel);
   const petg = panel.getByRole('group', { name: 'PETG', exact: true });
   await expect(panel.getByText(/\/kg · Popyt na bieżący model \+48%/)).toBeVisible();
   await expect(panel.getByText(/Trwałość|w zapasie/)).toHaveCount(0);
@@ -28,6 +34,7 @@ test('offers bulk packs on touch and supports Ctrl-click and Shift-click on desk
   await page.evaluate(save => window.__drk!.load(save), { ...createState(), goal: 2, total: 150, zl: 50_000 });
 
   const panel = page.locator('section.materials');
+  await openMaterials(panel);
   const petg = panel.getByRole('group', { name: 'PETG', exact: true });
   const reserve = () => page.evaluate(() => window.__drk!.state().materialStock.petg);
   await expect(panel.getByText(/Ctrl.*10 kg.*Shift.*100 kg/)).toBeVisible();
@@ -57,6 +64,7 @@ test('keeps Buy and Use the same size with a visible outline in dark mode', asyn
   await page.evaluate(save => window.__drk!.load(save), { ...createState(), goal: 1, total: 150 });
 
   const panel = page.locator('section.materials');
+  await openMaterials(panel);
   const petg = panel.getByRole('group', { name: 'PETG', exact: true });
   const buy = petg.getByRole('button', { name: /^Kup 1 kg/ });
   const use = petg.getByRole('button', { name: 'Użyj', exact: true });

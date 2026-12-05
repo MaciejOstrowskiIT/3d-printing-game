@@ -3,6 +3,7 @@ import { weeklyAllDoneBonus, weeklyUnlocked } from '../../../systems/weeklyChall
 import { fmt, li, money, t } from '../../i18n';
 import { useS } from '../../store';
 import { Meter } from '../common';
+import { Fold } from './fold';
 
 /** Standalone Weekly challenges card in the Workshop support column (#360). */
 export function WeeklyChallenges() {
@@ -16,10 +17,12 @@ export function WeeklyChallenges() {
   });
   if (!v) return null;
   const lang = li();
+  const claimable = v.list.some(c => !c.claimed && c.progress >= c.target);
   return (
-    <section class="card weekly-card" aria-labelledby="weekly-title">
+    <Fold id="weekly" class="weekly-card" icon="🎯" title={t('weeklyTitle')} titleId="weekly-title"
+      alert={claimable} startOpen={claimable}
+      summary={t('foldWeekly', v.list.filter(c => c.claimed).length, v.list.length)}>
       <div class="ch">
-        <h2 id="weekly-title"><span aria-hidden="true">🎯 </span>{t('weeklyTitle')}</h2>
         <span class={'wk-bonus' + (v.bonusDone ? ' done' : '')}>
           {t(v.bonusDone ? 'weeklyBonusDone' : 'weeklyBonus', money(v.bonus))}
         </span>
@@ -49,6 +52,6 @@ export function WeeklyChallenges() {
           );
         })}
       </div>
-    </section>
+    </Fold>
   );
 }

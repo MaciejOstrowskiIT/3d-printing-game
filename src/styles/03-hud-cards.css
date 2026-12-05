@@ -194,13 +194,23 @@ button.chip.has-act:active:not(:disabled){transform:none}
 }
 @media(max-width:380px){.hud .chips-main .chip-icon{display:none}}
 /* Cards of the Workshop's right column that open and close (workshop/fold.tsx). The header has a fixed height and never wraps. */
-.fold-head{align-items:center;gap:8px;min-height:28px;margin-bottom:10px;flex-wrap:nowrap}
-.fold.closed .fold-head{margin-bottom:0}
-.fold-head h2{margin:0;flex:0 1 auto;min-width:0}
-.fold-btn{font:inherit;color:inherit;background:none;border:0;padding:2px 0;cursor:pointer;text-align:left;border-radius:6px}
+.fold .fold-head{margin:0}
+.fold-btn{display:flex;align-items:center;gap:8px;width:100%;height:44px;font:inherit;color:inherit;background:none;border:0;padding:0 3px;text-align:left;border-radius:6px}
 .fold-btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.fold-sum{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold-title,.fold-sum{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold-title{flex:0 1 auto;max-width:65%}
+.fold-sum{flex:1 1 0;text-align:right;color:var(--mute);font:600 calc(13px * var(--text-scale)) Barlow,sans-serif}
 .fold-chev{flex:none;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
-.fold.closed .fold-chev{transform:rotate(-45deg)}
+.fold-btn[aria-expanded=false] .fold-chev{transform:rotate(-45deg)}
+.fold-body{padding-top:6px}
 .fold-body[hidden]{display:none}
+/* Open and close smoothly where the browser can animate to height:auto; elsewhere the card simply snaps. Only after
+   the player's click (.fold-anim), so cards already open do not grow in when the Workshop is shown. */
+@supports (interpolate-size:allow-keywords){
+  .fold-anim .fold-body{interpolate-size:allow-keywords;overflow:clip;overflow-clip-margin:6px;block-size:auto;opacity:1;
+    transition:block-size .2s ease,padding .2s ease,opacity .2s ease,display .2s allow-discrete}
+  .fold-anim .fold-body[hidden]{block-size:0;padding-top:0;opacity:0}
+  @starting-style{.fold-anim .fold-body:not([hidden]){block-size:0;padding-top:0;opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){.fold-anim .fold-body{transition:none}}
 @media (prefers-reduced-motion:reduce){.fold-chev{transition:none}}

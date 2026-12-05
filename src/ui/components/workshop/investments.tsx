@@ -26,8 +26,17 @@ export function Investments() {
     clk: s.clk, clickPow: clickPower(s), clickCost: clickCost(s), zl: s.zl,
     goal: s.goal, auto: s.auto, spd: s.spd, autoCost: autoCost(s), farmOn: s.farmOn, farm: s.farm, farmCost: farmCost(s), mkt: s.mkt, mktCost: mktCost(s),
   }));
+  const affordable = [
+    v.goal >= 1 && v.zl >= v.clickCost,
+    v.goal >= 2 && v.zl >= v.autoCost,
+    v.goal >= 4 && v.zl >= v.mktCost,
+    v.farmOn && v.zl >= v.farmCost,
+  ];
+  const owned = [v.clk, v.auto, v.mkt, v.farm];
+  const startOpen = affordable.some((canBuy, index) => canBuy && owned[index] === 0);
   return (
-    <Fold id="investments" class="workshop-production v-p" title={t(v.goal >= 2 ? 'investTitle' : 'production')} startOpen>
+    <Fold id="investments" class="workshop-production v-p" title={t(v.goal >= 2 ? 'investTitle' : 'production')}
+      summary={t('foldAffordable', affordable.filter(Boolean).length)} startOpen={startOpen}>
       <RewardedRows />
       {v.goal >= 1 && (
         <Item name={t('toolItem')} sub={t('toolSub', fmt(v.clk), count('figurines', v.clickPow, 2))}>

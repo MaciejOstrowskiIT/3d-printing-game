@@ -19,16 +19,16 @@ import { Space } from './workshop/space';
 import { BeltSurvey } from './workshop/beltSurvey';
 import { WeeklyChallenges } from './workshop/weekly';
 
-/** Research, equipment, power and automation: always visible, no collapsible wrapper. */
+/** Accordion cards for the features unlocked after the core Workshop tools. */
 function WorkshopSupport({ research, farm }: { research: boolean; farm: boolean }) {
   return (
     <div class="workshop-support">
       <div class="workshop-stack">
-        {research && <ResearchPreview />}
+        {research && <ResearchPreview accordion />}
         <WeeklyChallenges />
         <PrintQuality />
         {farm && <Energy />}
-        <Automation />
+        <Automation accordion />
       </div>
     </div>
   );

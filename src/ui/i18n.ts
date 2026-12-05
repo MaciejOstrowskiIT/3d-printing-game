@@ -34,6 +34,8 @@ export interface Prefs {
   theme?: Theme;
   /** Text size percentage (default 100). */
   textScale?: TextScale;
+  /** Player-selected visibility of the Workshop accordion cards. */
+  workshopFolds?: Record<string, boolean>;
 }
 
 function loadPrefs(): Prefs {
