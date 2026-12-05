@@ -391,6 +391,7 @@ export function startGame(fresh = false) {
     clock = new WorkshopClock(game.s.serverThrough, lastT);
     retrySync = false;
   }
+  dialog.value = null;
   screen.value = 'game';
   track('session', { kind: fresh ? 'new' : resumed ? 'continue' : 'first' });
   platform.gameplayStart();

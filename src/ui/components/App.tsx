@@ -128,7 +128,7 @@ export function App() {
     };
   }, []);
 
-  if (screen.value === 'title') return (<><Title /><SaveDialog /><SettingsDialog /><ReportDialog /><SaveConflictDialog /></>);
+  if (screen.value === 'title') return (<><Title /><SaveDialog /><SettingsDialog /><StatsDialog /><ReportDialog /><SaveConflictDialog /></>);
 
   return (
     <>
