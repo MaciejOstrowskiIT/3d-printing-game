@@ -3,6 +3,7 @@ import { seededRng } from '../src/core/ctx';
 import { demand, rate1 } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
 import { canPrestige, patentsFor } from '../src/core/prestige';
+import { importSave, serialize } from '../src/core/save';
 import { createState } from '../src/core/state';
 import { playthrough } from './bot';
 
@@ -16,6 +17,25 @@ const keepLevels = [
     'b2b', 'autooffer', 'autodaily', 'automodel', 'autobud',
   ] },
 ];
+
+describe('liftoff', () => {
+  it('clears curing jobs and the client note and leaves a loadable Space save', () => {
+    const g = newGame();
+    g.s.done.push('dysza', 'fw', 'hurt', 'shaping', 'farma', 'slicer');
+    g.s.farm = 8;
+    g.s.ops = 85_000;
+    g.s.zl = 3_000_000;
+    g.s.mdls.push('miniature');
+    g.s.curing.push({ id: 'miniature', w: 6, t: 1, p: 0, c: null });
+    g.s.clientNote = { id: 'gamer', step: 0 };
+
+    expect(g.act('t:replik')).toBe(true);
+    expect(g.s.ph).toBe(2);
+    expect(g.s.curing).toEqual([]);
+    expect(g.s.clientNote).toBeNull();
+    expect(importSave(serialize(g.s))).toMatchObject({ ph: 2, curing: [], clientNote: null });
+  });
+});
 
 describe('prestige', () => {
   it('pays out few patents at liftoff and many more at the end', () => {
