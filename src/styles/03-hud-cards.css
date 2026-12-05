@@ -204,4 +204,13 @@ button.chip.has-act:active:not(:disabled){transform:none}
 .fold-btn[aria-expanded=false] .fold-chev{transform:rotate(-45deg)}
 .fold-body{padding-top:6px}
 .fold-body[hidden]{display:none}
+/* Open and close smoothly where the browser can animate to height:auto; elsewhere the card simply snaps. Only after
+   the player's click (.fold-anim), so cards already open do not grow in when the Workshop is shown. */
+@supports (interpolate-size:allow-keywords){
+  .fold-anim .fold-body{interpolate-size:allow-keywords;overflow:clip;overflow-clip-margin:6px;block-size:auto;opacity:1;
+    transition:block-size .2s ease,padding .2s ease,opacity .2s ease,display .2s allow-discrete}
+  .fold-anim .fold-body[hidden]{block-size:0;padding-top:0;opacity:0}
+  @starting-style{.fold-anim .fold-body:not([hidden]){block-size:0;padding-top:0;opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){.fold-anim .fold-body{transition:none}}
 @media (prefers-reduced-motion:reduce){.fold-chev{transition:none}}

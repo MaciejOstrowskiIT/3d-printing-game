@@ -13,6 +13,11 @@ html{scrollbar-gutter:stable}
 }
 @media(min-width:1020px){
   .workshop-board:has(.workshop-tools){grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* The right column scrolls on its own and sticks below the HUD: opening or closing its cards (workshop/fold.tsx)
+     must not change the height of the whole page, so the column always takes the same height. The padding keeps card
+     shadows and focus rings from being clipped. */
+  .workshop-tools{position:sticky;top:calc(var(--hud-h,85px) + 8px);block-size:calc(100dvh - var(--hud-h,85px) - 16px);
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:6px;margin:-6px}
 }
 @media(min-width:1400px){
   .workshop-board:has(.workshop-tools){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}

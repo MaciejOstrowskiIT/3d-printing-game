@@ -1,6 +1,6 @@
 import type { ComponentChildren, Ref } from 'preact';
 import { useState } from 'preact/hooks';
-import { prefs, setPrefs } from '../../i18n';
+import { prefs, reducedMotion, setPrefs } from '../../i18n';
 import { AlertDot } from '../hud/tabs';
 
 // Keep first-appearance defaults when switching tabs. Only player choices are saved across sessions.
@@ -37,13 +37,19 @@ export function Fold({ id, title, icon, titleId, summary, alert, badge, startOpe
     defaults.set(id, initial);
     return initial;
   });
-  const toggle = () => {
+  // Animate only what the player opens or closes (03-hud-cards.css), never the cards as they first appear.
+  const [touched, setTouched] = useState(false);
+  const toggle = (e: MouseEvent) => {
+    const btn = e.currentTarget as HTMLElement;
+    setTouched(true);
     setOpen(!open);
     setPrefs({ workshopFolds: { ...prefs.peek().workshopFolds, [id]: !open } });
+    // A card closed near the end of the column lets the content above slide down; keep its header on screen.
+    if (open) setTimeout(() => btn.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }), 220);
   };
   const body = 'fold-' + id;
   return (
-    <section class={'card fold ' + (cls ?? '')} ref={sectionRef} aria-labelledby={titleId}
+    <section class={'card fold ' + (cls ?? '') + (touched ? ' fold-anim' : '')} ref={sectionRef} aria-labelledby={titleId}
       data-note-destination={note} tabIndex={note ? -1 : undefined}>
       <h2 class="fold-head">
         <button type="button" class="fold-btn" aria-expanded={open} aria-controls={body} onClick={toggle}>

@@ -98,6 +98,15 @@ export function Hud() {
   // Going to the Orders card (a panel entry was clicked): close the panel so it does not cover the card.
   const toOrders = ordersFocus.value;
   useEffect(() => { if (toOrders > 0 && pop?.id === 'notif') close(); }, [toOrders]);
+  // The Workshop's right column sticks just below this bar (11-frame.css), so the bar's height is shared as --hud-h.
+  useLayoutEffect(() => {
+    const el = hud.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement.style;
+    const ro = new ResizeObserver(() => root.setProperty('--hud-h', el.offsetHeight + 'px'));
+    ro.observe(el);
+    return () => { ro.disconnect(); root.removeProperty('--hud-h'); };
+  }, []);
   return (
     <>
     <nav class="hud" ref={hud} aria-label={t('hudNav')}>
