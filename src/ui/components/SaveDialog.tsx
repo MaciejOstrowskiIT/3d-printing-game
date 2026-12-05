@@ -62,7 +62,7 @@ export function SaveDialog() {
     }
   };
   const load = async () => {
-    // A short transfer code typed here instead of in "Quick transfer" above: fetch the save it stands for.
+    // A short transfer code typed here instead of in "Move to another device" above: fetch the save it stands for.
     if (transfer.enabled && input.trim().length <= 24 && normalizeCode(input)) {
       setLoading(true); setMsg(null);
       const r = await transfer.redeem(input);
