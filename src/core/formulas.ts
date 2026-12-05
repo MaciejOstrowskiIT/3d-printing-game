@@ -71,10 +71,13 @@ export const unitCost = (s: GameState, m = model(s)) => (spoolPrice(s, feedstock
 export const droneCost = (s: GameState) => BAL.droneCost * BAL.droneCostGrowth ** s.drones;
 export const fabCost = (s: GameState) => BAL.fabCost * BAL.fabCostGrowth ** s.fabs;
 
-export const supply = (s: GameState) => (BAL.garagePower + s.panels * BAL.panelPower) * mod(s, 'power');
+export const garageSupply = (s: GameState) => BAL.garagePower * mod(s, 'power');
+export const panelOutput = (s: GameState) => BAL.panelPower * mod(s, 'power');
+export const supply = (s: GameState) => garageSupply(s) + s.panels * panelOutput(s);
+export const farmDraw = (s: GameState) => s.farm * BAL.farmDraw;
 /** Power the quantum computer draws while owned (shares the supply with the farms). */
 export const quantumDraw = (s: GameState) => (s.qOn ? s.qLvl * BAL.quantumDraw : 0);
-export const drawP = (s: GameState) => s.farm * BAL.farmDraw + quantumDraw(s) + typeDraw(s);
+export const drawP = (s: GameState) => farmDraw(s) + quantumDraw(s) + typeDraw(s);
 /** Power the printers of other types draw (industrial printers), shared with the farms. */
 export const typeDraw = (s: GameState) => EXTRA_PRINTER_TYPES.reduce((sum, t) => sum + t.power * (s.printers?.[t.id] ?? 0), 0);
 export const eff = (s: GameState) => (drawP(s) ? Math.min(1, supply(s) / drawP(s)) : 1);
@@ -96,12 +99,16 @@ export const demand = (s: GameState, m = model(s), price = s.price) =>
   mod(s, 'demand') * hard(s, BAL.realisticDemandMul) * SPEED;
 
 export const boostMul = (s: GameState) => (s.boostT > 0 ? BAL.boostMultiplier : 1);
-export const rateBase = (s: GameState) => (BAL.basePrinters + s.auto + s.farm * BAL.farmPrinters * eff(s)) * s.spd * boostMul(s) * (1 + 0.15 * patLvl(s, 'speed')) * precisionSpeed(s) * hard(s, BAL.realisticSpeedMul) * SPEED / (s.slow || 1) * mod(s, 'speed');
+const patSpeed = (s: GameState) => 1 + 0.15 * patLvl(s, 'speed');
+const printerBaseRate = (s: GameState) => s.spd * boostMul(s) * patSpeed(s) * precisionSpeed(s) * hard(s, BAL.realisticSpeedMul) * SPEED / (s.slow || 1) * mod(s, 'speed');
+/** Current work per second of one standalone FDM printer, given filament. */
+export const printerRate = (s: GameState) => printerBaseRate(s) * (1 - s.brk);
+export const rateBase = (s: GameState) => (BAL.basePrinters + s.auto + s.farm * BAL.farmPrinters * eff(s)) * printerBaseRate(s);
 export const rate1 = (s: GameState) => rateBase(s) * (1 - s.brk);
 /** Work per second of one printer of a type other than FDM: same research, boost and breakdown modifiers as FDM.
  *  Types that draw power slow down with the farms when supply runs short. */
 export const typeSpeed = (s: GameState, type: PrinterType) =>
-  type.speed * (type.power > 0 ? eff(s) : 1) * s.spd * boostMul(s) * (1 + 0.15 * patLvl(s, 'speed')) * precisionSpeed(s) * hard(s, BAL.realisticSpeedMul) * SPEED / (s.slow || 1) * mod(s, 'speed') * (1 - s.brk);
+  type.speed * (type.power > 0 ? eff(s) : 1) * printerRate(s);
 /** Price of the next printer of a type other than FDM. */
 export const typeCost = (s: GameState, type: PrinterType) =>
   type.cost * type.costGrowth ** (s.printers?.[type.id] ?? 0) * mod(s, 'printerCost') * hard(s, BAL.realisticCostMul);
@@ -120,8 +127,6 @@ export const surgeMul = (s: GameState) => (s.surgeT > 0 ? BAL.adSurgeMultiplier 
 /** Compute per second right now, with a running compute surge. */
 export const opsRate = (s: GameState) => opsBaseRate(s) * surgeMul(s);
 
-const patSpeed = (s: GameState) => 1 + 0.15 * patLvl(s, 'speed');
-/** The first part of the cooldown is the active window. Both timers use the same saved game clock. */
 /** Seconds left of the rewarded customer rush (systems/rewarded/rush.ts): the first BAL.adRushSeconds of its
  *  cooldown, so it needs no state of its own. Only in the garage phase, where customers buy. */
 export const rushLeft = (s: GameState) => s.ph === 1 && !s.end
@@ -129,7 +134,19 @@ export const rushLeft = (s: GameState) => s.ph === 1 && !s.end
 export const rushMul = (s: GameState) => (rushLeft(s) > 0 ? BAL.adRushDemand : 1);
 export const droneBurstLeft = (s: GameState) => s.ph === 2 && !s.end
   ? Math.max(0, (s.adCd.droneBurst ?? 0) - (BAL.adDroneCooldown - BAL.adDroneSeconds)) : 0;
-export const mining = (s: GameState, drones = s.drones + (droneBurstLeft(s) > 0 ? BAL.adDroneCount : 0)) => drones *
-  BAL.droneMining * s.dMul * boostMul(s) * patSpeed(s) * mod(s, 'mining') * SPEED;
-export const fabCap = (s: GameState) => s.fabs * BAL.fabThroughput * s.fMul * boostMul(s) * patSpeed(s) * mod(s, 'fab') * SPEED;
-export const spaceRate = (s: GameState) => Math.min(mining(s), fabCap(s)) * BAL.figurinesPerTon;
+export const droneRate = (s: GameState) => BAL.droneMining * s.dMul * boostMul(s) * patSpeed(s) * mod(s, 'mining') * SPEED;
+export const factoryRate = (s: GameState) => BAL.fabThroughput * s.fMul * boostMul(s) * patSpeed(s) * mod(s, 'fab') * SPEED;
+export const mining = (s: GameState, drones = s.drones + (droneBurstLeft(s) > 0 ? BAL.adDroneCount : 0)) => drones * droneRate(s);
+export const fabCap = (s: GameState) => s.fabs * factoryRate(s);
+
+/** Current Space output. Stored matter can sustain full fabrication capacity until the buffer empties. */
+export function spaceOutput(s: GameState) {
+  const miningCapacity = mining(s), fabricationCapacity = fabCap(s);
+  const feed = s.ft > 0 ? Infinity : s.mat > 0 ? miningCapacity : 0;
+  const empty = s.end || (s.mat <= 0 && s.ft <= 0);
+  const limit: 'matter' | 'mining' | 'fabrication' | 'balanced' = empty ? 'matter'
+    : feed < fabricationCapacity ? 'mining' : feed > fabricationCapacity ? 'fabrication' : 'balanced';
+  const rate = empty ? 0 : Math.min(feed, fabricationCapacity) * BAL.figurinesPerTon;
+  return { miningCapacity, fabricationCapacity, rate, limit };
+}
+export const spaceRate = (s: GameState) => spaceOutput(s).rate;

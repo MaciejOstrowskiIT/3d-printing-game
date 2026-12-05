@@ -1,5 +1,5 @@
 import { MATERIAL } from '../../../content/materials';
-import { autoCost, clickCost, clickPower, farmCost, mktCost } from '../../../core/formulas';
+import { autoCost, clickCost, clickPower, farmCost, mktCost, printerRate } from '../../../core/formulas';
 import { act, useS } from '../../store';
 import { count, dur, fmt, li, mass, money, t } from '../../i18n';
 import { BuyButton, CardHead, Item } from '../common';
@@ -23,7 +23,7 @@ export function FilamentAlert() {
 export function Investments() {
   const v = useS(s => ({
     clk: s.clk, clickPow: clickPower(s), clickCost: clickCost(s), zl: s.zl,
-    goal: s.goal, auto: s.auto, spd: s.spd, autoCost: autoCost(s), farmOn: s.farmOn, farm: s.farm, farmCost: farmCost(s), mkt: s.mkt, mktCost: mktCost(s),
+    goal: s.goal, auto: s.auto, printerRate: printerRate(s), autoCost: autoCost(s), farmOn: s.farmOn, farm: s.farm, farmCost: farmCost(s), mkt: s.mkt, mktCost: mktCost(s),
   }));
   return (
     <section class="card workshop-production v-p">
@@ -35,7 +35,7 @@ export function Investments() {
         </Item>
       )}
       {v.goal >= 2 && (
-        <Item className="printer-investment" tabIndex={-1} name={t('autoItem')} sub={t('autoSub', fmt(v.auto), fmt(v.spd, 2))}>
+        <Item className="printer-investment" tabIndex={-1} name={t('autoItem')} sub={t('autoSub', fmt(v.auto), fmt(v.printerRate, 2))}>
           <BuyButton action="auto" cost={v.autoCost} have={v.zl} label={money(v.autoCost)} />
         </Item>
       )}
