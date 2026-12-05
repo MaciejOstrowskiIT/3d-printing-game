@@ -2,7 +2,6 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BAL } from '../../../content/balance';
-import { CLIENT } from '../../../content/clients';
 import { MODEL } from '../../../content/models';
 import type { GameState } from '../../../core/state';
 import { clientOf, clientRep } from '../../../systems/clients';
@@ -12,7 +11,7 @@ import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { count, clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
 import { notifications } from '../../notifications';
 import { platform } from '../../platform';
-import { act, game, mobileView, ui, useS } from '../../store';
+import { act, mobileView, ui, useS } from '../../store';
 import { Meter } from '../common';
 import { RewardedButton } from '../RewardedOffer';
 
@@ -73,7 +72,7 @@ const IconButton = ({ icon, label, main, disabled, onClick }: { icon: string; la
  *  between offer, progress and empty never moves the page. `detail` is the second line on desktop, `short` the only
  *  summary in a narrow card. */
 function Row({ kind, state, icon, title, tag, detail, short, meter, side, children }: {
-  kind: string; state: string; icon: string; title: string; tag?: string; detail: string; short: ComponentChildren;
+  kind: string; state: string; icon: string; title: string; tag?: ComponentChildren; detail: string; short: ComponentChildren;
   meter?: number; side?: ComponentChildren; children?: ComponentChildren;
 }) {
   return (
@@ -93,21 +92,28 @@ function Row({ kind, state, icon, title, tag, detail, short, meter, side, childr
 
 /** Special order: an offer to accept or decline, the accepted order filling up, or the wait for the next client. */
 function SpecialOrderRow() {
-  const o = useS(s => (s.ord ? { ...s.ord, rep: clientRep(s, clientOf(s.ord.c).id) } : null));
+  const o = useS(s => (s.ord ? {
+    ...s.ord,
+    rep: clientRep(s, clientOf(s.ord.c).id),
+    models: [...orderModels(s, s.ord)],
+  } : null));
   const next = useS(s => (s.ord ? 0 : Math.max(0, Math.ceil(s.ordT))));
   if (!o) {
     const detail = next > 0 ? t('ordersNextIn', clock(next)) : t('ordersWait');
     return <Row kind="special" state="empty" icon="📦" title={t('ordersSpecial')} tag={t('ordersNext')} detail={detail}
-      short={<><b>{t('ordersNext')}</b>{next > 0 && <> · {clock(next)}</>}</>} />;
+      short={detail} />;
   }
   const title = t('oFrom', dict().clients[o.c]);
   const repTag = t('clientRep', o.rep, BAL.clientMaxRep);
-  const acceptedModels = orderModels(game.s, o).map(id => MODEL[id]?.name[li()] ?? id).join(', ');
+  const acceptedModels = o.models.map(id => MODEL[id]?.name[li()] ?? id).join(', ');
+  const modelsLine = <span class="ord-models" title={acceptedModels}>{t('ordersModelsShort', acceptedModels)}</span>;
   if (!o.acc) {
     const urgent = o.offer <= URGENT_SECONDS;
     return (
-      <Row kind="special" state={'offer' + (urgent ? ' urgent' : '')} icon="📦" title={title} tag={`${repTag} · ${t('ordersWaiting')}`}
-        detail={`${t('ordersOffer', count('figurines', o.n), fmt(o.time), money(o.pay))} (${acceptedModels})`} short={<b>{t('ordersShort', fmt(o.n), money(o.pay))}</b>}
+      <Row kind="special" state={'offer' + (urgent ? ' urgent' : '')} icon="📦" title={title}
+        tag={<><span class="ord-rep">{repTag}</span><span class="ord-status"> · {t('ordersWaiting')}</span></>}
+        detail={`${t('ordersOffer', count('figurines', o.n), fmt(o.time), money(o.pay))} (${acceptedModels})`}
+        short={<><b class="ord-sum">{t('ordersShort', fmt(o.n), fmt(o.time), money(o.pay))}</b>{modelsLine}</>}
         meter={(100 * o.offer) / BAL.orderOffer} side={<Countdown left={o.offer} total={BAL.orderOffer} />}>
         <IconButton main icon="✓" label={t('accept')} onClick={() => act('oacc')} />
         <IconButton icon="✕" label={t('decline')} onClick={() => act('odec')} />
@@ -115,23 +121,11 @@ function SpecialOrderRow() {
     );
   }
   return (
-    <Row kind="special" state="accepted" icon="📦" title={title} tag={`${repTag} · ${t('ordersInProgress')}`}
+    <Row kind="special" state="accepted" icon="📦" title={title}
+      tag={<><span class="ord-rep">{repTag}</span><span class="ord-status"> · {t('ordersInProgress')}</span></>}
       detail={`${t('oProg', fmt(o.got), fmt(o.n), money(o.pay))} (${acceptedModels}) ${t('oHint')}`}
-      short={<b>{t('ordersProgShort', fmt(o.got), fmt(o.n), money(o.pay))}</b>}
+      short={<><b class="ord-sum">{t('ordersProgShort', fmt(o.got), fmt(o.n), money(o.pay))}</b>{modelsLine}</>}
       meter={(100 * o.got) / o.n} side={<Countdown left={o.left} total={o.time} />} />
-  );
-}
-
-function ClientNote() {
-  const note = useS(s => s.clientNote);
-  const client = note ? CLIENT[note.id] : null;
-  const text = client && note ? client.series[note.step]?.[li()] : null;
-  if (!client || !text) return null;
-  return (
-    <div class="ev story" role="status">
-      <div class="evt"><b>✉️ {client.name[li()]}</b><p>{text}</p></div>
-      <div class="evb"><button onClick={() => act('cnotok')}>{t('clientNoteOk')}</button></div>
-    </div>
   );
 }
 
@@ -189,7 +183,6 @@ export function Orders() {
         <SpecialOrderRow />
         <DailyOrderRow />
       </div>
-      <ClientNote />
     </section>
   );
 }

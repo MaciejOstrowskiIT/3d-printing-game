@@ -64,7 +64,7 @@ export const NOTE_TARGETS: Record<NoteTarget, { go(): void; label: [string, stri
     label: [pl.notifOpenMarket, en.notifOpenMarket],
   },
   story: {
-    go: () => game.s.msg ? goToPanelCard('story') : inboxTarget.go(),
+    go: () => (game.s.msg || game.s.clientNote) ? goToPanelCard('story') : inboxTarget.go(),
     label: [pl.notifOpenStory, en.notifOpenStory],
   },
   power: {

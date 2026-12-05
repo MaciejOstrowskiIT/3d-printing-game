@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { CLIENT } from '../../../content/clients';
 import { STORY_MSG } from '../../../content/story';
 import { MARKET_EVENT } from '../../../content/events';
 import { autobuyOn } from '../../../systems/filament';
@@ -81,7 +82,14 @@ export function NotificationPanel({ close }: { close: () => void }) {
 function describe(kind: NotificationKind, id: string): { title: string; body: string } {
   const s = game.s;
   switch (kind) {
-    case 'story': { const m = STORY_MSG[s.msg ?? '']; return { title: t('toastStory'), body: m ? m.from[li()] : '' }; }
+    case 'story': {
+      if (id.startsWith('story:client:')) {
+        const c = CLIENT[s.clientNote?.id ?? id.split(':')[2]];
+        return { title: t('toastStory'), body: c ? c.name[li()] : '' };
+      }
+      const m = STORY_MSG[s.msg ?? ''];
+      return { title: t('toastStory'), body: m ? m.from[li()] : '' };
+    }
     case 'order': return { title: t('toastOrder'), body: s.ord ? t('oFrom', dict().clients[s.ord.c]) : '' };
     case 'daily': return { title: t('toastDaily'), body: t('dTitle') };
     case 'market': return { title: t('toastMarket'), body: s.mev ? MARKET_EVENT[s.mev.id]?.name[li()] ?? '' : '' };

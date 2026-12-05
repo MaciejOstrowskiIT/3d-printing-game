@@ -84,6 +84,53 @@ for (const { locale, accept, hint } of [
       expect(await card.locator('.ord-row.accepted').textContent()).toContain(hint);
       expect(await height()).toBe(before);
     });
+
+    test('completing an order moves the client note to the notification panel without changing card height', async ({ page }) => {
+      await page.goto('/#debug');
+      await page.waitForFunction(() => Boolean(window.__drk));
+      await load(page, shop({ ord: { ...offer, n: 100, c: 2 }, inv: 500, clients: {}, clientNote: null }));
+      const card = page.locator('.orders-card');
+      const acceptButton = card.getByRole('button', { name: accept, exact: true });
+      await expect(acceptButton).toBeVisible();
+      const before = await box(page);
+
+      await acceptButton.click();
+      await expect(card.locator('.ord-row.empty')).toBeVisible();
+      await expect(card.locator('.story')).toHaveCount(0);
+      expect(await box(page)).toEqual(before);
+
+      await page.locator('.hud-notif .chip').click();
+      await expect(page.locator('.hud-pop.pop-notif .ev.story')).toBeVisible();
+    });
+  });
+}
+
+for (const width of [360, 393]) {
+  test(`phone ${width}px shows all special order details without overflow and keeps one height`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/#debug');
+    await page.waitForFunction(() => Boolean(window.__drk));
+    await page.evaluate(() => document.fonts.ready);
+    const base = { mdls: ['fig', 'bust'], clients: { dentist: { rep: 2, done: 2, maxed: false } } };
+    await load(page, shop({ ...base, ord: { ...offer, c: 2 } }));
+
+    const card = page.locator('.orders-card');
+    const special = card.locator('.ord-row.special');
+    await expect(special.locator('.ord-l1 b')).toBeVisible();
+    await expect(special.locator('.ord-rep')).toBeVisible();
+    await expect(special.locator('.ord-sum')).toBeVisible();
+    await expect(special.locator('.ord-models')).toBeVisible();
+    await expect(special.locator('.countdown')).toBeVisible();
+    expect(await special.locator('.ord-sum').textContent()).toContain('fig.');
+    expect(await special.locator('.ord-sum').textContent()).toContain('90 s');
+    const offerBox = await box(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+    await load(page, shop({ ...base, ord: { ...offer, c: 2, acc: true, got: 300, left: 60 } }));
+    await expect(special.locator('.ord-sum')).toBeVisible();
+    expect(await special.locator('.ord-sum').textContent()).toContain('fig.');
+    expect(await box(page)).toEqual(offerBox);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 }
 

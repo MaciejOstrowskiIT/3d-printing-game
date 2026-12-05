@@ -3,6 +3,7 @@ import { BAL } from '../../../content/balance';
 import { gpu, material } from '../../../core/formulas';
 import { has, type GameState } from '../../../core/state';
 import { canAfford } from '../../../systems/marketEvents';
+import { CLIENT } from '../../../content/clients';
 import { MARKET_EVENT } from '../../../content/events';
 import { STORY_MSG } from '../../../content/story';
 import { CALENDAR_EVENT, calendarOn } from '../../../content/calendar';
@@ -64,6 +65,20 @@ function MarketEffects() {
   );
 }
 
+/** The open regular-client series note (content/clients.ts), dismissed with OK. */
+function ClientNote() {
+  const note = useS(s => s.clientNote);
+  const client = note ? CLIENT[note.id] : null;
+  const text = client && note ? client.series[note.step]?.[li()] : null;
+  if (!client || !text) return null;
+  return (
+    <div class="ev story" role="status" data-note-destination="story" tabIndex={-1}>
+      <div class="evt"><b>✉️ {client.name[li()]}</b><p>{text}</p></div>
+      <div class="evb"><button onClick={() => act('cnotok')}>{t('clientNoteOk')}</button></div>
+    </div>
+  );
+}
+
 /** The open story message (content/story.ts), dismissed with OK. */
 function StoryCard() {
   const id = useS(s => s.msg);
@@ -93,8 +108,9 @@ export function Events({ panel = false }: { panel?: boolean }) {
   const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
   const market = useS(s => s.ph === 1 && (!!s.mev || (panel && (s.mfx.length > 0 || calendarOn(s.today).length > 0))));
   const msg = useS(s => !!s.msg);
+  const clientNote = useS(s => !!s.clientNote);
   const filament = useS(s => panel && !!filamentNotice(s));
-  if (!orders && !brk && !maintenance && !market && !msg && !filament) return panel ? <p class="hint">{t('workshopNoNotices')}</p> : null;
+  if (!orders && !brk && !maintenance && !market && !msg && !clientNote && !filament) return panel ? <p class="hint">{t('workshopNoNotices')}</p> : null;
   return (
     <div class={panel ? 'events' : 'events v-p'} aria-label={t('workshopNotices')} role="region">
       {panel && <FilamentAlert />}
@@ -111,6 +127,7 @@ export function Events({ panel = false }: { panel?: boolean }) {
       )}
       {panel && <OrdersLinks />}
       <StoryCard />
+      <ClientNote />
       <MarketOffer />
       {panel && <MarketEffects />}
     </div>
