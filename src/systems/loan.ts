@@ -1,5 +1,5 @@
 import { BAL } from '../content/balance';
-import { MATERIALS } from '../content/materials';
+import { MATERIAL, MATERIALS, type PrintMaterial } from '../content/materials';
 import { MODELS } from '../content/models';
 import { log, type Ctx } from '../core/ctx';
 import { gpu, spoolPrice } from '../core/formulas';
@@ -14,11 +14,18 @@ import { addMaterial } from './materials';
 
 export const loanFee = (s: GameState) => s.slow > 1 ? BAL.loanFeeRealistic : BAL.loanFee;
 
+function cheapestUnlockedMaterial(s: GameState): PrintMaterial | undefined {
+  let cheapest: PrintMaterial | undefined;
+  for (const material of MATERIALS) {
+    if (s.total >= material.unlockAt && (!cheapest || material.price < cheapest.price)) cheapest = material;
+  }
+  return cheapest;
+}
+
 /** Cheapest spool of any unlocked material (the money the player needs to get going again). */
 export function cheapestSpool(s: GameState): number {
-  let best = Infinity;
-  for (const m of MATERIALS) if (s.total >= m.unlockAt) best = Math.min(best, spoolPrice(s, m));
-  return best;
+  const material = cheapestUnlockedMaterial(s);
+  return material ? spoolPrice(s, material) : Infinity;
 }
 
 /** Stuck: not enough filament for one figurine, none in stock in another material, no money for a spool, nothing to sell. */
@@ -54,12 +61,15 @@ export function takeLoan(s: GameState, ctx: Ctx, amount: number): boolean {
 
 export const RECOVERY_FILAMENT_GRAMS = 1000;
 
-export const canRecoverFilament = (s: GameState) => isStuck(s) && !canFinanceSpool(s);
+export const canRecoverFilament = (s: GameState) => isStuck(s) && s.zl + BAL.loanMax < cheapestSpool(s);
 
-/** Restart printing when another loan cannot cover the minimum purchase. */
+/** Restart printing when even a maximum advance would leave a shortfall. */
 export function recoverFilament(s: GameState): boolean {
   if (!canRecoverFilament(s)) return false;
-  addMaterial(s, s.materialId, RECOVERY_FILAMENT_GRAMS);
+  const active = MATERIAL[s.materialId];
+  const material = active && s.total >= active.unlockAt ? active : cheapestUnlockedMaterial(s);
+  if (!material) return false;
+  addMaterial(s, material.id, RECOVERY_FILAMENT_GRAMS);
   s.warn = false;
   return true;
 }

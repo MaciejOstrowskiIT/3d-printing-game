@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent } from '@testing-library/preact';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { GOALS } from '../src/content/goals';
 import { createGame } from '../src/core/game';
 import { createState, type GameState } from '../src/core/state';
@@ -51,7 +52,7 @@ for (const lang of ['pl', 'en'] as const) {
     });
 
     it('can claim emergency filament from the Workshop when a loan is already open', () => {
-      const state = { ...createState(), total: 500, goal: 2, zl: 0, fil: 0, loan: 100, loanTaken: 100 };
+      const state = { ...createState(), total: 500, goal: 2, zl: -BAL.loanMax, fil: 0, loan: 100, loanTaken: 100 };
       const container = renderHealthyApp(state, lang);
       const workshop = container.querySelector('.materials')!;
       const offer = workshop.querySelector('.loan-offer')!;

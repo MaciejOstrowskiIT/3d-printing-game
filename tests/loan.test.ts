@@ -59,8 +59,21 @@ describe('workshop loan', () => {
   });
 
   it.each([
+    { reason: 'an advance would cover the shortfall', balance: (price: number) => price - 1 },
+    { reason: 'the shortfall equals the loan cap', balance: (price: number) => price - BAL.loanMax },
+    { reason: 'cash already covers the spool', balance: (price: number) => price },
+  ])('refuses free filament with an open loan when $reason', ({ balance }) => {
+    const g = createGame({ state: stuck({ loan: 100, loanTaken: 100 }) });
+    g.s.zl = balance(cheapestSpool(g.s));
+    expect(canTakeLoan(g.s)).toBe(false);
+    expect(canRecoverFilament(g.s)).toBe(false);
+    expect(g.act('recover-filament')).toBe(false);
+    expect(g.s.fil).toBe(0);
+  });
+
+  it.each([
     { reason: 'shortfall above the loan cap', zl: -BAL.loanMax, loan: 0 },
-    { reason: 'outstanding loan', zl: -20, loan: 100 },
+    { reason: 'outstanding loan and shortfall above the cap', zl: -BAL.loanMax, loan: 10 },
   ])('restores sales and ordinary purchasing without ads with $reason', ({ zl, loan }) => {
     const legacy = stuck({ zl, loan, loanTaken: loan, auto: 10 });
     const g = createGame({ state: migrate(JSON.parse(serialize(legacy))), rng: seededRng(1) });
@@ -82,6 +95,26 @@ describe('workshop loan', () => {
 
     expect(g.s.sold).toBeGreaterThan(0);
     expect(g.act('spool')).toBe(true);
+  });
+
+  it('credits the cheapest unlocked material when the selected material is locked', () => {
+    const g = createGame({ state: stuck({ materialId: 'tpu', materialStock: { pla: 5 }, zl: -BAL.loanMax }) });
+    expect(g.act('recover-filament')).toBe(true);
+    expect(g.s.fil).toBe(0);
+    expect(g.s.materialStock).toEqual({ pla: 5 + RECOVERY_FILAMENT_GRAMS });
+    expect(g.act('recover-filament')).toBe(false);
+    expect(g.act('material:pla')).toBe(true);
+    expect(g.s.fil).toBe(5 + RECOVERY_FILAMENT_GRAMS);
+  });
+
+  it('books no supplier-credit cash when production runs out of filament', () => {
+    const g = createGame({ state: stuck({ auto: 1, done: ['autobuy'], amOn: { autobuy: true } }), rng: seededRng(1) });
+    g.tick(1);
+    expect(isStuck(g.s)).toBe(true);
+    expect(g.s.fil).toBe(0);
+    expect(g.s.zl).toBe(0);
+    expect(g.s.finance.reduce((sum, period) => sum + period.cash.filament, 0)).toBe(0);
+    expect(g.s.log.some(entry => entry.k === 'credit')).toBe(false);
   });
 
   it('takes its share of every payment and never makes funds negative', () => {
