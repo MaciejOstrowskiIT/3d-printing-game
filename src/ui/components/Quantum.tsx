@@ -32,7 +32,7 @@ export function Quantum() {
           </div></div>
         </div>
       )}
-      <p class="hint">{v.on ? t('qPower', fmt(v.draw)) + (v.low ? ' ' + t('qLow') : '') : t('qHint', fmt(BAL.quantumCost))}</p>
+      <p class="hint">{v.on ? t('qPower', v.draw) + (v.low ? ' ' + t('qLow') : '') : t('qHint', fmt(BAL.quantumCost))}</p>
     </section>
   );
 }

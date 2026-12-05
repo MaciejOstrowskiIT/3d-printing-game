@@ -177,7 +177,6 @@ const LOG_COUNTS: Partial<Record<keyof Dict['L'], { index: number; noun: CountNo
   off2: { index: 1, noun: 'figurines' },
   offx2f: { index: 0, noun: 'figurines' },
   repN: { index: 0, noun: 'points' },
-  qUpgraded: { index: 0, noun: 'qubitLevels' },
 };
 
 /** Renders a log entry in the current language (argument prefixes are documented in core/state.ts). */
