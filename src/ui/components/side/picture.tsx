@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { fmt, prefs, reducedMotion, setPrefs, t } from '../../i18n';
+import { fmt, prefs, setPrefs, t } from '../../i18n';
 import { buildRoom, roomPrinterCount, roomSignature, type Stage } from '../../scene/room';
 import { roomActivity, specialPrinterCount } from '../../scene/roomPrinters';
 import { mountPrinter } from '../../scene/printer';
 import { animateRoom, type RoomMotion } from '../../scene/roomMotion';
-import { game, printedListeners, useS } from '../../store';
+import { game, printedListeners, useS, ver } from '../../store';
 
 const STAGE_KEY = { garage: 'stGarage', shop: 'stShop', hall: 'stHall', space: 'stSpace' } as const;
 
@@ -21,7 +21,8 @@ export function Picture({ onToggleExpand }: { onToggleExpand: () => void }) {
   const view = !canRoom ? 'close' : prefs.value.view ?? 'room';
 
   useEffect(() => {
-    const p = mountPrinter(closeRef.current!, () => game.s);
+    // Let game updates refresh the parked printer when its animation loop is paused.
+    const p = mountPrinter(closeRef.current!, () => { void ver.value; return game.s; });
     const feed = (share: number) => p.feed(share);
     printedListeners.add(feed);
     return () => { printedListeners.delete(feed); p.destroy(); };
@@ -38,15 +39,14 @@ export function Picture({ onToggleExpand }: { onToggleExpand: () => void }) {
   }, [sig, canRoom]);
 
   // The floor's animations pause while it is scrolled out of view (phones), so they cost nothing there.
-  const [onScreen, setOnScreen] = useState(true);
+  const [onScreen, setOnScreen] = useState(typeof IntersectionObserver !== 'function');
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function' || !roomRef.current) return;
     const io = new IntersectionObserver(entries => setOnScreen(entries[entries.length - 1].isIntersecting));
     io.observe(roomRef.current);
     return () => io.disconnect();
   }, []);
-  const reduced = reducedMotion();
-  useEffect(() => { motion.current?.set({ activity, onScreen, reduced }); }, [activity, onScreen, reduced]);
+  useEffect(() => { motion.current?.set({ activity, onScreen }); }, [activity, onScreen]);
 
   const s = game.s;
   const cap = info.stage === 'space'
