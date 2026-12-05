@@ -99,12 +99,42 @@ export const CardHead = ({ title, aside }: { title: string; aside?: ComponentChi
 /** A patent's shown value: plain text or an amount of money. */
 export const showValue = (v: string | { money: number }) => (typeof v === 'string' ? v : money(v.money));
 
-/** Opens a native modal dialog, traps focus inside it, and restores focus to the trigger when closed. */
+/** Remembers each modal's return-focus target so modal replacement or stacked closes can find a visible trigger. */
+const modalReturnFocus = new WeakMap<HTMLDialogElement, HTMLElement | null>();
+
+function resolveReturnTarget(el: HTMLElement | null): HTMLElement | null {
+  let cur = el;
+  const seen = new Set<HTMLElement>();
+  while (cur && !seen.has(cur)) {
+    seen.add(cur);
+    const host = cur.closest('dialog');
+    if (!host || host.open) return cur.isConnected ? cur : null;
+    cur = modalReturnFocus.get(host) ?? null;
+  }
+  return null;
+}
+
+function restoreFocus(target: HTMLElement | null) {
+  const activeDialog = document.activeElement instanceof HTMLElement ? document.activeElement.closest('dialog[open]') : null;
+  const next = resolveReturnTarget(target);
+  if (!next) return;
+  if (activeDialog && !activeDialog.contains(next)) return;
+  next.focus({ preventScroll: true });
+}
+
+/** Opens a native modal dialog, traps focus inside it, and restores focus to the trigger when closed.
+ *  Returns a helper to close this dialog and restore its trigger before replacing it with another modal. */
 export function useModalDialog(ref: { current: HTMLDialogElement | null }, open: boolean, onOpen?: () => void, onClose?: () => void) {
+  const prevRef = useRef<HTMLElement | null>(null);
+  const restoredRef = useRef(false);
+
   useLayoutEffect(() => {
     const modal = ref.current;
     if (!open || !modal) return;
-    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prev = resolveReturnTarget(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    prevRef.current = prev;
+    restoredRef.current = false;
+    modalReturnFocus.set(modal, prev);
     onOpen?.();
     if (!modal.open) {
       if (typeof modal.showModal === 'function') modal.showModal();
@@ -116,7 +146,18 @@ export function useModalDialog(ref: { current: HTMLDialogElement | null }, open:
         if (typeof modal.close === 'function') modal.close();
         else modal.removeAttribute('open');
       }
-      if (prev && prev.isConnected) prev.focus({ preventScroll: true });
+      if (!restoredRef.current) restoreFocus(prevRef.current);
     };
   }, [open]);
+
+  return (next: () => void) => {
+    const modal = ref.current;
+    if (modal?.open) {
+      if (typeof modal.close === 'function') modal.close();
+      else modal.removeAttribute('open');
+      restoredRef.current = true;
+      restoreFocus(prevRef.current);
+    }
+    next();
+  };
 }
