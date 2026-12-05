@@ -70,7 +70,6 @@ export const dialogsTexts = {
   decline: 'Odrzuć',
   tHint: 'Najedź, zaznacz lub dotknij węzeł, żeby zobaczyć wszystko, czego wymaga.',
   tHintTouch: 'Dotknij węzeł, żeby zobaczyć wszystko, czego wymaga.',
-  saved: 'Postęp zapisuje się w tej przeglądarce.',
   endTitle: 'Wszystko jest figurką',
   again: 'Zagraj jeszcze raz',
   againHint: 'Zeruje warsztat, patenty, osiągnięcia i cały postęp prestiżu.',

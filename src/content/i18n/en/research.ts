@@ -50,8 +50,6 @@ export const researchTexts = {
   rackHint: 'Turns money into compute speed. Memory still caps how much compute you can hold.',
   rackFull: 'Memory is full: racks add nothing until you spend compute or add memory.',
   done: 'Done',
-  first: 'First: {0}',
-  firstSpace: 'First: liftoff',
   needs: 'Needs: {0} ({1}/{2})',
   cQp: '{0} QP',
   tpQuantum: 'Quantum',

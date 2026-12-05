@@ -8,5 +8,4 @@ export const loanTexts = {
   loanRecoveryTake: 'Odbierz {0} darmowego filamentu',
   loanOwed: 'Pożyczka: {0} do spłaty',
   loanRepay: 'Spłać teraz {0}',
-  loanOne: 'Jedna pożyczka naraz. Najpierw spłać obecną.',
 };
