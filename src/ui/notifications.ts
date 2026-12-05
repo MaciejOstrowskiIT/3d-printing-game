@@ -1,6 +1,7 @@
 import { eff } from '../core/formulas';
 import { has, type GameState } from '../core/state';
 import { filamentWarning } from '../systems/filament';
+import { dailyUnlocked } from '../systems/dailyOrder';
 import { dailyRescueOffered } from '../systems/rewarded/dailyRescue';
 import type { NoteTarget } from './noteTargets';
 import { platform } from './platform';
@@ -37,7 +38,7 @@ export function notifications(s: GameState): Notification[] {
   if (weakPower(s)) add('power', 'low', false);
   if (s.brk > 0) add('breakdown', String(s.fails), !(has(s, 'kamera') && s.amOn.kamera));
   if (s.ord) add('order', `${s.ordDone + s.ordFail}:${s.ord.c}:${s.ord.n}`, !s.ord.acc);
-  if (s.dord && s.dord.day === s.dday && (!s.dord.done || (dailyRescueOffered(s) && platform.rewardedAvailable))) {
+  if (dailyUnlocked(s) && s.dord && s.dord.day === s.dday && (!s.dord.done || (dailyRescueOffered(s) && platform.rewardedAvailable))) {
     add('daily', String(s.dord.day), false);
   }
   if (s.mev) add('market', `${s.mev.id}:${s.mev.cost}`, true);
