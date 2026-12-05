@@ -73,6 +73,8 @@ export const dialogsTexts = {
   saved: 'Progress is saved in this browser.',
   endTitle: 'Everything is a figurine',
   again: 'Play again',
+  againHint: 'Erases your workshop, patents, achievements and all prestige progress.',
+  againSure: 'Sure? This erases your workshop, patents and prestige progress',
   reset: 'Start over',
   sure: 'Sure? Click again',
   endTxt: 'The whole asteroid belt became prints. {0} in total, and the first one was made in a garage.',

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, within } from '@testing-library/preact';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, within } from '@testing-library/preact';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BAL, setPace } from '../src/content/balance';
 import { GOALS } from '../src/content/goals';
 import { rate1 } from '../src/core/formulas';
@@ -64,6 +64,56 @@ for (const lang of ['pl', 'en'] as const) {
       expect(game.s.fil).toBe(RECOVERY_FILAMENT_GRAMS);
       expect(game.s.loan).toBe(state.loan);
       expect(workshop.querySelector('.loan-offer')).toBeNull();
+    });
+
+    it('confirms for four seconds before Play again resets workshop and prestige progress', () => {
+      const finished = states.get('finished');
+      if (!finished) throw new Error('Missing bot checkpoint: finished');
+      const state: GameState = {
+        ...structuredClone(finished),
+        meta: { patents: 5, earned: 5, runs: 2, pat: { speed: 1 } },
+      };
+      vi.useFakeTimers();
+      try {
+        const container = renderHealthyApp(state, lang);
+        const endDialog = container.querySelector<HTMLElement>('dialog.end')!;
+        const button = within(endDialog).getByRole('button', { name: t('again') });
+        const hintId = button.getAttribute('aria-describedby');
+        expect(hintId).toBeTruthy();
+        expect(endDialog.querySelector(`#${hintId}`)?.textContent).toBe(t('againHint'));
+
+        button.focus();
+        expect(document.activeElement).toBe(button);
+
+        // One click enters confirmation without resetting.
+        fireEvent.click(button);
+        expect(button.textContent).toBe(t('againSure'));
+        expect(document.activeElement).toBe(button);
+        expect(game.s.end).toBe(true);
+        expect(game.s.total).toBe(state.total);
+        expect(game.s.meta.patents).toBe(5);
+        expect(game.s.meta.runs).toBe(2);
+
+        // After 4 seconds, confirmation expires and the next click still preserves the run.
+        act(() => { vi.advanceTimersByTime(4000); });
+        expect(button.textContent).toBe(t('again'));
+        fireEvent.click(button);
+        expect(button.textContent).toBe(t('againSure'));
+        expect(game.s.end).toBe(true);
+        expect(game.s.meta.patents).toBe(5);
+
+        // A second click within the 4-second window resets the run and prestige progress.
+        act(() => { vi.advanceTimersByTime(3999); });
+        expect(button.textContent).toBe(t('againSure'));
+        fireEvent.click(button);
+        expect(game.s.end).toBe(false);
+        expect(game.s.total).toBe(0);
+        expect(game.s.meta.patents).toBe(0);
+        expect(game.s.meta.runs).toBe(0);
+        expect(container.querySelector('dialog.end')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
