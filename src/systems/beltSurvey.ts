@@ -41,6 +41,7 @@ export const haulTons = (s: GameState) => Math.min(s.mat, s.mat0 * BAL.surveyHau
 export function pickSurvey(s: GameState, ctx: Ctx, pick: string): boolean {
   if (surveysWaiting(s) <= 0 || (pick !== 'boost' && pick !== 'haul')) return false;
   if (pick === 'boost') {
+    s.svBoost = (s.svBoost ?? 0) + 1;
     s.dMul *= BAL.surveyBoost;
     s.fMul *= BAL.surveyBoost;
   } else {

@@ -2,6 +2,7 @@ import { STORY } from '../content/story';
 import { ACHIEVEMENTS } from '../content/achievements';
 import { NODE } from '../content/tree';
 import { opsCap } from './formulas';
+import { restoreBeltMultipliers } from './slices/beltSurvey';
 import { createState, SAVE_VERSION, type GameState } from './state';
 import { validSave } from './saveValidation';
 
@@ -57,14 +58,12 @@ export function migrate(raw: unknown): GameState {
   if (!validSave(s, defaults)) throw new Error('Invalid saved progress');
   // Older lines with Self-replication cannot distinguish manual and automatic builds.
   if (!Object.hasOwn(r, 'autoDroneBuilt')) s.autoDroneBuilt = s.done.includes('autobud');
-  // These multipliers come exclusively from research. Rebuild them from the
-  // purchased projects, on a scratch state so one-time rewards never replay.
+  // Rebuild research multipliers on a scratch state so one-time rewards never replay.
   const researched = createState();
   for (const id of s.done) NODE[id].fx?.(researched);
   s.spd = researched.spd;
   s.dem = researched.dem;
-  s.dMul = researched.dMul;
-  s.fMul = researched.fMul;
+  restoreBeltMultipliers(s, researched, Object.hasOwn(r, 'svBoost'));
   if (!hadAchievements) s.ach = ACHIEVEMENTS.filter(a => a.check(s)).map(a => a.id);
   // Saves from before story messages: milestones already passed count as read, so nobody gets a backlog of notes.
   if (!hadStory) s.story = STORY.filter(m => m.when(s)).map(m => m.id);
