@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   layout:
@@ -47,3 +48,16 @@ jobs:
             playwright-report/
             e2e/out/
           retention-days: 7
+      - name: Open or update an issue on failure
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          n=$(gh issue list --label layout-nightly --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "Nightly layout check failed again: $url"
+          else
+            gh label create layout-nightly --color D93F0B --description "Nightly layout stability failure" 2>/dev/null || true
+            gh issue create --label layout-nightly --title "Nightly layout stability check failed" --body "The @layout checks failed on main: $url"
+          fi
