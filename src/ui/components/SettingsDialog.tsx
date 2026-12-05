@@ -19,7 +19,7 @@ export function SettingsDialog() {
   const open = dialog.value === 'settings';
   const ref = useRef<HTMLDialogElement>(null);
   const [sure, setSure] = useState(false);
-  useModalDialog(ref, open, () => setSure(false));
+  const replaceModal = useModalDialog(ref, open, () => setSure(false));
   useEffect(() => {
     if (!open || !sure) return;
     const timeout = setTimeout(() => setSure(false), 4000);
@@ -108,7 +108,7 @@ export function SettingsDialog() {
         {open && <StatsSetting />}
 
         <div class="set-row set-actions">
-          <button onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>
+          <button onClick={() => replaceModal(() => { dialog.value = 'save'; })}>{t('sOpen')}</button>
           <button onClick={restart}>{sure ? t('sure') : t('reset')}</button>
         </div>
       </div>

@@ -192,6 +192,22 @@ test.describe('keyboard', () => {
       await expect(btn).toBeFocused();
     }
 
+    // Opening Save from Settings focuses Save and returns focus to the Settings trigger on Escape.
+    const settingsBtn = page.locator('.side .settings').getByRole('button', { name: 'Settings', exact: true });
+    await settingsBtn.focus();
+    await page.keyboard.press('Enter');
+    const settingsDlg = page.getByRole('dialog', { name: 'Settings' });
+    await expect(settingsDlg).toBeVisible();
+    const openSave = settingsDlg.getByRole('button', { name: 'Save & load', exact: true });
+    await openSave.focus();
+    await page.keyboard.press('Enter');
+    const saveDlg = page.getByRole('dialog', { name: 'Save & load' });
+    await expect(saveDlg).toBeVisible();
+    await expect(saveDlg.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(saveDlg).toBeHidden();
+    await expect(settingsBtn).toBeFocused();
+
     // Price editor: adjust with button and reset draft with Escape (manual pricing).
     await page.evaluate(save => window.__drk!.load(save), JSON.stringify({ ...createState(), goal: 1, total: 10 }));
     const priceInput = page.locator('.price-form input');
