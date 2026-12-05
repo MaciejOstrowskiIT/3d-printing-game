@@ -8,7 +8,7 @@ import { validMarketState } from '../systems/marketEvents';
 import { validMaterialState } from '../systems/materials';
 import { validFleet } from '../systems/fleet';
 import { validPrinterTypes } from '../systems/printerTypes';
-import { validInventory } from '../systems/inventory';
+import { validInventory, validModelPrice } from '../systems/inventory';
 import { validModelState } from '../systems/models';
 import { validOfflineBonus } from '../systems/offlineBonus';
 import { validRewarded } from '../systems/rewarded';
@@ -23,6 +23,7 @@ import { validPolish } from '../systems/qualityPolish';
 import { validRacks } from '../systems/serverRacks';
 import { validSlices } from './slices';
 import { validSurveys } from '../systems/beltSurvey';
+import { TUTORIAL_PACE } from '../systems/tutorial';
 import type { GameState } from './state';
 import { validWorkshopName } from './workshopName';
 
@@ -54,6 +55,27 @@ function validQuantum(s: GameState) {
     Number.isFinite(s.qp) && s.qp >= 0 && (s.qOn || s.qp === 0);
 }
 
+function validSpool(s: GameState) {
+  return s.spool >= BAL.spoolMin && s.spool <= BAL.spoolMax &&
+    (s.spoolG === 1000 || s.spoolG === 5000) && s.spoolT >= 0 && s.spoolT <= BAL.spoolEvery[1] &&
+    s.spoolD >= BAL.spoolMin / BAL.spoolMax - 1 && s.spoolD <= BAL.spoolMax / BAL.spoolMin - 1;
+}
+
+function validBreakdown(s: GameState) {
+  // The timers can retain a tick's overshoot. The tutorial starts with a long timer that technicians can extend.
+  const maxTick = 2 * TUTORIAL_PACE;
+  const maxTimer = s.techs.reduce(limit => limit / BAL.technicianBreakdown, 1e6);
+  return s.brk >= 0 && s.brk <= 1 && integer(s.brkC, 0, 6) && integer(s.fails) &&
+    s.brkT >= -maxTick && s.brkT <= maxTimer &&
+    s.fixT >= -maxTick && s.fixT <= BAL.cameraFix;
+}
+
+function validSpaceResources(s: GameState) {
+  // Older saves started with 40 million tonnes. Allow rounding error from transferring matter over many ticks.
+  return s.mat0 > 0 && s.mat0 <= Math.max(4e7, BAL.beltMatter) && s.mat >= 0 && s.mat <= s.mat0 &&
+    s.ft >= 0 && s.mat + s.ft <= s.mat0 * (1 + 1e-9);
+}
+
 /** Check persisted data before any simulation, achievement lookup or offline reward. */
 export function validSave(s: GameState, defaults: GameState) {
   for (const key of Object.keys(defaults) as (keyof GameState)[]) {
@@ -64,7 +86,8 @@ export function validSave(s: GameState, defaults: GameState) {
   }
   if (!integer(s.goal, 0, GOALS.length) || !integer(s.ph, 1, 2) || !integer(s.br, 0, 3) ||
       !integer(s.col, 0, COLORS.length - 1) || !integer(s.trend, 0, COLORS.length - 1) ||
-      !['w', 'r', 'a'].includes(s.tab) || s.total < 0 || s.manualWork < 0 || s.g <= 0 || s.price <= 0) return false;
+      !['w', 'r', 'a'].includes(s.tab) || s.total < 0 || s.manualWork < 0 || s.g <= 0) return false;
+  if (!validSpool(s) || s.sacc < 0 || s.sacc >= 1 || s.acc < 0 || s.acc >= 1 || !validSpaceResources(s)) return false;
   if (![s.auto, s.farm, s.mkt, s.rep, s.drones, s.fabs, s.panels, s.sold].every(v => integer(v)) ||
       !integer(s.proc, 1) || !integer(s.mem, 1) || s.proc + s.mem - 2 > s.rep) return false;
   if (!Array.isArray(s.done) || !s.done.every(id => typeof id === 'string' && Object.hasOwn(NODE, id)) ||
@@ -81,7 +104,8 @@ export function validSave(s: GameState, defaults: GameState) {
   if (!validHints(s.hints)) return false;
   const kept = KEPT_AUTOMATION[s.meta.pat.keep ?? 0];
   if (s.done.some(id => !kept.includes(id) && savedPrereqMissing(s.done, NODE[id]))) return false;
-  if (!validMarketState(s) || !validModelState(s) || !validInventory(s) || !validPrinterTypes(s) || !validFleet(s) || !validMaterialState(s) || !validOfflineBonus(s) || ![1, BAL.realisticSlow].includes(s.slow) || !validDailyState(s) || !validStoryState(s) || s.play < 0) return false;
+  if (!validMarketState(s) || !validModelState(s) || !validModelPrice(s.price, s.mdl) || !validInventory(s) || !validPrinterTypes(s) || !validFleet(s) || !validMaterialState(s) || !validOfflineBonus(s) || ![1, BAL.realisticSlow].includes(s.slow) || !validDailyState(s) || !validStoryState(s) || s.play < 0) return false;
+  if (!validBreakdown(s)) return false;
   if (!validWorkshopStats(s) || !validQuantum(s) || !validRewarded(s) || !validRunStats(s)) return false;
   if (!validSurge(s)) return false;
   if (!validPatentBonus(s)) return false;
