@@ -19,6 +19,7 @@ export const hudTexts = {
   notifReceived: 'Received',
   notifClearAll: 'Clear all',
   notifDismiss: 'Remove notification',
+  toastDismiss: 'Dismiss notification',
   notifNone: 'No notifications. Orders, messages and breakdowns will show up here.',
   toastStory: 'New message',
   toastOrder: 'New order',

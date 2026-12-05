@@ -125,18 +125,18 @@ describe('toasts and the notification inbox', () => {
     await waitFor(() => expect(c.querySelector('.note-toast b')?.textContent).toBe(body));
   });
 
-  it.each(['click', 'Enter', ' '])('takes a filament toast to the purchase action via %j', async activation => {
+  it('takes a filament toast to the purchase action via its action button', async () => {
     const c = renderHealthyApp(shop(), 'en');
     loadDebugState(shop({ fil: 1, zl: 1000 }));
-    const toast = await waitFor(() => {
-      const el = c.querySelector('.note-toast');
+    const open = await waitFor(() => {
+      const el = c.querySelector<HTMLButtonElement>('.note-toast .note-toast-open');
       expect(el?.textContent).toContain('Filament');
       return el!;
     });
+    expect(open.tagName).toBe('BUTTON');
     const go = vi.spyOn(NOTE_TARGETS.filament, 'go');
     try {
-      if (activation === 'click') fireEvent.click(toast);
-      else fireEvent.keyDown(toast, { key: activation });
+      fireEvent.click(open);
       expect(go).toHaveBeenCalledOnce();
     } finally {
       go.mockRestore();
@@ -202,16 +202,43 @@ describe('toasts and the notification inbox', () => {
     expect(inbox.value).toHaveLength(1);
   });
 
-  it('opens the inbox for a toast without a target', async () => {
+  it('opens the inbox and clears the toast for a notification without a target', async () => {
     const c = renderHealthyApp(shop(), 'en');
     pushNote({ icon: '🔓', title: 'Unlocked', body: 'New market events' });
-    const toast = await waitFor(() => {
-      const el = c.querySelector('.note-toast');
+    const open = await waitFor(() => {
+      const el = c.querySelector('.note-toast .note-toast-open');
       expect(el).not.toBeNull();
       return el!;
     });
-    fireEvent.click(toast);
+    fireEvent.click(open);
     await waitFor(() => expect(c.querySelector('.pop-notif .notif-list li')).not.toBeNull());
+    expect(noteToasts.value).toHaveLength(0);
+    expect(inbox.value).toHaveLength(1);
+  });
+
+  it('announces the first toast in an always-mounted live region and dismisses toasts via button without navigating', async () => {
+    const c = renderHealthyApp(shop({ tab: 'w' }), 'en');
+    const announcer = c.querySelector('.note-toast-announcer[aria-live="polite"]')!;
+    expect(announcer).not.toBeNull();
+    expect(announcer.textContent).toBe('');
+
+    pushNote({ icon: '🔧', title: 'Printer breakdown', body: 'A printer broke down', target: 'repair' });
+    const dismiss = await waitFor(() => {
+      const el = c.querySelector<HTMLButtonElement>('.note-toast .note-toast-dismiss');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(c.querySelector('.note-toasts')?.getAttribute('aria-live')).toBeNull();
+    expect(c.querySelector('.note-toast-announcer[aria-live="polite"]')).toBe(announcer);
+    await waitFor(() => expect(announcer.textContent).toBe('Printer breakdown: A printer broke down'));
+    expect(dismiss.getAttribute('aria-label')).toBe('Dismiss notification');
+
+    fireEvent.click(dismiss);
+    await waitFor(() => expect(c.querySelector('.note-toast')).toBeNull());
+    expect(c.querySelector('.hud-pop')).toBeNull();
+    expect(game.s.tab).toBe('w');
+    expect(inbox.value).toHaveLength(1);
+    expect(announcer.textContent).toBe('Printer breakdown: A printer broke down');
   });
 
   it('swiping a toast away hides only the toast; the notification stays in the panel until cleared there', async () => {
