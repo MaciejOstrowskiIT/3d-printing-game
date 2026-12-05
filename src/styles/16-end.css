@@ -9,6 +9,10 @@ dialog.end::backdrop{background:transparent}
 .end .hint{color:color-mix(in srgb,currentColor 72%,transparent)}
 .end .end-actions{margin-top:12px}
 .end .end-actions button{margin:0}
+.end .end-actions .end-primary{background:var(--or);border-color:var(--or);color:var(--onOr)}
+.end .end-actions .end-primary:hover:not(:disabled){background:var(--orD);border-color:var(--orD);color:var(--onOr)}
+.end .end-actions .end-secondary{background:var(--card);border-color:var(--or);color:var(--ink)}
+.end .end-actions .end-secondary:hover:not(:disabled){background:var(--orS);border-color:var(--or);color:var(--ink)}
 .run-block{margin-top:22px;text-align:left}
 .run-block h3{margin:0 0 8px;font-size:15px;letter-spacing:.02em}
 .run-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:8px;margin-top:10px}
