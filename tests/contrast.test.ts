@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import css from '../src/styles/01-base.css?raw';
+import progressCss from '../src/styles/06-progress.css?raw';
+import endCss from '../src/styles/16-end.css?raw';
+import endTsx from '../src/ui/components/End.tsx?raw';
 
 /** Colour tokens from 01-base.css, resolved for each theme (`light-dark(a,b)` → a in light, b in dark). */
 const root = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
@@ -81,4 +84,56 @@ describe('colour contrast of text tokens', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 2);
   });
+});
+
+/** Extracts `--token` names for `background` and `color` from a single CSS rule matching `selector`. */
+const ruleTokenPair = (sheet: string, selector: string) => {
+  const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = sheet.match(new RegExp(`${esc}\\{([^}]*)\\}`));
+  if (!m) return null;
+  const bg = m[1].match(/(?:^|;)background:var\(--([\w-]+)\)/)?.[1];
+  const fg = m[1].match(/(?:^|;)color:var\(--([\w-]+)\)/)?.[1];
+  return bg && fg ? { bg, fg } : null;
+};
+
+describe('end screen prestige actions', () => {
+  it('assigns distinct primary and secondary classes without mixing .btn-main', () => {
+    expect(endTsx).toMatch(/<PrestigeButton\s+class="end-primary big"\s*\/>/);
+    expect(endTsx).toMatch(/<PrestigeButton\s+class="end-secondary big"\s+realistic\s*\/>/);
+    expect(endTsx).not.toContain('btn-main');
+  });
+
+  it('keeps .end-actions .big sizing-only so secondary actions are not forced orange', () => {
+    const m = progressCss.match(/\.end-actions \.big\{([^}]*)\}/);
+    expect(m).not.toBeNull();
+    expect(m![1]).not.toMatch(/background:|color:/);
+  });
+
+  const primary = ruleTokenPair(endCss, '.end .end-actions .end-primary');
+  const primaryHover = ruleTokenPair(endCss, '.end .end-actions .end-primary:hover:not(:disabled)');
+  const secondary = ruleTokenPair(endCss, '.end .end-actions .end-secondary');
+  const secondaryHover = ruleTokenPair(endCss, '.end .end-actions .end-secondary:hover:not(:disabled)');
+
+  it('uses visually distinct surfaces for primary and secondary actions', () => {
+    expect(primary).not.toBeNull();
+    expect(primaryHover).not.toBeNull();
+    expect(secondary).not.toBeNull();
+    expect(secondaryHover).not.toBeNull();
+    expect(primary!.bg).not.toBe(secondary!.bg);
+    expect(primaryHover!.bg).not.toBe(secondaryHover!.bg);
+  });
+
+  for (const [name, tk] of [
+    ['light', tokens(0)],
+    ['dark', tokens(1)],
+    ['contrast', contrastTokens()],
+  ] as const) {
+    it(`${name}: primary and secondary prestige actions meet 4.5:1 at rest and on hover`, () => {
+      for (const pair of [primary!, primaryHover!, secondary!, secondaryHover!]) {
+        expect(tk[pair.fg], `--${pair.fg}`).toBeDefined();
+        expect(tk[pair.bg], `--${pair.bg}`).toBeDefined();
+        expect(contrast(tk[pair.fg], tk[pair.bg])).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
 });

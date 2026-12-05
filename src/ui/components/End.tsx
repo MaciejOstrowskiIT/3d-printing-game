@@ -28,8 +28,8 @@ export function End() {
           <PatentPreview />
           <PatentBonusOffer />
           <div class="end-actions">
-            <PrestigeButton class="btn-main big" />
-            <PrestigeButton class="big" realistic />
+            <PrestigeButton class="end-primary big" />
+            <PrestigeButton class="end-secondary big" realistic />
           </div>
         </section>
         <GoalsTimeline r={r} />
