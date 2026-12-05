@@ -1,3 +1,5 @@
+import { AUTOMATIONS } from './tree';
+
 type L = [string, string];
 
 export interface Patent {
@@ -38,5 +40,5 @@ export const KEPT_AUTOMATION: string[][] = [
   [],
   ['kamera', 'autobuy'],
   ['kamera', 'autobuy', 'autocena', 'automkt'],
-  ['kamera', 'autobuy', 'autocena', 'automkt', 'autodruk', 'autopkt'],
+  AUTOMATIONS.filter(id => id !== 'zarzad'),
 ];
