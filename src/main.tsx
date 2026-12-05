@@ -9,10 +9,14 @@ import { platform } from './ui/platform';
 import { initAnalytics } from './ui/analytics';
 import { applyConsentHash } from './ui/consent';
 import { reloadPrefs } from './ui/i18n';
+import { reloadUiScale } from './ui/uiScale';
 import { installDebugHook } from './ui/debug';
 import { loadSavedGame, startLoop } from './ui/store';
 import { installPerformanceRecorder } from './ui/qaPerformance';
 import { installGoalUnlocks } from './ui/goalUnlocks';
+
+// Apply per-device UI scale before boot/first render so the page never jumps on load.
+reloadUiScale();
 
 async function boot() {
   await platform.init();

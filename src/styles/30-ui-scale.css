@@ -1,0 +1,83 @@
+/* Per-device UI scale (#429): zooms the whole game root (#app) via CSS zoom when not at 100%.
+   Viewport-height lengths inside the zoomed root are divided by --ui-scale so 100vh/100dvh still fill the screen. */
+:root[data-ui-scale] #app {
+  zoom: var(--ui-scale, 1);
+}
+
+:root[data-ui-scale] .title-screen {
+  min-height: calc(100vh / var(--ui-scale, 1));
+  min-height: calc(100dvh / var(--ui-scale, 1));
+}
+
+:root[data-ui-scale] .modal-box {
+  max-height: calc(100vh / var(--ui-scale, 1) - 32px);
+}
+
+:root[data-ui-scale] .away .modal-box,
+:root[data-ui-scale] .save-conflict .modal-box {
+  max-height: calc(100dvh / var(--ui-scale, 1) - 32px);
+}
+
+:root[data-ui-scale] .hud-pop {
+  max-height: min(calc(72vh / var(--ui-scale, 1)), 640px);
+}
+
+:root[data-ui-scale] .menu-sheet .modal-box {
+  max-height: min(calc(70vh / var(--ui-scale, 1)), calc(100vh / var(--ui-scale, 1) - 100px));
+  max-height: min(calc(70dvh / var(--ui-scale, 1)), calc(100dvh / var(--ui-scale, 1) - 100px));
+}
+
+@media (min-width: 821px) {
+  :root[data-ui-scale] .app {
+    min-height: calc(100vh / var(--ui-scale, 1));
+  }
+
+  :root[data-ui-scale] .side {
+    height: calc(100vh / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
+  }
+}
+
+@media (max-width: 820px) {
+  :root[data-ui-scale] #app:has(> .app) {
+    height: calc(100vh / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
+  }
+
+  :root[data-ui-scale] .hud > .hud-pop.hud-pop {
+    max-height: min(calc(70vh / var(--ui-scale, 1)), calc(100vh / var(--ui-scale, 1) - 258px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
+    max-height: min(calc(70dvh / var(--ui-scale, 1)), calc(100dvh / var(--ui-scale, 1) - 258px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
+  }
+}
+
+/* Settings row for UI scale */
+.set-ui-scale-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.set-ui-scale-head label {
+  font-weight: 700;
+}
+
+.set-ui-scale-reset {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.84375rem;
+}
+
+.set-ui-scale-range {
+  grid-template-columns: 1fr auto;
+}
+
+.set-ui-scale-range output {
+  min-width: 4ch;
+}
+
+@media (max-width: 820px) {
+  .set-ui-scale-reset {
+    min-height: 44px;
+  }
+}

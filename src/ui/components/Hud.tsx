@@ -9,6 +9,7 @@ import { NOTE_TARGETS } from '../noteTargets';
 import { powerPercent, weakPower } from '../notifications';
 import { currentSecondIncome } from '../../systems/workshopStats';
 import { hudOpenRequest, hudPop, useDisplayS, useS } from '../store';
+import { uiZoomFactor } from '../uiScale';
 import { WorkshopStats } from './WorkshopStats';
 import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
@@ -53,8 +54,10 @@ export function Hud() {
     opener.current = el;
     const bar = hud.current?.getBoundingClientRect(), chip = el.getBoundingClientRect();
     if (!bar) return;
-    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, bar.width - 16);
-    setPop({ id, left: Math.max(8, Math.min(chip.left - bar.left, bar.width - width - 8)), focus });
+    const z = uiZoomFactor();
+    const barW = bar.width / z;
+    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, barW - 16);
+    setPop({ id, left: Math.max(8, Math.min((chip.left - bar.left) / z, barW - width - 8)), focus });
   };
   const control: PopControl = {
     open: pop?.id ?? null, show,

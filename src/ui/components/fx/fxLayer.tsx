@@ -3,6 +3,7 @@ import { incomeSinceLoad } from '../../../systems/workshopStats';
 import { allowed, BURST_GAP_MS, BURST_SIZE, COIN_GAP_MS, coinCount, type BurstKind } from '../../fxPlan';
 import { reducedMotion } from '../../i18n';
 import { game, pageVisible } from '../../store';
+import { uiZoomFactor } from '../../uiScale';
 
 /** Overlay for decorative effects: coins flying from the Stock tile to the Funds tile when sales pay, and a short
  *  confetti burst on a goal, a new phase, a prestige or an achievement. Everything lives in one fixed, click-through
@@ -33,7 +34,8 @@ export function FxLayer() {
     };
     const center = (el: Element | null | undefined): [number, number] | null => {
       const r = el?.getBoundingClientRect();
-      return r && r.width > 0 ? [r.left + r.width / 2 - 5, r.top + r.height / 2 - 5] : null;
+      const z = uiZoomFactor();
+      return r && r.width > 0 ? [(r.left + r.width / 2) / z - 5, (r.top + r.height / 2) / z - 5] : null;
     };
     const chips = () => [...document.querySelectorAll('.chips .chip.has-pop')].filter(e => e.getClientRects().length > 0);
 
@@ -60,7 +62,8 @@ export function FxLayer() {
       if (reducedMotion() || now - lastBurst < BURST_GAP_MS || document.hidden) return;
       lastBurst = now;
       const n = allowed(BURST_SIZE[kind], active.size);
-      const cx = window.innerWidth / 2 - 4, cy = Math.min(220, window.innerHeight * 0.3);
+      const z = uiZoomFactor();
+      const cx = window.innerWidth / (2 * z) - 4, cy = Math.min(220, (window.innerHeight / z) * 0.3);
       for (let i = 0; i < n; i++) {
         const angle = (Math.PI * 2 * i) / n + (i % 2) * 0.3, dist = 70 + (i % 4) * 28;
         spawn(`background:${colors[i % colors.length]};border-radius:2px`, [cx, cy], [cx + Math.cos(angle) * dist, cy + Math.sin(angle) * dist + 40], 900 + (i % 3) * 120, 0, 180 + i * 40);
