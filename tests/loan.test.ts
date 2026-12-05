@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BAL } from '../src/content/balance';
+import { seededRng } from '../src/core/ctx';
 import { createGame } from '../src/core/game';
 import { migrate, serialize } from '../src/core/save';
 import { createState, type GameState } from '../src/core/state';
-import { canTakeLoan, isStuck, suggestedLoan } from '../src/systems/loan';
+import { canRecoverFilament, canTakeLoan, cheapestSpool, isStuck, RECOVERY_FILAMENT_GRAMS, suggestedLoan } from '../src/systems/loan';
 import { bookCash } from '../src/systems/workshopStats';
 
 const stuck = (over: Partial<GameState> = {}): GameState =>
-  ({ ...createState(), total: 500, goal: 2, zl: 0, fil: 0, inv: 0, brkT: 1e9, mevT: 1e9, ordT: 1e9, msgT: -1e9, ...over });
+  ({ ...createState(), total: 500, goal: 2, zl: 0, fil: 0, inv: 0, brkT: 1e9, mevT: BAL.marketEventEvery[1], ordT: 1e9, msgT: -1e9, ...over });
 
 describe('workshop loan', () => {
   it('detects a stuck player and only then offers a loan', () => {
@@ -28,6 +29,59 @@ describe('workshop loan', () => {
     expect(g.s.loan).toBe(Math.ceil(200 * (1 + BAL.loanFee)));
     expect(canTakeLoan(g.s)).toBe(false);
     expect(g.act('loan:100')).toBe(false);
+  });
+
+  it('offers the loan on a live tick and funds a spool without taking inadequate credit', () => {
+    const g = createGame({ state: stuck({ fil: 1 }) });
+    g.tick(1);
+    expect(g.s.fil).toBe(0);
+    expect(g.s.zl).toBe(0);
+    expect(canTakeLoan(g.s)).toBe(true);
+    expect(g.act('recover-filament')).toBe(false);
+    expect(g.act('loan:1')).toBe(false);
+    expect(g.act(`loan:${suggestedLoan(g.s)}`)).toBe(true);
+    expect(g.act('spool')).toBe(true);
+    const before = g.s.total;
+    for (let second = 0; second < 10; second++) g.tick(1);
+    expect(g.s.total).toBeGreaterThan(before);
+  });
+
+  it('finances the cheapest available spool from a legacy negative balance', () => {
+    const legacy = stuck({ zl: -100, materialId: 'petg', materialStock: { pla: 0 } });
+    const g = createGame({ state: migrate(JSON.parse(serialize(legacy))), rng: seededRng(1) });
+    g.tick(1);
+    const amount = suggestedLoan(g.s);
+    expect(amount).toBe(Math.ceil((cheapestSpool(g.s) + 100) / 10) * 10);
+    expect(g.act(`loan:${amount}`)).toBe(true);
+    expect(g.act('spool:pla')).toBe(true);
+    expect(g.act('material:pla')).toBe(true);
+    expect(g.s.fil).toBe(g.s.spoolG);
+  });
+
+  it.each([
+    { reason: 'shortfall above the loan cap', zl: -BAL.loanMax, loan: 0 },
+    { reason: 'outstanding loan', zl: -20, loan: 100 },
+  ])('restores sales and ordinary purchasing without ads with $reason', ({ zl, loan }) => {
+    const legacy = stuck({ zl, loan, loanTaken: loan, auto: 10 });
+    const g = createGame({ state: migrate(JSON.parse(serialize(legacy))), rng: seededRng(1) });
+    g.tick(1);
+    expect(canTakeLoan(g.s)).toBe(false);
+    expect(g.act(`loan:${BAL.loanMax}`)).toBe(false);
+    expect(canRecoverFilament(g.s)).toBe(true);
+    expect(g.act('recover-filament')).toBe(true);
+    expect(g.s.fil).toBe(RECOVERY_FILAMENT_GRAMS);
+    expect(g.s.zl).toBe(zl);
+    expect(g.s.loan).toBe(loan);
+    expect(g.act('recover-filament')).toBe(false);
+
+    for (let second = 0; second < 3600 && g.s.zl < cheapestSpool(g.s); second++) {
+      if (canRecoverFilament(g.s)) expect(g.act('recover-filament')).toBe(true);
+      if (canTakeLoan(g.s)) expect(g.act(`loan:${suggestedLoan(g.s)}`)).toBe(true);
+      g.tick(1);
+    }
+
+    expect(g.s.sold).toBeGreaterThan(0);
+    expect(g.act('spool')).toBe(true);
   });
 
   it('takes its share of every payment and never makes funds negative', () => {
