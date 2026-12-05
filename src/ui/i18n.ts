@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { massText } from '../core/units';
 import { ACH } from '../content/achievements';
 import { MARKET_EVENT } from '../content/events';
@@ -135,14 +135,27 @@ export function noun(key: CountNoun, amount: number, digits = 0): string {
 export const count = (key: CountNoun, amount: number, digits = 0) => `${fmt(amount, digits)} ${noun(key, amount, digits)}`;
 
 /** Reduced motion: the player's choice, or the system setting until they choose. */
-export const reducedMotion = (): boolean => prefs.value.motion ?? systemReducedMotion();
+export const reducedMotion = (): boolean => prefs.value.motion ?? reducedMotionQuery()?.matches ?? false;
 
 // The media query list is live, so it is created once (per matchMedia implementation) and read on every call.
 let motionQuery: { fn: typeof matchMedia; list: MediaQueryList } | undefined;
-function systemReducedMotion() {
-  if (typeof matchMedia !== 'function') return false;
+function reducedMotionQuery() {
+  if (typeof matchMedia !== 'function') return;
   if (motionQuery?.fn !== matchMedia) motionQuery = { fn: matchMedia, list: matchMedia('(prefers-reduced-motion: reduce)') };
-  return motionQuery.list.matches;
+  return motionQuery.list;
+}
+
+/** Run a reactive effect with the effective motion preference, including live system changes. */
+export function motionEffect(fn: (reduced: boolean) => void) {
+  const query = reducedMotionQuery();
+  const system = signal(query?.matches ?? false);
+  const change = (event: MediaQueryListEvent) => { system.value = event.matches; };
+  query?.addEventListener?.('change', change);
+  const dispose = effect(() => fn(prefs.value.motion ?? system.value));
+  return () => {
+    dispose();
+    query?.removeEventListener?.('change', change);
+  };
 }
 
 /** Mass from grams in the largest sensible unit (850 g, 10 kg, 1.5 t). */

@@ -1,9 +1,10 @@
+import { signal } from '@preact/signals';
 import { COLORS } from '../../content/colors';
 import { gpu, model, rate1 } from '../../core/formulas';
 import type { GameState } from '../../core/state';
 import { rateOn } from '../../systems/fleet';
 import { frameGate } from '../frameCap';
-import { reducedMotion, t } from '../i18n';
+import { motionEffect, t } from '../i18n';
 import { STACK_MAX, spoolSpin, stackSize, turboPress, turboStep, type Turbo } from './printerTurbo';
 
 /** Printer close-up SVG. Elements tagged with data-p are driven by the animation. */
@@ -40,7 +41,7 @@ export const PRINTER_SVG = `<rect x="18" y="224" width="284" height="10" rx="4" 
 /** Writes an attribute only when its value changes: an unchanged write still invalidates style and paint. */
 const put = (el: Element, name: string, value: string) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
 
-/** Layer-by-layer print animation. Independent of game ticks: rAF reads the state and draws smoothly. */
+/** Layer-by-layer print animation. Reactive reads in getState refresh the static scene when motion is reduced. */
 export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
   svg.innerHTML = PRINTER_SVG;
   const q = (k: string) => svg.querySelector(`[data-p="${k}"]`) as SVGElement;
@@ -68,14 +69,6 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
     miniLayers = [...stack.querySelectorAll('rect')] as SVGElement[];
     A.layer = 0; A.x = 0; A.work = Math.min(A.work, NL); A.col = -1; A.stack = 0; A.leave = 0;
   };
-  let raf = 0;
-  // Off screen (scrolled away on a phone) the animation pauses; it picks up where it was when it comes back.
-  let onScreen = true;
-  const io = typeof IntersectionObserver === 'function'
-    ? new IntersectionObserver(entries => { onScreen = entries[entries.length - 1].isIntersecting; })
-    : null;
-  io?.observe(svg);
-
   const applyColor = (i: number) => {
     const C = COLORS[i] ?? COLORS[0];
     layers.forEach((l, k) => { put(l, 'fill', k % 2 ? C.c2 : C.c); put(l, 'stroke', C.st); });
@@ -84,42 +77,46 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
     put(filpath, 'stroke', C.c);
   };
 
-  const gate = frameGate();
-  const frame = (now: number) => {
-    // Capped frame rate (ui/frameCap.ts); skipped frames leave A.last alone, so the next step covers the whole gap.
-    if (!gate(now)) { raf = requestAnimationFrame(frame); return; }
-    const s = getState();
-    const dt = Math.min(0.1, (now - A.last) / 1000);
-    A.last = now;
-    if (!onScreen) { raf = requestAnimationFrame(frame); return; }
+  const prepare = (s: GameState) => {
     const m = model(s);
     if (m.id !== mdl) applyShape(m.id, m.shape);
     if (A.col !== s.col) { A.col = s.col; applyColor(s.col); }
     put(led, 'fill', s.brk > 0 ? '#ff4d3d' : '#3cc8e4');
-    const sp = s.ph === 2;
-    // Pieces a second on this machine's model decide how big a stack of finished prints is shown (0 = one figurine).
-    const cap = stackSize(sp ? Infinity : rateOn(s, s.mdl) / Math.max(m.seconds, 1e-6));
     const label = t('turbo');
     if (turboTxt.textContent !== label) turboTxt.textContent = label;
+    // Pieces a second on this machine's model decide how big a stack of finished prints is shown (0 = one figurine).
+    return stackSize(s.ph === 2 ? Infinity : rateOn(s, s.mdl) / Math.max(m.seconds, 1e-6));
+  };
 
-    if (reducedMotion()) {
-      // Static printer: finished piece, head parked, nothing moving.
-      A.work = 0; A.eject = 0; A.layer = NL; A.x = 0;
-      vase.removeAttribute('transform'); put(vase, 'opacity', '1');
-      layers.forEach((l, i) => { const w = VW[i]; put(l, 'x', (160 - w / 2).toFixed(1)); put(l, 'width', w.toFixed(1)); });
-      A.hx = 210; A.hy = 0;
-      put(gantry, 'transform', 'translate(0 0)');
-      put(head, 'transform', `translate(${(A.hx - 160).toFixed(1)} 0)`);
-      put(filpath, 'd', `M270 32 C 300 40, 300 70, ${A.hx.toFixed(1)} 58`);
-      put(glow, 'opacity', '0');
-      // No turbo bar; the stack stands still at its full size.
-      T.charge = 0; A.leave = 0; A.stack = cap;
-      put(turbo, 'opacity', '0');
-      stack.removeAttribute('transform'); put(stack, 'opacity', '1');
-      minis.forEach((el, k) => put(el, 'opacity', k < A.stack ? '1' : '0'));
-      raf = requestAnimationFrame(frame);
-      return;
-    }
+  const drawStatic = () => {
+    const cap = prepare(getState());
+    // Static printer: finished piece, head parked, nothing moving.
+    A.eject = 0; A.layer = NL; A.x = 0;
+    vase.removeAttribute('transform'); put(vase, 'opacity', '1');
+    layers.forEach((l, i) => { const w = VW[i]; put(l, 'x', (160 - w / 2).toFixed(1)); put(l, 'width', w.toFixed(1)); });
+    A.hx = 210; A.hy = 0;
+    put(gantry, 'transform', 'translate(0 0)');
+    put(head, 'transform', `translate(${(A.hx - 160).toFixed(1)} 0)`);
+    put(filpath, 'd', `M270 32 C 300 40, 300 70, ${A.hx.toFixed(1)} 58`);
+    put(glow, 'opacity', '0');
+    // No turbo bar; the stack stands still at its full size.
+    A.leave = 0; A.stack = cap;
+    put(turbo, 'opacity', '0');
+    stack.removeAttribute('transform'); put(stack, 'opacity', '1');
+    minis.forEach((el, k) => put(el, 'opacity', k < A.stack ? '1' : '0'));
+  };
+
+  let raf: number | undefined;
+  const gate = frameGate();
+  const frame = (now: number) => {
+    raf = requestAnimationFrame(frame);
+    // Capped frame rate (ui/frameCap.ts); skipped frames leave A.last alone, so the next step covers the whole gap.
+    if (!gate(now)) return;
+    const s = getState();
+    const dt = Math.min(0.1, (now - A.last) / 1000);
+    A.last = now;
+    const cap = prepare(s);
+    const sp = s.ph === 2;
     const auto = sp || (s.ph === 1 && rate1(s) > 0 && s.fil >= gpu(s));
     if (auto && A.work < NL) A.work = NL;
     const r = sp ? 1e6 : rate1(s);
@@ -181,16 +178,44 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
       if (A.leave <= 0) { A.stack = 0; stack.removeAttribute('transform'); put(stack, 'opacity', '1'); }
     }
     minis.forEach((el, k) => put(el, 'opacity', k < A.stack ? '1' : '0'));
-    raf = requestAnimationFrame(frame);
   };
-  raf = requestAnimationFrame(frame);
+
+  const canObserve = typeof IntersectionObserver === 'function';
+  const onScreen = signal(!canObserve);
+  const io = canObserve ? new IntersectionObserver(entries => {
+    onScreen.value = entries[entries.length - 1].isIntersecting;
+  }) : null;
+  let reduced = false;
+  const stop = () => {
+    if (raf === undefined) return;
+    cancelAnimationFrame(raf);
+    raf = undefined;
+  };
+  const dispose = motionEffect(value => {
+    reduced = value;
+    const visible = onScreen.value;
+    if (!visible || reduced) stop();
+    if (reduced) {
+      A.work = 0;
+      T.charge = 0;
+      if (visible) drawStatic();
+    } else if (visible && raf === undefined) {
+      A.last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+  });
+  io?.observe(svg);
 
   return {
     /** A click queues its share of a piece (1 = a whole piece) in the animation. */
-    feed(share = 1) { A.work = Math.min(A.work + NL * share, NL * 3); turboPress(T); },
+    feed(share = 1) {
+      if (reduced) return;
+      A.work = Math.min(A.work + NL * share, NL * 3);
+      turboPress(T);
+    },
     /** Turbo bar charge, 0..1 (for tests). */
     turbo() { return T.charge; },
     isBusy() { return A.work > 0; },
-    destroy() { cancelAnimationFrame(raf); io?.disconnect(); },
+    destroy() { dispose(); stop(); io?.disconnect(); },
   };
 }
