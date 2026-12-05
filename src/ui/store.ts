@@ -65,6 +65,7 @@ let lastT = performance.now();
 // The saved checkpoint stays parked in game.s until a workshop session starts.
 let clock: WorkshopClock | null = null;
 let pendingSync: { clock: WorkshopClock } | null = null;
+let retrySync = false;
 
 /** Loads the save through the platform. Call after platform.init(), before the first render. */
 export function loadSavedGame() {
@@ -77,6 +78,7 @@ export function loadSavedGame() {
   game.load(saved);
   lastT = performance.now();
   clock = null;
+  retrySync = false;
   if (conflict) {
     saveConflict.value = { current: device, incoming: primary, source: 'platform', slot: 0, deviceVsAccount: true };
   }
@@ -179,6 +181,7 @@ export function startTutorial() {
   } catch { state = null; }
   if (clock) game.s.serverThrough = clock.checkpoint(lastT);
   clock = null;
+  retrySync = false;
   mainState = game.s;
   pauseTracking(true);
   game.load(state ?? tutorialState());
@@ -229,6 +232,7 @@ export function exitTutorial() {
   if (mainState) game.load(mainState);
   mainState = null;
   clock = null;
+  retrySync = false;
   lastT = performance.now();
   awayReport.value = undefined;
   clearAllNotes();
@@ -317,6 +321,7 @@ export async function watchAd(placement: string, reward: Action, failed?: Action
       suspendedDuringAd = false;
     }
     adPending.value = false;
+    if (retrySync) void synchronizeClock();
   }
 }
 
@@ -375,7 +380,10 @@ export function startGame(fresh = false) {
   if (fresh) resetGame('fresh');
   reportDay();
   lastT = performance.now();
-  clock ??= new WorkshopClock(game.s.serverThrough, lastT);
+  if (!clock || screen.peek() !== 'game') {
+    clock = new WorkshopClock(game.s.serverThrough, lastT);
+    retrySync = false;
+  }
   screen.value = 'game';
   track('session', { kind: fresh ? 'new' : resumed ? 'continue' : 'first' });
   platform.gameplayStart();
@@ -412,6 +420,7 @@ export function resolveSaveConflict(useIncoming: boolean) {
   if (useIncoming) {
     game.load(conflict.incoming);
     clock = screen.peek() === 'game' ? new WorkshopClock(game.s.serverThrough, lastT) : null;
+    retrySync = false;
     awayReport.value = undefined;
     toasts.value = [];
     clearAllNotes();
@@ -442,6 +451,7 @@ export function loadDebugState(s: GameState) {
   saveConflict.value = null;
   lastT = performance.now();
   clock = new WorkshopClock(0, lastT);
+  retrySync = false;
   game.load(s);
   awayReport.value = undefined;
   toasts.value = [];
@@ -487,21 +497,27 @@ export function stepDebugState(seconds: number) {
 function restartClock() {
   game.s.serverThrough = 0;
   clock = screen.peek() === 'game' && !tutorial.peek() ? new WorkshopClock(0, lastT) : null;
+  retrySync = false;
   void synchronizeClock();
 }
 
+const inWorkshopSession = () => screen.peek() === 'game' && !tutorial.peek();
 const canSynchronizeClock = () =>
-  screen.peek() === 'game' && pageVisible.peek() && !document.hidden &&
-  !tutorial.peek() && !saveConflict.peek() && !adState.playing && !suspendedDuringAd;
+  inWorkshopSession() && pageVisible.peek() && !document.hidden &&
+  !saveConflict.peek() && !adState.playing && !suspendedDuringAd;
 
 async function synchronizeClock() {
   const current = clock;
-  if (!current || !canSynchronizeClock() || pendingSync?.clock === current) return;
+  if (!current || !inWorkshopSession()) return;
+  if (!canSynchronizeClock()) { retrySync = true; return; }
+  if (pendingSync?.clock === current) return;
+  retrySync = false;
   const request = { clock: current };
   pendingSync = request;
   try {
     const sample = await serverTime();
-    if (sample === null || current !== clock || pendingSync !== request || !canSynchronizeClock()) return;
+    if (sample === null || current !== clock || pendingSync !== request || !inWorkshopSession()) return;
+    if (!canSynchronizeClock()) { retrySync = true; return; }
     if (!debugStateLoaded && !savesFrozen && checkStoredSaves()) return;
     const now = performance.now();
     const missing = current.synchronize(sample, now);
@@ -542,6 +558,7 @@ export function startLoop() {
     lastT = now;
     if (saveConflict.value || screen.value !== 'game' || adState.playing || dt <= 0) return;
     if (resuming && !tutorial.value && !debugStateLoaded && checkStoredSaves()) return;
+    if (retrySync) void synchronizeClock();
     if (gap > 5 || now - lastClockCheck > 5 * 60_000) {
       lastClockCheck = now;
       void synchronizeClock();
