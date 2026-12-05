@@ -16,7 +16,7 @@
 .tut-count{color:var(--mute);font-size:0.78125rem}
 .tut-actions{display:flex;gap:8px;flex-wrap:wrap}
 .tut-actions button{min-height:44px}
-.tut-offer{margin:10px 0 0;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;text-align:center}
-.tut-offer p{margin:0 0 8px;font-size:0.875rem}
+.tut-offer{width:100%;margin:4px 0 0;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:center}
+.tut-offer p{margin:0 0 8px;font-size:0.875rem;line-height:1.4}
 .tut-offer div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 @media (min-width:821px){.tut-card.bottom{bottom:24px}}
