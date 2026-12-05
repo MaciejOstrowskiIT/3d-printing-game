@@ -73,6 +73,8 @@ export const dialogsTexts = {
   saved: 'Postęp zapisuje się w tej przeglądarce.',
   endTitle: 'Wszystko jest figurką',
   again: 'Zagraj jeszcze raz',
+  againHint: 'Zeruje warsztat, patenty, osiągnięcia i cały postęp prestiżu.',
+  againSure: 'Na pewno? Wyzeruje warsztat, patenty i postęp prestiżu',
   reset: 'Zacznij od nowa',
   sure: 'Na pewno? Kliknij jeszcze raz',
   endTxt: 'Cały pas asteroid przerobiony na wydruki. Łącznie {0}, a pierwsza powstała w garażu.',
