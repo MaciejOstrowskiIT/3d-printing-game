@@ -11,8 +11,9 @@ async function expectNoViolations(page: Page, where: string) {
   // Let entrance animations finish, so colours are measured at rest.
   await page.waitForTimeout(600);
   // Left out: the faint ALPHA corner badge (decorative, aria-hidden, goes away after alpha) and the "+$5" floats that
-  // fade out over the funds chip (aria-hidden, measured mid-animation).
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude('.alpha-badge').exclude('.gain-float').analyze();
+  // fade out over the funds chip (aria-hidden, measured mid-animation). Notification toasts fade in the same way, and a
+  // test that unlocks something right before the scan can catch one mid-entrance (contrast 1.02 in CI).
+  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude('.alpha-badge').exclude('.gain-float').exclude('.note-toast').analyze();
   const report = violations.map(v => `${v.id} (${v.impact}): ${v.help}\n` + v.nodes.slice(0, 5).map(n => '  ' + n.target.join(' ') + ' ' + (n.any[0]?.message ?? '')).join('\n'));
   expect(report, `axe violations on ${where}`).toEqual([]);
 }
