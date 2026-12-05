@@ -44,7 +44,7 @@ function MarketEffects() {
   const cal = useS(s => (s.ph === 1 ? calendarOn(s.today).map(e => e.id).join(',') : ''));
   if (!fx && !cal) return null;
   return (
-    <div class="mfx" aria-label={t('fxTitle')}>
+    <div class="mfx" role="group" aria-label={t('fxTitle')}>
       {cal && cal.split(',').map(id => {
         const e = CALENDAR_EVENT[id];
         return <span key={id} class="mchip cal" title={e.desc[li()]}>📅 {e.name[li()]}</span>;

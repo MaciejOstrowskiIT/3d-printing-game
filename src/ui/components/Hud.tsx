@@ -101,8 +101,7 @@ export function Hud() {
   return (
     <>
     <nav class="hud" ref={hud} aria-label={t('hudNav')}>
-      {/* In space no chip opens a panel; the strip can still scroll sideways, so it takes the focus itself. */}
-      <div class="chips" tabIndex={v.sp ? 0 : undefined} role={v.sp ? 'group' : undefined} aria-label={v.sp ? t('hudNav') : undefined}>
+      <div class="chips">
         {/* Main tiles: one row of up to three on a phone. Secondary values sit in the slim line below them there;
             on a wide screen both groups flow in one row. */}
         <div class="chips-main">
