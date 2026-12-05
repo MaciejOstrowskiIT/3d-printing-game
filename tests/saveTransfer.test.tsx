@@ -166,7 +166,14 @@ describe('portable save exports', () => {
     expect(await save.findByRole('button', { name: 'Copied' })).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith(code);
 
-    fireEvent.click(save.getByRole('button', { name: 'Download file' }));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(save.getByRole('button', { name: 'Download file' }));
+      // Revoke the object URL before teardown restores jsdom's URL.
+      vi.runOnlyPendingTimers();
+    } finally {
+      vi.useRealTimers();
+    }
     expect(clickDownload).toHaveBeenCalledOnce();
     expect(await readBlob(createObjectURL.mock.calls[0][0])).toBe(code);
 

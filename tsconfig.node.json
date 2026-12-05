@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true
+  },
+  // The balance bot pulls in game code, whose state slices are loaded through Vite's glob.
+  "include": ["vite.config.ts", "pwa/build.ts", "scripts", "promo/snapshots.ts", "src/core/slices", "src/env.d.ts"]
+}
