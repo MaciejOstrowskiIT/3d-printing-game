@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+import { fireEvent } from '@testing-library/preact';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { GOALS } from '../src/content/goals';
 import { createGame } from '../src/core/game';
 import { createState, type GameState } from '../src/core/state';
+import { RECOVERY_FILAMENT_GRAMS } from '../src/systems/loan';
+import { game } from '../src/ui/store';
 import { playthrough } from './bot';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
@@ -45,6 +49,18 @@ for (const lang of ['pl', 'en'] as const) {
       const container = renderHealthyApp(state, lang, stage === 'title' ? 'title' : 'game');
       const goalIndex = goalStages.indexOf(stage);
       if (goalIndex >= 0) expect(container.querySelector('.goal-title')?.textContent).toBe(GOALS[goalIndex].t[lang === 'pl' ? 0 : 1]);
+    });
+
+    it('can claim emergency filament from the Workshop when a loan is already open', () => {
+      const state = { ...createState(), total: 500, goal: 2, zl: -BAL.loanMax, fil: 0, loan: 100, loanTaken: 100 };
+      const container = renderHealthyApp(state, lang);
+      const workshop = container.querySelector('.materials')!;
+      const offer = workshop.querySelector('.loan-offer')!;
+      expect(offer.getAttribute('aria-label')).toBe(lang === 'pl' ? 'Awaryjny filament' : 'Emergency filament');
+      fireEvent.click(offer.querySelector('button')!);
+      expect(game.s.fil).toBe(RECOVERY_FILAMENT_GRAMS);
+      expect(game.s.loan).toBe(state.loan);
+      expect(workshop.querySelector('.loan-offer')).toBeNull();
     });
   });
 }

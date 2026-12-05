@@ -1,5 +1,5 @@
 import { bookCash, clearCurrentIncome } from '../systems/workshopStats';
-import { repayLoan, takeLoan } from '../systems/loan';
+import { recoverFilament, repayLoan, takeLoan } from '../systems/loan';
 import { sliceSystems } from './slices';
 import { setFleet } from '../systems/fleet';
 import { BAL } from '../content/balance';
@@ -70,7 +70,7 @@ export const SYSTEMS: System[] = [
 export type Action =
   | `rename-workshop:${string}`
   | 'calibrate' | 'dryer' | 'precision' | 'automat' | 'hint-dismiss'
-  | 'print' | 'spool' | 'auto' | 'farm' | 'panel' | 'mkt' | 'drone' | 'fab'
+  | 'print' | 'spool' | 'recover-filament' | 'auto' | 'farm' | 'panel' | 'mkt' | 'drone' | 'fab'
   | `spool:${string}`
   | 'pminus' | 'pplus' | `price:${string}:${PriceEdit}:${number}` | `loan:${number}` | 'repay' | 'oacc' | 'odec' | 'fix' | 'mevyes' | 'mevno' | 'tool'
   | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'rack' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'cnotok' | 'qbuy' | 'qup'
@@ -168,6 +168,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'qbuy' || a === 'qup') { const ok = a === 'qbuy' ? buyQuantum(s, ctx) : upgradeQuantum(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'automat') return toggleAutoMaterial(s);
       if (a.startsWith('loan:')) { const ok = takeLoan(s, ctx, Number(a.slice(5))); if (ok) sfx(ctx, 'buy'); return ok; }
+      if (a === 'recover-filament') { const ok = recoverFilament(s); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'repay') { const ok = repayLoan(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a.startsWith('day:')) return newDay(s, ctx, Number(a.slice(4)));
       if (a === 'rack') { const ok = buyRack(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
