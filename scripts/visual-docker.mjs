@@ -13,7 +13,9 @@ if (!version) throw new Error('@playwright/test is missing from package-lock.jso
 const image = `mcr.microsoft.com/playwright:v${version}-noble`;
 const cwd = process.cwd();
 // The container runs as root; on a Linux or macOS host, hand the files it wrote back to the current user.
-const owner = typeof process.getuid === 'function' ? `${process.getuid()}:${process.getgid()}` : '';
+const owner = typeof process.getuid === 'function' && typeof process.getgid === 'function'
+  ? `${process.getuid()}:${process.getgid()}`
+  : '';
 const chown = owner ? `chown -R ${owner} dist-qa e2e/out e2e/__screenshots__ playwright-report 2>/dev/null; ` : '';
 const args = [
   'run', '--rm', '--init', '--ipc=host',

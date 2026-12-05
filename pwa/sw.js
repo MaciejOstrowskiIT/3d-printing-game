@@ -1,29 +1,30 @@
 // The build prepends the emitted asset list and its content hash.
-const scope = new URL(self.registration.scope);
+const worker = /** @type {ServiceWorkerGlobalScope & typeof globalThis} */ (self);
+const scope = new URL(worker.registration.scope);
 const cachePrefix = `printworks:${scope.pathname}:`;
 const cacheName = cachePrefix + revision;
 const shell = new URL('index.html', scope).href;
 const assets = new Set(files.map(file => new URL(file, scope).href));
 
-self.addEventListener('install', event => {
+worker.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache =>
     cache.addAll([...assets].map(url => new Request(url, { cache: 'reload' }))),
   ));
 });
 
-self.addEventListener('activate', event => {
+worker.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names.filter(name => name.startsWith(cachePrefix) && name !== cacheName).map(name => caches.delete(name)));
-    await self.clients.claim();
+    await worker.clients.claim();
   })());
 });
 
-self.addEventListener('message', event => {
-  if (event.data === 'activate-update') event.waitUntil(self.skipWaiting());
+worker.addEventListener('message', event => {
+  if (event.data === 'activate-update') event.waitUntil(worker.skipWaiting());
 });
 
-self.addEventListener('fetch', event => {
+worker.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
