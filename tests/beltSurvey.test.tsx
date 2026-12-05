@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { BAL } from '../src/content/balance';
 import { GOALS } from '../src/content/goals';
+import { fabCap, mining, spaceRate } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
-import { migrate, serialize } from '../src/core/save';
+import { exportSave, importSave, migrate, serialize } from '../src/core/save';
 import { createState, type GameState } from '../src/core/state';
 import { haulTons, nextSurveyAt, surveyCount, surveysReached, surveysUnlocked, surveysWaiting, validSurveys } from '../src/systems/beltSurvey';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
@@ -39,6 +40,7 @@ describe('Belt surveys', () => {
     expect(g.s.dMul).toBeCloseTo(BAL.surveyBoost);
     expect(g.s.fMul).toBeCloseTo(BAL.surveyBoost);
     expect(g.s.svDone).toBe(1);
+    expect(g.s.svBoost).toBe(1);
     expect(surveysWaiting(g.s)).toBe(1);
     expect(g.act('survey:nope')).toBe(false);
     expect(g.s.svDone).toBe(1);
@@ -51,6 +53,7 @@ describe('Belt surveys', () => {
     expect(g.act('survey:haul')).toBe(true);
     expect(g.s.mat).toBeCloseTo(mat - tons);
     expect(g.s.inv).toBeCloseTo(inv + tons * BAL.figurinesPerTon);
+    expect(g.s.svBoost).toBe(0);
     expect(g.act('survey:haul')).toBe(false);
   });
 
@@ -68,16 +71,51 @@ describe('Belt surveys', () => {
     for (const text of [...GOALS[LAST_GOAL].h, ...GOALS[LAST_GOAL - 1].u!]) expect(text).toContain(pct);
   });
 
-  it('survive save and load; old saves start with none; impossible counts are rejected', () => {
-    // A real half-processed belt (an older save without the field), so the rest of the save is valid.
-    const old = midSpace as unknown as Record<string, unknown>;
-    expect(Object.hasOwn(old, 'svDone')).toBe(false);
-    const g = createGame({ state: migrate(structuredClone(old)) });
+  it('preserves mining and fabrication rates after mixed picks, on reload and import', () => {
+    const g = createGame({ state: migrate(midSpace) });
     expect(g.s.svDone).toBe(0);
+    expect(g.s.svBoost).toBe(0);
     expect(surveysWaiting(g.s)).toBe(Math.floor((1 - g.s.mat / g.s.mat0) / BAL.surveyEvery));
-    g.act('survey:boost');
-    expect(migrate(JSON.parse(serialize(g.s))).svDone).toBe(1);
-    expect(() => migrate({ ...JSON.parse(serialize(g.s)), svDone: surveyCount() })).toThrow();
+    expect(g.act('survey:boost')).toBe(true);
+    expect(g.act('survey:haul')).toBe(true);
+    expect(g.act('survey:boost')).toBe(true);
+
+    for (const restored of [migrate(JSON.parse(serialize(g.s))), importSave(exportSave(g.s))!]) {
+      expect(restored.svDone).toBe(3);
+      expect(restored.svBoost).toBe(2);
+      expect(mining(restored) / mining(g.s)).toBeCloseTo(1);
+      expect(fabCap(restored) / fabCap(g.s)).toBeCloseTo(1);
+      expect(spaceRate(restored) / spaceRate(g.s)).toBeCloseTo(1);
+    }
+  });
+
+  it('recovers legacy boosts only when both saved multipliers agree with the recorded picks', () => {
+    const researched = migrate(midSpace);
+    const boost = BAL.surveyBoost ** 2;
+    const legacy = { ...researched, svDone: 3, dMul: researched.dMul * boost, fMul: researched.fMul * boost };
+    Reflect.deleteProperty(legacy, 'svBoost');
+
+    const restored = migrate(legacy);
+    expect(restored.svBoost).toBe(2);
+    expect(restored.dMul).toBeCloseTo(legacy.dMul);
+    expect(restored.fMul).toBeCloseTo(legacy.fMul);
+    expect(migrate(restored).svBoost).toBe(2);
+
+    const haulOnly = migrate({ ...legacy, dMul: researched.dMul, fMul: researched.fMul });
+    expect(haulOnly.svDone).toBe(3);
+    expect(haulOnly.svBoost).toBe(0);
+    const inconsistent = migrate({ ...legacy, fMul: researched.fMul });
+    expect(inconsistent.svBoost).toBe(0);
+    expect(inconsistent.dMul).toBe(researched.dMul);
+    expect(migrate({ ...legacy, svDone: 1 }).svBoost).toBe(0);
+  });
+
+  it('rejects impossible survey and boost counts', () => {
+    const saved = { ...migrate(midSpace), svDone: 1 };
+    expect(() => migrate({ ...saved, svDone: surveyCount() })).toThrow();
+    for (const svBoost of [-1, 1.5, 2, NaN, null, '1']) {
+      expect(() => migrate({ ...saved, svBoost }), String(svBoost)).toThrow();
+    }
     for (const svDone of [-1, 1.5, NaN]) expect(validSurveys({ ...belt(0.5), svDone }), String(svDone)).toBe(false);
     expect(validSurveys({ ...belt(BAL.surveyEvery), svDone: 2 })).toBe(false);
     expect(validSurveys({ ...createState(), svDone: 1 })).toBe(false);
