@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { seededRng } from '../src/core/ctx';
 import { demand, rate1 } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
 import { canPrestige, patentsFor } from '../src/core/prestige';
-import { importSave, serialize } from '../src/core/save';
+import { importSave, migrate, serialize } from '../src/core/save';
 import { createState } from '../src/core/state';
+import { adGateLeft } from '../src/systems/rewarded';
 import { playthrough } from './bot';
 
 const newGame = () => createGame({ rng: seededRng(5) });
@@ -107,6 +109,22 @@ describe('prestige', () => {
     expect(g.act('prestige')).toBe(true);
     expect([...g.s.done].sort()).toEqual([...projects].sort());
     expect(g.s.amOn).toEqual(Object.fromEntries(projects.map(id => [id, true])));
+  });
+
+  it('retains global ad window and daily rescue cooldown without line-specific cooldowns', () => {
+    const g = newGame();
+    Object.assign(g.s, { ph: 2, total: 1e9, boostCd: 600 });
+    g.s.adWin = [BAL.adWindow - 600, BAL.adWindow - 60];
+    g.s.adCd = { dailyRescue: BAL.adDailyRescueCooldown - 100, rush: 420, repair: 300 };
+
+    expect(g.act('prestige')).toBe(true);
+    expect(g.s.adWin).toEqual([BAL.adWindow - 600, BAL.adWindow - 60]);
+    expect(adGateLeft(g.s)).toBeGreaterThan(0);
+    expect(g.s.adCd.dailyRescue).toBe(BAL.adDailyRescueCooldown - 100);
+    expect(g.s.adCd.repair).toBe(0);
+    expect(g.s.adCd.rush).toBeUndefined();
+    expect(g.s.boostCd).toBe(0);
+    expect(migrate(JSON.parse(serialize(g.s))).adWin).toEqual(g.s.adWin);
   });
 
   it('a second line with a typical set of patents is clearly faster', () => {

@@ -86,7 +86,7 @@ export function weeklyAllDoneBonus(s: GameState): number {
 }
 
 export function weeklyChallengesSystem(s: GameState, _dt: number, ctx: Ctx) {
-  if (s.ph !== 1 || !s.wchal.length) return;
+  if (!weeklyUnlocked(s) || !s.wchal.length) return;
   const snap = s.wsnap ?? takeSnapshot(s);
   const cur = takeSnapshot(s);
   const deltas: Record<keyof WeeklySnapshot, number> = {
