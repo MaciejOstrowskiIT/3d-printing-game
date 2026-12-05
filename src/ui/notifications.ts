@@ -32,6 +32,7 @@ export function notifications(s: GameState): Notification[] {
     out.push({ id: `${kind}:${id}`, kind, urgent, target });
   };
   if (s.msg) add('story', s.msg, false);
+  if (s.clientNote) add('story', `client:${s.clientNote.id}:${s.clientNote.step}`, false);
   if (s.ph !== 1) return out;
   const warning = filamentWarning(s);
   if (warning) add('filament', warning, warning === 'out');

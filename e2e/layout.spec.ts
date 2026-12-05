@@ -9,7 +9,7 @@ const MAX_CLS = 0.02;
 const MAX_VERTICAL_SHIFT = 2;
 const WATCHED = '.content .card, .content .buy, .hud, .hud .tabs, .dock, .side > .pbtn, .dock .pbtn';
 
-async function measureIdleLayout(page: Page) {
+async function measureIdleLayout(page: Page, seconds = IDLE_SECONDS) {
   return page.evaluate(async ({ seconds, watched }) => {
     type ShiftEntry = PerformanceEntry & {
       value: number;
@@ -95,7 +95,7 @@ async function measureIdleLayout(page: Page) {
     } finally {
       observer.disconnect();
     }
-  }, { seconds: IDLE_SECONDS, watched: WATCHED });
+  }, { seconds, watched: WATCHED });
 }
 
 function clsScore(shifts: { time: number; value: number }[]) {
@@ -173,3 +173,52 @@ for (const stage of stages) {
     expect.soft([...overflows].slice(0, 8), 'Horizontal overflow (element and sample second)').toEqual([]);
   });
 }
+
+test('completing a special order stays stable during live play', { tag: '@layout' }, async ({ page, isMobile }) => {
+  test.setTimeout(30_000);
+  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+  await page.addInitScript({ content: `Math.random = (${seededRng.toString()})(1);` });
+  await page.clock.setFixedTime(new Date('2026-02-03T12:00:00Z'));
+  await page.goto('/#debug');
+  await expect(page.locator('.title-screen')).toBeVisible();
+  await loadStage(page, 'workshop');
+  await page.evaluate(() => {
+    const s = window.__drk!.state();
+    window.__drk!.load({
+      ...s,
+      goal: Math.max(s.goal, 4),
+      auto: Math.max(s.auto, 20),
+      mdl: 'fig',
+      fleet: {},
+      fil: 1e6,
+      clients: {},
+      clientNote: null,
+      ord: { n: 20, got: 15, time: 90, left: 60, offer: 0, acc: true, c: 2, pay: 500 },
+    });
+  });
+  await expect(page.locator('.orders-card')).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  const heightBefore = await page.locator('.orders-card').evaluate(e => Math.round(e.getBoundingClientRect().height));
+
+  const { samples, shifts } = await measureIdleLayout(page, 5);
+  const cls = clsScore(shifts);
+  const baseline = new Map(samples[0].boxes.map(box => [box.id, box.y]));
+  const violations: { name: string; px: number; second: number }[] = [];
+  for (const [second, sample] of samples.entries()) {
+    for (const { id, name, y } of sample.boxes) {
+      if (!baseline.has(id)) baseline.set(id, y);
+      const px = Math.abs(y - baseline.get(id)!);
+      if (px > MAX_VERTICAL_SHIFT) violations.push({ name, px, second });
+    }
+  }
+  const note = await page.evaluate(() => window.__drk!.state().clientNote);
+  const heightAfter = await page.locator('.orders-card').evaluate(e => Math.round(e.getBoundingClientRect().height));
+
+  expect(note).not.toBeNull();
+  expect(heightAfter).toBe(heightBefore);
+  expect(cls, `CLS sources: ${[...new Set(shifts.flatMap(shift => shift.sources))].join(', ')}`).toBeLessThan(MAX_CLS);
+  expect(violations).toEqual([]);
+});

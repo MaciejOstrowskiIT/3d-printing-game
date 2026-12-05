@@ -9,7 +9,7 @@ import { newDay } from '../src/systems/dailyOrder';
 import { ordersSystem } from '../src/systems/orders';
 import { logText, type Lang } from '../src/ui/i18n';
 import { ordersFocus } from '../src/ui/components/workshop/orders';
-import { clearAllNotes, game, loadDebugState, mobileView } from '../src/ui/store';
+import { act, clearAllNotes, game, loadDebugState, mobileView } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -98,6 +98,20 @@ describe('Orders card', () => {
     expect(c.querySelector('.orders-card h2')?.textContent).toContain('Zamówienia');
   });
 
+  it('updates qualifying models immediately after buying a design', async () => {
+    // Cosplay group (c: 3) prefers helmet and dragon; with only fig owned, it falls back to Figurine.
+    const c = renderHealthyApp(shop({ ord: { ...offer, c: 3 }, mdls: ['fig'], zl: 1e6, total: 50_000 }), 'en');
+    const special = () => rows(c)[0];
+    expect(special().querySelector('.ord-long')?.textContent).toContain('(Figurine)');
+    expect(special().querySelector('.ord-models')?.textContent).toBe('Models: Figurine');
+
+    expect(act('stl:dragon')).toBe(true);
+    await waitFor(() => {
+      expect(special().querySelector('.ord-long')?.textContent).toContain('(Articulated dragon)');
+      expect(special().querySelector('.ord-models')?.textContent).toBe('Models: Articulated dragon');
+    });
+  });
+
   for (const lang of ['pl', 'en'] as Lang[]) {
     it(`has texts in ${lang} for every state`, () => {
       for (const { state } of STATES) renderHealthyApp(shop(state), lang); // renderHealthyApp fails on raw keys and {0}
@@ -143,7 +157,16 @@ describe.each(['pl', 'en'] as const)('Order client identities (%s)', lang => {
 
     fireEvent.click(button(c, pl ? 'Przyjmij' : 'Accept'));
     await waitFor(() => expect(game.s.clientNote).toEqual({ id, step: 0 }));
-    expect(c.querySelector('.orders-card .story b')?.textContent).toBe(`✉️ ${pl ? notePl : noteEn}`);
+    expect(c.querySelector('.orders-card .story')).toBeNull();
+    fireEvent.click(c.querySelector('.hud-notif .chip')!);
+    const noteCard = await waitFor(() => {
+      const el = c.querySelector('.hud-pop.pop-notif .ev.story');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(noteCard.querySelector('b')?.textContent).toBe(`✉️ ${pl ? notePl : noteEn}`);
+    fireEvent.click(noteCard.querySelector('button')!);
+    await waitFor(() => expect(game.s.clientNote).toBeNull());
   });
 
   it('loads historical orders and resolves their saved # log arguments', () => {
@@ -204,6 +227,29 @@ describe('Orders card on a phone', () => {
   it('leaves no empty slot before orders exist', () => {
     phone();
     expect(renderHealthyApp(shop({ goal: 2, dord: null, dday: 0 }), 'en').querySelector('.orders-top')).toBeNull();
+  });
+
+  it.each([
+    ['en', 'Order from a dental clinic', '★ 2/5', '1,250 fig. · 90 s · $25.00K', '300/1,250 fig. · $25.00K', 'Models: Figurine, Bust'],
+    ['pl', 'Zamówienie od gabinetu dentystycznego', '★ 2/5', '1250 fig. · 90 s · 25,00\u00a0tys.\u00a0zł', '300/1250 fig. · 25,00\u00a0tys.\u00a0zł', 'Modele: Figurka, Popiersie'],
+  ] as const)('shows client, reputation, work in fig., payout, time and qualifying models in %s', (lang, title, rep, offerSum, progSum, models) => {
+    phone();
+    const base = { mdls: ['fig', 'bust'], clients: { dentist: { rep: 2, done: 2, maxed: false } } };
+    const c = renderHealthyApp(shop({ ...base, ord: { ...offer } }), lang);
+    const special = rows(c)[0];
+    expect(special.querySelector('.ord-l1 b')?.textContent).toBe(title);
+    expect(special.querySelector('.ord-rep')?.textContent).toBe(rep);
+    expect(special.querySelector('.ord-sum')?.textContent).toBe(offerSum);
+    expect(special.querySelector('.ord-models')?.textContent).toBe(models);
+    expect(special.querySelector('.countdown')?.textContent).toContain('0:30');
+
+    const c2 = renderHealthyApp(shop({ ...base, ord: { ...offer, acc: true, got: 300, left: 60 } }), lang);
+    const accepted = rows(c2)[0];
+    expect(accepted.querySelector('.ord-l1 b')?.textContent).toBe(title);
+    expect(accepted.querySelector('.ord-rep')?.textContent).toBe(rep);
+    expect(accepted.querySelector('.ord-sum')?.textContent).toBe(progSum);
+    expect(accepted.querySelector('.ord-models')?.textContent).toBe(models);
+    expect(accepted.querySelector('.countdown')?.textContent).toContain('1:00');
   });
 });
 
