@@ -7,6 +7,7 @@ import { MODEL } from '../../../content/models';
 import type { GameState } from '../../../core/state';
 import { clientOf, clientRep } from '../../../systems/clients';
 import { orderModels } from '../../../systems/orders';
+import { dailyUnlocked } from '../../../systems/dailyOrder';
 import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { count, clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
 import { notifications } from '../../notifications';
@@ -136,7 +137,7 @@ function ClientNote() {
 
 /** Order of the day: ship from stock any time today (with the rewarded streak rescue when it is offered), or done. */
 function DailyOrderRow() {
-  const d = useS(s => (s.dord && s.dord.day === s.dday ? {
+  const d = useS(s => (dailyUnlocked(s) && s.dord && s.dord.day === s.dday ? {
     ...s.dord, inv: Math.floor(s.inv), streak: s.dstreak,
     rescue: platform.rewardedAvailable && dailyRescueOffered(s),
   } : null));

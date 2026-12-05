@@ -120,6 +120,95 @@ describe('weekly challenges', () => {
     expect(g.s.zl - afterPaid).toBeLessThan(100);
   });
 
+  it('carries partial weekly progress across prestige, gates it before unlock, and pays once', () => {
+    const g = createGame({ state: shop(), rng: () => 0 });
+    g.act(`day:${DAY}`);
+    g.s.wchal = [
+      { id: 'wPrint', target: 100, progress: 100, reward: 200, claimed: true },
+      { id: 'wSell', target: 100, progress: 100, reward: 200, claimed: true },
+      { id: 'wManual', target: 10, progress: 6, reward: 200, claimed: false },
+    ];
+    g.s.wbonus = false;
+    Object.assign(g.s, { ph: 2, total: 1e9 });
+
+    expect(g.act('prestige')).toBe(true);
+    const weeklyLogs = () => g.s.log.filter(e => e.k === 'wDone' || e.k === 'wBonus');
+    expect(g.s.wweek).toBe(weekOf(DAY));
+    expect(g.s.wsnap).toBeNull();
+    expect(g.s.wchal[2].progress).toBe(6);
+    expect(g.s.wchal[2].claimed).toBe(false);
+
+    // Before the new line unlocks weekly challenges: no progress or payout.
+    g.s.fil = 0;
+    const zlBeforeLock = g.s.zl;
+    g.s.manualWork += 10;
+    g.tick(1);
+    expect(g.s.wsnap).toBeNull();
+    expect(g.s.wchal[2].progress).toBe(6);
+    expect(g.s.wchal[2].claimed).toBe(false);
+    expect(g.s.wbonus).toBe(false);
+    expect(g.s.zl).toBe(zlBeforeLock);
+    expect(weeklyLogs()).toHaveLength(0);
+
+    // Unlocking takes a fresh snapshot at the current counters (pre-unlock work does not count).
+    g.s.goal = BAL.dailyFromGoal;
+    g.tick(1);
+    expect(g.s.wsnap).not.toBeNull();
+    expect(g.s.wchal[2].progress).toBe(6);
+    expect(g.s.wchal[2].claimed).toBe(false);
+    expect(weeklyLogs()).toHaveLength(0);
+
+    // Subsequent progress completes the challenge and pays the reward + all-done bonus once.
+    const zlBeforeFinish = g.s.zl;
+    const expectedBonus = weeklyAllDoneBonus(g.s);
+    g.s.manualWork += 4;
+    g.tick(1);
+    expect(g.s.wchal[2].claimed).toBe(true);
+    expect(g.s.wbonus).toBe(true);
+    expect(g.s.zl).toBeCloseTo(zlBeforeFinish + 200 + expectedBonus, 2);
+    expect(weeklyLogs()).toHaveLength(2);
+
+    // Re-reporting the same week or ticking again pays nothing more.
+    const zlAfterFinish = g.s.zl;
+    g.act(`day:${DAY}`);
+    g.s.manualWork += 10;
+    g.tick(1);
+    expect(g.s.zl).toBe(zlAfterFinish);
+    expect(weeklyLogs()).toHaveLength(2);
+  });
+
+  it('does not reroll or double-pay completed weekly challenges after prestige in the same week', () => {
+    const g = createGame({ state: shop(), rng: () => 0 });
+    g.act(`day:${DAY}`);
+    for (const c of g.s.wchal) {
+      c.progress = c.target;
+      c.claimed = true;
+    }
+    g.s.wbonus = true;
+    Object.assign(g.s, { ph: 2, total: 1e9 });
+
+    expect(g.act('prestige')).toBe(true);
+    g.s.goal = BAL.dailyFromGoal;
+    g.s.ordDone += 50;
+    g.s.manualWork += 50;
+    g.s.fil = 0;
+    const zlBefore = g.s.zl;
+    g.act(`day:${DAY}`);
+    g.tick(1);
+
+    expect(g.s.wweek).toBe(weekOf(DAY));
+    expect(g.s.wchal.every(c => c.claimed)).toBe(true);
+    expect(g.s.wbonus).toBe(true);
+    expect(g.s.zl).toBe(zlBefore);
+    expect(g.s.log.filter(e => e.k === 'wDone' || e.k === 'wBonus')).toHaveLength(0);
+
+    // Next week rolls fresh challenges after unlock.
+    g.act(`day:${DAY + 7}`);
+    expect(g.s.wweek).toBe(weekOf(DAY) + 1);
+    expect(g.s.wbonus).toBe(false);
+    expect(g.s.wchal.every(c => !c.claimed && c.progress === 0)).toBe(true);
+  });
+
   it('save/load round trip preserves weekly state and rejects tampered state', () => {
     const g = createGame({ state: shop() });
     g.act(`day:${DAY}`);
@@ -130,5 +219,21 @@ describe('weekly challenges', () => {
     expect(validWeeklyState({ ...g.s, wweek: -1 })).toBe(false);
     expect(validWeeklyState({ ...g.s, wchal: [{ id: 'nope', target: 10, progress: 0, reward: 10, claimed: false }] })).toBe(false);
     expect(validWeeklyState({ ...g.s, wchal: [{ id: 'wPrint', target: 10, progress: 20, reward: 10, claimed: false }] })).toBe(false);
+  });
+  it('caps carried rewards at the new line value without raising them', () => {
+    const g = createGame({ state: shop(), rng: () => 0.25 });
+    g.act(`day:${DAY}`);
+    const fresh = g.s.wchal.map(c => c.reward);
+    g.s.wsnap = null;
+    g.s.wchal.forEach(c => { c.reward *= 1000; });
+    g.tick(1);
+    g.s.wchal.forEach((c, i) => expect(c.reward).toBeLessThanOrEqual(fresh[i] * 1.5));
+
+    const low = createGame({ state: shop(), rng: () => 0.25 });
+    low.act(`day:${DAY}`);
+    low.s.wsnap = null;
+    low.s.wchal.forEach(c => { c.reward = 1; });
+    low.tick(1);
+    low.s.wchal.forEach(c => expect(c.reward).toBe(1));
   });
 });

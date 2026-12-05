@@ -60,7 +60,7 @@ export function newDay(s: GameState, ctx: Ctx, day: number): boolean {
 
 export function deliverDaily(s: GameState, ctx: Ctx): boolean {
   const o = s.dord;
-  if (!o || o.done || o.day !== s.dday || s.ph !== 1 || s.inv < o.n) return false;
+  if (!o || o.done || o.day !== s.dday || !dailyUnlocked(s) || s.inv < o.n) return false;
   takeStockWork(s, o.n);
   bookCash(s, 'orders', o.pay);
   o.done = true;
