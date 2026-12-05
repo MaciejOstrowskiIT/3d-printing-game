@@ -21,7 +21,17 @@ reloadUiScale();
 async function boot() {
   await platform.init();
   // Saves and preferences are read only now: on CrazyGames they come from the SDK's data module.
-  reloadPrefs();
+  try {
+    await reloadPrefs();
+  } catch {
+    const splash = document.getElementById('boot');
+    const retry = document.createElement('button');
+    retry.textContent = 'Wczytaj ponownie / Reload';
+    retry.onclick = () => location.reload();
+    splash?.removeAttribute('aria-hidden');
+    splash?.append(retry);
+    return;
+  }
   installGoalUnlocks();
   loadSavedGame();
   if (import.meta.env.MODE === 'qa') installPerformanceRecorder();

@@ -8,6 +8,8 @@ export const dialogsTexts = {
   setLanguage: 'Language',
   setLangPl: 'Polski',
   setLangEn: 'English',
+  setLangFailed: 'Could not load the language. Reload the page and try again.',
+  dialogLoadFailed: 'Could not open the dialog. Reload the page',
   setTheme: 'Theme',
   setThemeSystem: 'System',
   setThemeLight: 'Light',

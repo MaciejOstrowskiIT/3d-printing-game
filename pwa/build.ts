@@ -20,10 +20,10 @@ export function pagesPwa(): Plugin {
       ];
     },
     generateBundle: {
-      // Run after singlefile inlines and removes the original JS and CSS assets.
+      // Include dynamic chunks and every font subset so they can be opened for the first time offline.
       order: 'post',
       handler(_options, bundle) {
-        const files = Object.keys(bundle).sort();
+        const files = Object.keys(bundle).filter(file => file !== '.vite/manifest.json').sort();
         const worker = read('sw.js');
         const hash = createHash('sha256').update(worker);
         for (const file of files) {
