@@ -48,7 +48,9 @@ export interface RewardedPlacement {
   grant(s: GameState, ctx: Ctx): boolean;
 }
 
-const modules = import.meta.glob<{ default: RewardedPlacement }>('./rewarded/*.ts', { eager: true });
+// Like the slice registry, use an empty registry when QA helpers import this module in plain Node.
+let modules: Record<string, { default: RewardedPlacement }> = {};
+try { modules = import.meta.glob<{ default: RewardedPlacement }>('./rewarded/*.ts', { eager: true }); } catch { /* not running under Vite */ }
 
 /** Every placement, by slot order and then id. */
 export const PLACEMENTS: readonly RewardedPlacement[] = Object.values(modules).map(m => m.default)
