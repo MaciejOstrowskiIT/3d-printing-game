@@ -15,7 +15,6 @@ for (const [name, size] of [
     await page.goto('/');
     // No save: the first-launch offer is shown; the tutorial button is also always on the title screen.
     await expect(page.locator('.tut-offer')).toBeVisible();
-    const mainBefore = await page.evaluate(() => localStorage.getItem('drukarnia-v3'));
     await page.locator('.tut-offer .pbtn').click();
     const card = page.locator('.tut-card');
     const step = (id: string) => expect(page.locator('.tut')).toHaveAttribute('data-step', id, { timeout: 40_000 });
@@ -54,8 +53,10 @@ for (const [name, size] of [
     await expect(page.locator('.tut-card h2')).toHaveText(/basics|podstawy/, { timeout: 10_000 });
     if (await page.locator('.hud-pop, dialog[open]').count()) await page.keyboard.press('Escape');
     await page.locator('.tut-card .pbtn').click();
-    await expect(page.locator('.title-screen')).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('drukarnia-v3'))).toBe(mainBefore);
+    // The completion button starts the Workshop directly (#392); the real game may save right away, so the main
+    // save is only compared when the title screen is left by skipping (see the Escape test below).
+    await expect(page.locator('.hud')).toBeVisible();
+    await expect(page.locator('.title-screen')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('drukarnia-tutorial'))).toBeNull();
   });
 }
