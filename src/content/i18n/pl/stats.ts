@@ -23,7 +23,6 @@ export const statsTexts = {
   statsNoMovement: 'Brak transakcji',
   statsByModel: 'Sprzedaż według modelu',
   statsModel: 'Model',
-  statsSold: 'Sztuki',
   statsDetail_sales: 'Sprzedaż {0}',
   statsDetail_orders: 'Zamówienia {0}',
   statsDetail_bonus: 'Premie {0}',

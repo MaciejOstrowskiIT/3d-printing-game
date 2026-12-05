@@ -70,7 +70,6 @@ export const dialogsTexts = {
   decline: 'Decline',
   tHint: 'Hover, focus or tap a node to highlight everything it needs.',
   tHintTouch: 'Tap a node to highlight everything it needs.',
-  saved: 'Progress is saved in this browser.',
   endTitle: 'Everything is a figurine',
   again: 'Play again',
   againHint: 'Erases your workshop, patents, achievements and all prestige progress.',

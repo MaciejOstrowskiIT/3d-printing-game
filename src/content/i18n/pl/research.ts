@@ -50,8 +50,6 @@ export const researchTexts = {
   rackHint: 'Zamienia pieniądze na tempo mocy obliczeniowej. Limit mocy nadal wyznacza pamięć.',
   rackFull: 'Pamięć pełna: szafy nic nie dają, dopóki nie wydasz mocy albo nie dodasz pamięci.',
   done: 'Ukończone',
-  first: 'Najpierw: {0}',
-  firstSpace: 'Najpierw: lot w kosmos',
   needs: 'Wymaga: {0} ({1}/{2})',
   cQp: '{0} PK',
   tpQuantum: 'Kwantowe',

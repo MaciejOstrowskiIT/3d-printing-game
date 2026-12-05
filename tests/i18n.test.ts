@@ -15,7 +15,9 @@ import { STORY } from '../src/content/story';
 import { BRANCHES, TREE } from '../src/content/tree';
 import { en } from '../src/content/i18n/en';
 import { pl } from '../src/content/i18n/pl';
-import { createState } from '../src/core/state';
+import { createState, type GameState } from '../src/core/state';
+import { PLACEMENTS } from '../src/systems/rewarded';
+import { CASH_KINDS } from '../src/systems/workshopStats';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 const placeholders = (s: string) => [...s.matchAll(/\{\d+\}/g)].map(m => m[0]).sort();
@@ -48,6 +50,50 @@ describe('dictionaries', () => {
     for (const [f, text] of Object.entries(sources)) for (const m of text.matchAll(/(?<![\w.$])t\('([A-Za-z0-9_]+)'/g)) used.set(m[1], f);
     expect(used.size).toBeGreaterThan(100);
     for (const [k, f] of used) expect(k in (pl as object), `${k} (used in ${f})`).toBe(true);
+  });
+
+  it('omits the entries verified unused in #398', () => {
+    const retired = [
+      'saved', 'modelPrinted', 'modelPiecePrice', 'mdlTitle', 'mdlPay', 'mdlMkt', 'mdlMat',
+      'loanOne', 'first', 'firstSpace', 'trfBranchReady', 'workshopNoticeFilament', 'workshopNoticeOrder',
+      'workshopNoticeMessage', 'vClose', 'vRoom', 'perFigS', 'statsSold', 'printersS', 'perFig', 'autoPr', 'rate',
+      'inStock', 'buyRate', 'unitCost', 'cheaper', 'pricier', 'mktLvl', 'supply', 'draw', 'panels', 'buyPr', 'buyFarm',
+      'buyPanel', 'campaign', 'hSlow', 'drone', 'fab', 'perPiece', 'pieceProg', 'msgTitle', 'awRevenue', 'oOffer',
+    ];
+    for (const [lang, entries] of Object.entries({ pl, en })) {
+      for (const key of retired) expect(Object.hasOwn(entries, key), `${lang}.${key}`).toBe(false);
+      expect(Object.hasOwn(entries.counts, 'qubitLevels'), `${lang}.counts.qubitLevels`).toBe(false);
+    }
+  });
+
+  it('contains the labels assembled by rewarded rows and workshop statistics', () => {
+    const placements = PLACEMENTS.filter(p => p.text);
+    expect(placements.length).toBeGreaterThan(0);
+    const keys = [
+      ...placements.flatMap(p => (p.active ? ['Item', 'Sub', 'On'] : ['Item', 'Sub']).map(suffix => `${p.text}${suffix}`)),
+      ...CASH_KINDS.map(kind => `statsDetail_${kind}`),
+    ];
+    for (const [lang, entries] of Object.entries(dicts)) {
+      for (const key of keys) expect(Object.hasOwn(entries, key), `${lang}.${key}`).toBe(true);
+    }
+  });
+
+  it.each(['pl', 'en'] as const)('renders log entries from historical saves in %s', lang => {
+    const saves = import.meta.glob<Pick<GameState, 'log'>>('./fixtures/saves/*.json', { import: 'default', eager: true });
+    const entries = Object.entries(saves).flatMap(([path, save]) => save.log.map(entry => ({ path, entry })));
+    expect(entries.length).toBeGreaterThan(0);
+
+    const previous = prefs.value;
+    try {
+      prefs.value = { ...previous, lang };
+      for (const { path, entry } of entries) {
+        const rendered = logText(entry);
+        expect(rendered, `${path}: ${entry.k}`).not.toBe(entry.k);
+        expect(placeholders(rendered), `${path}: ${entry.k}`).toEqual([]);
+      }
+    } finally {
+      prefs.value = previous;
+    }
   });
 });
 
