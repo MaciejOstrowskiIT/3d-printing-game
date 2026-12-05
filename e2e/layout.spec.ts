@@ -114,6 +114,57 @@ function clsScore(shifts: { time: number; value: number }[]) {
 
 test.describe.configure({ mode: 'parallel' });
 
+test('Workshop tools fill the board before Sales unlocks', async ({ page, isMobile }) => {
+  const widths = isMobile ? [390] : [1170, 960, 1440, 1740];
+  const setWidth = (width: number) => page.setViewportSize({ width, height: 800 });
+  await setWidth(widths[0]);
+  await page.goto('/#debug');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+
+  const board = page.locator('.workshop-board');
+  const core = board.locator('.workshop-core');
+  const tools = board.locator('.workshop-tools');
+  const materials = tools.locator('.materials');
+  const sales = core.locator('.workshop-sales');
+  await expect(materials).toBeVisible();
+  await expect(sales).toHaveCount(0);
+  for (const width of widths) {
+    await setWidth(width);
+    const boardBox = (await board.boundingBox())!;
+    const materialsBox = (await materials.boundingBox())!;
+    expect(materialsBox.width).toBeCloseTo(boardBox.width);
+    if (!isMobile) expect(materialsBox.y).toBeCloseTo(boardBox.y);
+  }
+
+  await page.evaluate(() => {
+    const debug = window.__drk!;
+    debug.load({ ...debug.state(), goal: 1, total: 10 });
+  });
+  if (isMobile) {
+    const investments = tools.locator('.workshop-production');
+    await expect(investments).toBeVisible();
+    expect((await investments.boundingBox())!.y).toBeGreaterThan((await materials.boundingBox())!.y);
+    await page.locator('.dock').getByRole('button', { name: 'Sales', exact: true }).click();
+    await expect(sales).toBeVisible();
+    await expect(tools).toBeHidden();
+  } else {
+    await expect(sales).toBeVisible();
+    for (const width of widths) {
+      await setWidth(width);
+      const { x, y, width: coreWidth } = (await core.boundingBox())!;
+      const toolsBox = (await tools.boundingBox())!;
+      if (width < 1020) {
+        expect(toolsBox.x).toBeCloseTo(x);
+        expect(toolsBox.y).toBeGreaterThan(y);
+      } else {
+        expect(toolsBox.x).toBeGreaterThan(x + coreWidth);
+        expect(toolsBox.y).toBeCloseTo(y);
+        expect(coreWidth / toolsBox.width).toBeCloseTo(width === 1440 ? 2 : 1);
+      }
+    }
+  }
+});
+
 for (const stage of stages) {
   // Tagged @layout: about 20 s of live play per case, so the deploy skips it and .github/workflows/layout.yml runs it
   // nightly and on demand.
