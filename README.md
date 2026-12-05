@@ -43,7 +43,9 @@ It requires [CLS](https://web.dev/articles/cls) below 0.02 over 20 seconds of li
 limits vertical movement to 2 px using one-second samples, and checks for
 horizontal overflow. Run a single stage
 with `npm run e2e:layout -- -g factory`. Each case attaches its measurements to
-the Playwright result. The same tests also run in `npm run e2e`.
+the Playwright result. The same tests also run in a local `npm run e2e`. In CI they are tagged `@layout`
+and skipped before a deploy (each case plays 20 seconds); the **Layout stability** workflow runs them every
+night and on demand (Actions → Layout stability → Run workflow).
 
 The vertical position baseline resets only at goal or phase changes, research unlocks,
 or purchases of models, printers, farms, panels, drones and factories. Every reset

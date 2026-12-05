@@ -115,7 +115,9 @@ function clsScore(shifts: { time: number; value: number }[]) {
 test.describe.configure({ mode: 'parallel' });
 
 for (const stage of stages) {
-  test(`${stage} stays stable during 20 seconds of live play`, async ({ page, isMobile }, testInfo) => {
+  // Tagged @layout: about 20 s of live play per case, so the deploy skips it and .github/workflows/layout.yml runs it
+  // nightly and on demand.
+  test(`${stage} stays stable during 20 seconds of live play`, { tag: '@layout' }, async ({ page, isMobile }, testInfo) => {
     test.setTimeout(45_000);
     await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1280, height: 800 });
     await page.addInitScript({ content: `Math.random = (${seededRng.toString()})(1);` });
