@@ -55,6 +55,7 @@ export const dialogsTexts = {
   sOpen: 'Zapis i wczytywanie',
   sExport: 'Kopia zapasowa i eksport',
   sExportHint: 'Skopiuj kod zapisu lub pobierz plik, żeby zachować kopię postępu.',
+  sExportDiagnostic: 'Eksport zapisu jest wyłączony podczas tej sesji diagnostycznej. Odśwież stronę, aby wyeksportować zapisany postęp.',
   sCopy: 'Kopiuj',
   sCopied: 'Skopiowano',
   sDownload: 'Pobierz plik',

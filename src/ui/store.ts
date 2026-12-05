@@ -137,11 +137,12 @@ export function sameValue(a: unknown, b: unknown, nested = false): boolean {
 let debugStateLoaded = false;
 /** The debug menu changed this session: nothing is written, so a reload brings back the real save. */
 let savesFrozen = false;
+const diagnosticSaveBlocked = () => savesFrozen || ((import.meta.env.DEV || import.meta.env.MODE === 'qa') && debugStateLoaded);
 
 const save = () => {
   // The tutorial lives in its own slot; the main save is never written while it runs.
   if (tutorial.value) { saveTutorial(); return; }
-  if (savesFrozen || ((import.meta.env.DEV || import.meta.env.MODE === 'qa') && debugStateLoaded)) return;
+  if (diagnosticSaveBlocked()) return;
   if (saveConflict.value || checkStoredSaves()) return;
   if (clock) game.s.serverThrough = clock.checkpoint(lastT);
   const ts = Date.now();
@@ -161,7 +162,8 @@ export const tutorial = signal<{ step: number; base: TutorialBase } | null>(null
 /** HUD panel that is open (funds, filament, stock, notifications); the tutorial waits for the player to open one. */
 export const hudPop = signal<string | null>(null);
 let mainState: GameState | null = null;
-export const currentSave = () => mainState ?? game.s;
+const currentSave = () => mainState ?? game.s;
+export const portableSave = () => diagnosticSaveBlocked() ? null : currentSave();
 
 function saveTutorial() {
   const t = tutorial.value;

@@ -55,6 +55,7 @@ export const dialogsTexts = {
   sOpen: 'Save & load',
   sExport: 'Backup & export',
   sExportHint: 'Copy the save code or download a file to keep a backup of your progress.',
+  sExportDiagnostic: 'Save exports are disabled during this diagnostic session. Reload the page to export your saved progress.',
   sCopy: 'Copy',
   sCopied: 'Copied',
   sDownload: 'Download file',
