@@ -21,3 +21,30 @@ test('Pages app has an installable manifest and starts a game with the network o
   expect(bounds).not.toBeNull();
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(667);
 });
+
+test('Pages displays a styled reload button when an update is waiting', async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    const workers = new EventTarget();
+    const registration = new EventTarget();
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: Object.assign(workers, {
+        controller: {},
+        register: async () => Object.assign(registration, {
+          update: async () => {},
+          waiting: {
+            postMessage: (message: string) => { document.documentElement.dataset.workerMessage = message; },
+          },
+        }),
+      }),
+    });
+  });
+  await page.goto('/');
+  const banner = page.locator('.pages-update');
+  const reload = banner.getByRole('button', { name: 'New version – reload' });
+  await expect(reload).toBeVisible();
+  await expect(reload).toHaveCSS('min-height', '44px');
+  await expect(banner).toHaveCSS('position', 'fixed');
+  await expect(banner).toHaveCSS('bottom', isMobile ? '94px' : '16px');
+  await reload.click();
+  await expect(page.locator('html')).toHaveAttribute('data-worker-message', 'activate-update');
+});

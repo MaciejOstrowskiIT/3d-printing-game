@@ -4,8 +4,9 @@ import { opsCap } from '../core/formulas';
 import type { GameState } from '../core/state';
 import { has } from '../core/state';
 
-/** The debug menu exists only when the page was opened with `?debug` in the link. Nothing changes for other players. */
-export const debugEnabled = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
+/** Pages (including staging), local development and QA offer the menu with `?debug`. */
+export const debugEnabled = (__PAGES_PWA__ || import.meta.env.DEV || import.meta.env.MODE === 'qa')
+  && typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
 
 /** Move the goal list to `index` (0..GOALS.length). Goals before it count as done; the unlocks that follow the goal appear. */
 export function jumpToGoal(s: GameState, index: number) {
@@ -36,7 +37,7 @@ export const GIFTS: DebugGift[] = [
 
 /** Menu texts. English only: this is a developer tool behind `?debug`, not player-facing text, so it stays out of the dictionaries. */
 export const TEXT = {
-  staging: 'STAGING', menu: 'Debug menu', title: 'Debug', close: 'Close',
+  menu: 'Debug menu', title: 'Debug', close: 'Close',
   note: 'Changes are not saved: reload the page to get your real save back.',
   goal: 'Goal', jump: 'Jump', allDone: 'all done', now: (n: number) => `Now: goal ${n}.`,
   research: 'Research', earth: 'Unlock Earth', space: 'Unlock all + liftoff',
