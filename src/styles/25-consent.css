@@ -1,5 +1,5 @@
 /* Anonymous statistics: the one-time question on the title screen (ConsentNotice) and its Settings row */
-.consent{margin:14px 0 0;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left}
+.consent{width:100%;margin:4px 0 0;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left}
 .consent h2{font-size:1.0625rem;margin:0 0 4px}
 .consent p{margin:0 0 8px;font-size:0.875rem;line-height:1.4}
 .consent .hint{margin:8px 0 0;font-size:0.8125rem}
