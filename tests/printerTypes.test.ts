@@ -27,6 +27,54 @@ function workshop() {
   return game;
 }
 
+describe('print output during a breakdown', () => {
+  // Count work that finished printing plus work still in progress. Finished resin
+  // pieces count here even while they wait in the curing queue.
+  function workAfterOneSecond(s: GameState, id: string, brk: number) {
+    const state = structuredClone(s);
+    state.brk = brk;
+    state.brkT = 100;
+    const game = createGame({ state, rng: () => 0.5 });
+    for (let i = 0; i < 4; i++) game.tick(0.25);
+    const lot = game.s.modelStock[id];
+    return (lot?.printed ?? 0) * MODEL[id].seconds + (lot?.progress ?? 0);
+  }
+
+  it('halves output from the base printer, automatic printers and farms', () => {
+    const state = { ...createState(), auto: 4, farmOn: true, farm: 1, panels: 10, fil: 1e5 };
+    const base = { ...state, auto: 0, farm: 0 };
+    const auto = { ...state, farm: 0 };
+    for (const [label, current, previous] of [
+      ['base printer', base, null],
+      ['automatic printers on the main model', auto, base],
+      ['farm printers', state, auto],
+    ] as const) {
+      const contribution = (brk: number) => workAfterOneSecond(current, state.mdl, brk) -
+        (previous ? workAfterOneSecond(previous, state.mdl, brk) : 0);
+      expect(contribution(0), label).toBeGreaterThan(0);
+      expect(contribution(0.5), label).toBeCloseTo(contribution(0) / 2);
+    }
+
+    const split = { ...state, mdls: [state.mdl, 'keychain'], fleet: { keychain: 2 } };
+    const dedicated = workAfterOneSecond(split, 'keychain', 0);
+    expect(dedicated).toBeGreaterThan(0);
+    expect(workAfterOneSecond(split, 'keychain', 0.5)).toBeCloseTo(dedicated / 2);
+  });
+
+  it.each(EXTRA_PRINTER_TYPES)('halves output from the $id pool in a mixed workshop', type => {
+    const model = MODELS.find(m => typeOf(m) === type)!;
+    const state = {
+      ...createState(), total: type.unlockAt, auto: 4, farmOn: true, farm: 1, panels: 10, fil: 1e5,
+      printers: { [type.id]: 1 }, techs: type.technician > 0 ? [type.id] : [],
+      mdls: ['fig', model.id], fleet: { [model.id]: 1 }, materialStock: {},
+    };
+    if (type.material !== state.materialId) Object.assign(state.materialStock, { [type.material]: 1e5 });
+    const healthy = workAfterOneSecond(state, model.id, 0);
+    expect(healthy).toBeGreaterThan(0);
+    expect(workAfterOneSecond(state, model.id, 0.5)).toBeCloseTo(healthy / 2);
+  });
+});
+
 /** Every entry in content/printerTypes.ts must pass these, so adding a type is safe without touching code. */
 describe('printer type registry', () => {
   it('starts with FDM and has unique ids', () => {

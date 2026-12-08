@@ -4,7 +4,7 @@ export const sideTexts = {
   workshopNoNotices: 'No active events.',
   stationDone: 'Complete',
   stationEmpty: 'Out of filament',
-  stationFault: 'Breakdown',
+  stationFault: 'Breakdown (−{0}%)',
   stationRunning: 'Running',
   stationIdle: 'Idle',
   stationManual: 'Manual printing',

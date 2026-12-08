@@ -26,6 +26,7 @@ export const hudTexts = {
   toastDaily: 'Order of the day',
   toastMarket: 'Market offer',
   toastBreakdown: 'Printer breakdown',
+  toastBreakdownRate: 'Automatic output −{0}%',
   toastFilament: 'Filament',
   toastFilLow: 'Running low',
   toastFilOut: 'Ran out',
