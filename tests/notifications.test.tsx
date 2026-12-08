@@ -62,6 +62,7 @@ describe('notification targets', () => {
   it.each(Object.keys(targets) as NoteTarget[])('resolves %s to an action and two labels', target => {
     expect(NOTE_TARGETS[target].go).toBeTypeOf('function');
     expect(NOTE_TARGETS[target].label).toEqual([expect.stringMatching(/\S/), expect.stringMatching(/\S/)]);
+    expect(NOTE_TARGETS[target].short).toEqual([expect.stringMatching(/\S/), expect.stringMatching(/\S/)]);
   });
 });
 
@@ -200,6 +201,20 @@ describe('toasts and the notification inbox', () => {
       expect(document.activeElement).toBe(card);
     });
     expect(inbox.value).toHaveLength(1);
+  });
+
+  it('renders a short pill label in toasts while keeping the full action phrase for screen readers and tooltips', async () => {
+    const c = renderHealthyApp(shop(), 'pl');
+    pushNote({ icon: '🔓', title: 'Odblokowano: Drzewko rozwoju', body: 'Zakładka Rozwój — pierwsze ulepszenia', target: 'research' });
+    const open = await waitFor(() => {
+      const el = c.querySelector<HTMLButtonElement>('.note-toast .note-toast-open');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(open.getAttribute('title')).toBe('Otwórz zakładkę Rozwój');
+    const pill = open.querySelector('.note-toast-go')!;
+    expect(pill.querySelector('[aria-hidden="true"]')?.textContent).toBe('Rozwój');
+    expect(pill.querySelector('.sr-only')?.textContent).toBe('Otwórz zakładkę Rozwój');
   });
 
   it('opens the inbox and clears the toast for a notification without a target', async () => {
