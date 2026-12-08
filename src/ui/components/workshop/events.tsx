@@ -12,6 +12,7 @@ import { autobuyOn, filamentRunway, stockedAlternative } from '../../../systems/
 import { act, useS } from '../../store';
 import { clock, dict, li, money, t } from '../../i18n';
 import { Meter } from '../common';
+import { RewardedButton } from '../RewardedOffer';
 import { FilamentAlert } from './investments';
 import { OrdersLinks } from './orders';
 import { notifications } from '../../notifications';
@@ -100,8 +101,8 @@ export function filamentNotice(s: GameState) {
   return { out, runway, mat: material(s).name[li()], alt, altG: alt ? materialStock(s, alt) : 0 };
 }
 
-/** Story messages, breakdowns and market offers have a destination at the top of the Workshop.
- *  The HUD panel also includes maintenance, market effects, filament warnings and links to orders. */
+/** The HUD panel includes story messages, breakdowns, market offers, maintenance, market effects,
+ *  filament warnings and links to orders. */
 export function Events({ panel = false }: { panel?: boolean }) {
   const maintenance = useS(s => panel && s.ph === 1 && s.farmOn);
   const orders = useS(s => panel && notifications(s).some(n => n.kind === 'order' || n.kind === 'daily'));
@@ -122,7 +123,10 @@ export function Events({ panel = false }: { panel?: boolean }) {
               {brk?.cam ? ' ' + t('bAuto', Math.ceil(Math.max(0, brk.fixT))) : ''}
             </p>
           </div>
-          {brk && !brk.cam && <div class="evb"><button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button></div>}
+          {brk && <div class="evb">
+            {!brk.cam && <button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button>}
+            <RewardedButton id="repair" class="">{t('boostBtn')}</RewardedButton>
+          </div>}
         </div>
       )}
       {panel && <OrdersLinks />}
