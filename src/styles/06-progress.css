@@ -2,6 +2,10 @@
 .item.boost .buy.ok:disabled{background:var(--sub);border-color:var(--line);color:var(--mute)}
 .item.boost.active{background:var(--accS);border-radius:10px;margin-left:-8px;margin-right:-8px;padding:10px 8px 10px;border-top-color:transparent}
 .item.boost.active small{color:var(--acc);font-weight:600}
+.item.boost[data-reserved=true]{visibility:hidden}
+.repair-ad-status{display:grid}
+.repair-ad-status small{grid-area:1/1}
+.repair-ad-status small[aria-hidden=true]{visibility:hidden}
 /* achievements */
 .ach-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
 .ach{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1.5px dashed var(--line);border-radius:10px;line-height:1.3}
