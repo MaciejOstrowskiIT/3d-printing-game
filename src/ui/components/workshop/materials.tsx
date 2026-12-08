@@ -48,7 +48,6 @@ export function Materials() {
       <CardHead title={t('materialsTitle')} aside={pending.length > 0 ? <NewContentDot /> : undefined} />
       <p class="hint material-shortcuts">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
-      <LoanOffer />
       {canSwitch && <AutoMaterialToggle />}
       {rows.map(({ id, selected, cost, cost10, cost100, bonus }) => {
         const m = MATERIAL[id];
@@ -69,6 +68,7 @@ export function Materials() {
           </Item>
         );
       })}
+      <LoanOffer />
     </section>
   );
 }

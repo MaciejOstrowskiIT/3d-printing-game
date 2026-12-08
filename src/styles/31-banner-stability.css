@@ -1,0 +1,48 @@
+/* Mid-play banner and overlay layout stability (#455):
+   - Render .onboarding-hint as a fixed floating banner out of .content flow so appearing/dismissing
+     never shifts workshop cards, while clearing .hud, .note-toasts and .dock (respecting --ui-scale).
+   - Hide in-flow .side .goal .goal-unlock on phones (max-width: 820px), where the goal unlock toast
+     already celebrates and links the unlock, so .side never pushes .hud and .content down and back up.
+   - Separate .loan-offer cleanly at the bottom of .materials below the spool purchase buttons. */
+.onboarding-hint {
+  position: fixed;
+  z-index: 6;
+  left: 360px;
+  right: 20px;
+  bottom: 16px;
+  max-width: 680px;
+  margin: 0 auto;
+  box-shadow: 0 8px 24px #0004;
+}
+
+.onboarding-hint button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (orientation: landscape) and (min-width: 821px) and (max-height: 760px) {
+  .onboarding-hint {
+    left: 330px;
+    right: 14px;
+    bottom: 12px;
+  }
+}
+
+@media (max-width: 820px) {
+  .onboarding-hint {
+    left: 12px;
+    right: 12px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    max-width: 520px;
+  }
+
+  .side .goal .goal-unlock {
+    display: none;
+  }
+}
+
+.materials .loan-offer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
