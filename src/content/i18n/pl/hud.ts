@@ -40,6 +40,7 @@ export const hudTexts = {
   toastDaily: 'Zamówienie dnia',
   toastMarket: 'Oferta rynkowa',
   toastBreakdown: 'Awaria drukarek',
+  toastBreakdownRate: 'Tempo druku automatycznego −{0}%',
   toastFilament: 'Filament',
   toastFilLow: 'Kończy się',
   toastFilOut: 'Skończył się',

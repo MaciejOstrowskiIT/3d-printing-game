@@ -1,7 +1,7 @@
 import { BAL } from '../content/balance';
 import { MODEL, type PrintModel } from '../content/models';
 import { FDM, PRINTER_TYPES, typeOf, type PrinterType } from '../content/printerTypes';
-import { eff, gpu, model, rate1, typeSpeed } from '../core/formulas';
+import { eff, gpu, model, rate1, rateBase, typeSpeed } from '../core/formulas';
 import type { GameState } from '../core/state';
 
 /** Production line: printers allocated per model. Each printer type (content/printerTypes.ts) is its own pool and
@@ -69,11 +69,11 @@ export function swapMain(s: GameState, from: string, to: string) {
   if (rest > 0) s.fleet[from] = rest;
 }
 
-/** Progress (0–100) of the piece being printed, or null when it should not be shown: out of phase 1, nothing
- *  printing, or printing so fast (a piece under BAL.printProgressMinSeconds) that a bar would only flicker. */
+/** Progress (0–100) of the piece being printed, or null outside the Workshop phase or when the line is normally
+ *  too fast to need a bar. Use the rate before breakdowns so a fault cannot insert or remove the bar. */
 export function printProgress(s: GameState): number | null {
   if (s.ph !== 1) return null;
-  const m = model(s), rate = rateOn(s, s.mdl);
+  const m = model(s), rate = rateOn(s, s.mdl, rateBase(s));
   if (rate <= 0 || m.seconds / rate < BAL.printProgressMinSeconds) return null;
   return Math.round(100 * Math.min(1, (s.modelStock[s.mdl]?.progress ?? 0) / m.seconds));
 }

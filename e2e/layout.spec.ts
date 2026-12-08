@@ -225,6 +225,71 @@ for (const stage of stages) {
   });
 }
 
+test('the station shows a breakdown and recovers without moving controls', { tag: '@layout' }, async ({ page, isMobile }) => {
+  const lang = isMobile ? 'pl' : 'en';
+  await page.setViewportSize(isMobile ? { width: 360, height: 800 } : { width: 1163, height: 728 });
+  await page.addInitScript(lang => {
+    localStorage.setItem('drukarnia-pref', JSON.stringify({ lang, textScale: 130, mute: true }));
+    Math.random = () => 0.5;
+  }, lang);
+  await page.goto('/#debug');
+  await expect(page.locator('.title-screen')).toBeVisible();
+  await page.waitForFunction(() => Boolean(window.__drk));
+  await page.evaluate(() => {
+    const debug = window.__drk!;
+    debug.advanceBot!(0);
+    // At 0.6 pieces/s before the fault, the main model would cross the progress-meter cutoff.
+    debug.load({
+      v: debug.state().v, goal: 6, auto: 3, total: 500, fil: 1e5,
+      mdls: ['fig', 'keychain'], fleet: { keychain: 1 }, brkT: 0.1, ordT: 100, mevT: 100,
+    });
+  });
+  const rate = page.locator('.station-rate strong');
+  await expect(rate).toBeVisible();
+
+  const result = await page.evaluate(async () => {
+    const debug = window.__drk!;
+    const painted = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await document.fonts.ready;
+    await painted();
+    const shifts: { time: number; value: number }[] = [];
+    const collect = (entries: PerformanceEntry[]) => {
+      for (const entry of entries as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+        if (!entry.hadRecentInput) shifts.push({ time: entry.startTime, value: entry.value });
+      }
+    };
+    const observer = new PerformanceObserver(list => collect(list.getEntries()));
+    observer.observe({ type: 'layout-shift' });
+    const sample = () => {
+      const { y, height } = document.querySelector('.station-readout')!.getBoundingClientRect();
+      return {
+        y, height,
+        hudY: document.querySelector('.hud')!.getBoundingClientRect().y,
+        rate: document.querySelector('.station-rate strong')!.textContent!,
+      };
+    };
+    const healthy = sample();
+    debug.step(0.25);
+    await painted();
+    const fault = document.querySelector('.station-state')!.textContent;
+    const toasts = [...document.querySelectorAll('.note-toast-text b')].map(toast => toast.textContent);
+    const broken = sample();
+    debug.act('fix');
+    await painted();
+    const repaired = sample();
+    collect(observer.takeRecords());
+    observer.disconnect();
+    return { healthy, broken, repaired, fault, toasts, shifts };
+  });
+
+  expect(result.fault).toBe(isMobile ? 'Awaria (−28%)' : 'Breakdown (−28%)');
+  expect(result.toasts).toContain(isMobile ? 'Tempo druku automatycznego −28%' : 'Automatic output −28%');
+  expect(parseFloat(result.broken.rate.replace(',', '.'))).toBeLessThan(parseFloat(result.healthy.rate.replace(',', '.')));
+  expect(result.broken).toEqual({ ...result.healthy, rate: result.broken.rate });
+  expect(result.repaired).toEqual(result.healthy);
+  expect(clsScore(result.shifts)).toBeLessThan(MAX_CLS);
+});
+
 test('completing a special order stays stable during live play', { tag: '@layout' }, async ({ page, isMobile }) => {
   test.setTimeout(30_000);
   await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1280, height: 800 });

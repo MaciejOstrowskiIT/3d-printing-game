@@ -94,7 +94,7 @@ function describe(kind: NotificationKind, id: string): { title: string; body: st
     case 'order': return { title: t('toastOrder'), body: s.ord ? t('oFrom', dict().clients[s.ord.c]) : '' };
     case 'daily': return { title: t('toastDaily'), body: t('dTitle') };
     case 'market': return { title: t('toastMarket'), body: s.mev ? MARKET_EVENT[s.mev.id]?.name[li()] ?? '' : '' };
-    case 'breakdown': return { title: t('toastBreakdown'), body: t('brkTitle') };
+    case 'breakdown': return { title: t('toastBreakdown'), body: t('toastBreakdownRate', Math.round(s.brk * 100)) };
     case 'filament': return {
       title: t('toastFilament'),
       body: t(autobuyOn(s) ? 'toastFilAuto' : id.endsWith(':out') ? 'toastFilOut' : 'toastFilLow'),
