@@ -4,7 +4,7 @@ import { MODEL } from '../src/content/models';
 import { createGame } from '../src/core/game';
 import { gpu } from '../src/core/formulas';
 import { exportSave, importSave, migrate } from '../src/core/save';
-import { fleetFilamentPerSecond, printersOn } from '../src/systems/fleet';
+import { fleetFilamentPerSecond, printProgress, printersOn } from '../src/systems/fleet';
 import { piecesInStock } from '../src/systems/inventory';
 import { productionSystem } from '../src/systems/production';
 
@@ -16,6 +16,14 @@ function workshop() {
 }
 
 describe('split automatic printers', () => {
+  it('keeps the progress meter hidden when a normally fast line breaks down', () => {
+    const { s } = workshop();
+    s.spd = 0.6 / (BAL.basePrinters + s.auto);
+    expect(printProgress(s)).toBeNull();
+    s.brk = 0.5;
+    expect(printProgress(s)).toBeNull();
+  });
+
   it('produces each model separately and consumes the right filament', () => {
     const game = workshop();
     expect(game.act('fleet:keychain:2')).toBe(true);
