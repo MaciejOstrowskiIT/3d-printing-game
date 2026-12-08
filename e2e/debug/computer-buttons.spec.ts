@@ -88,7 +88,7 @@ for (const { lang, locale } of LANGS) {
       // Spending points keeps the Computer card height stable with CLS < 0.02.
       await page.setViewportSize({ width: 1163, height: 728 });
       await waitForLayout(page);
-      const card = page.locator('.research-tab > .card').first();
+      const card = page.locator('.card:has(.comp)').first();
       const heightBefore = await card.evaluate(el => el.getBoundingClientRect().height);
       await page.evaluate(() => {
         (window as unknown as { __shifts: number }).__shifts = 0;
