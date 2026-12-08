@@ -9,7 +9,8 @@ import { NOTE_TARGETS } from '../noteTargets';
 import { powerPercent, weakPower } from '../notifications';
 import { currentSecondIncome } from '../../systems/workshopStats';
 import { hudOpenRequest, hudPop, useDisplayS, useS } from '../store';
-import { uiZoomFactor } from '../uiScale';
+import { uiScale, uiZoomFactor } from '../uiScale';
+import { appScrollContainer } from '../scroll';
 import { WorkshopStats } from './WorkshopStats';
 import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
@@ -49,9 +50,18 @@ export function Hud() {
     if (document.activeElement?.closest('.hud-pop')) opener.current?.focus();
     setPop(null);
   };
+  const isMobileSheet = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 820px)').matches);
   const show = (id: PopId, el: HTMLElement, focus = false) => {
     clearTimeout(timer.current);
     opener.current = el;
+    if (isMobileSheet() && hud.current) {
+      const app = appScrollContainer();
+      if (app) {
+        const z = uiZoomFactor();
+        const delta = (hud.current.getBoundingClientRect().top - app.getBoundingClientRect().top) / z;
+        if (delta > 1) app.scrollTop += delta;
+      }
+    }
     const bar = hud.current?.getBoundingClientRect(), chip = el.getBoundingClientRect();
     if (!bar) return;
     const z = uiZoomFactor();
@@ -98,6 +108,36 @@ export function Hud() {
     const buy = buyGroup?.querySelector<HTMLButtonElement>('button:not(:disabled)');
     (buy ?? buyGroup ?? panel.current).focus();
   }, [pop]);
+  // Keep mobile sheet max-height strictly below the live .hud bar on scroll, resize, or UI scale changes.
+  const scale = uiScale.value;
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!pop || !el) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const bar = hud.current;
+      if (!bar || !isMobileSheet()) {
+        el.style.removeProperty('--pop-max-h');
+        return;
+      }
+      const sheetBottom = el.getBoundingClientRect().bottom;
+      if (sheetBottom <= 0) return;
+      const z = uiZoomFactor();
+      const hudBottom = Math.max(0, bar.getBoundingClientRect().bottom);
+      const maxH = Math.max(0, Math.floor((sheetBottom - hudBottom - 8 * z) / z));
+      el.style.setProperty('--pop-max-h', maxH + 'px');
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    document.addEventListener('scroll', schedule, { passive: true, capture: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      document.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [pop?.id, scale]);
   // Going to the Orders card (a panel entry was clicked): close the panel so it does not cover the card.
   const toOrders = ordersFocus.value;
   useEffect(() => { if (toOrders > 0 && pop?.id === 'notif') close(); }, [toOrders]);
