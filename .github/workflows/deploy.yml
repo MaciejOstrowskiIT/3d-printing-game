@@ -38,25 +38,6 @@ jobs:
           VITE_TRANSFER_ENDPOINT: ${{ vars.TRANSFER_ENDPOINT }}
       - name: Check the Pages JavaScript budget
         run: node scripts/check-pages-bundle.mjs
-      # Preview of unmerged work at /staging/ (branch `staging`, see AGENTS.md). It must never block the real deploy,
-      # so every step of it may fail without failing the job.
-      - name: Check for the staging branch
-        id: staging
-        if: github.ref == 'refs/heads/main'
-        run: if git ls-remote --exit-code --heads origin staging >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
-        if: steps.staging.outputs.exists == 'true'
-        continue-on-error: true
-        with:
-          ref: staging
-          path: staging-src
-      - name: Build the staging preview
-        if: steps.staging.outputs.exists == 'true'
-        continue-on-error: true
-        working-directory: staging-src
-        run: |
-          npm ci
-          npx vite build --outDir "$GITHUB_WORKSPACE/dist/staging" --emptyOutDir
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

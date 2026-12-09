@@ -2,7 +2,7 @@
 
 A browser incremental game in the spirit of Universal Paperclips, set in the world of 3D printing. You start with a single printer in a garage and end up turning an asteroid belt into figurines.
 
-**Play:** https://maciejostrowskiit.github.io/3d-printing-game/
+**Play:** https://printempire.eu/
 
 Roadmap and task board: [`ROADMAP.md`](ROADMAP.md).
 
