@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /** Platform.ts reads location once at import, so each case imports a fresh copy under a fake page address. */
-async function platformAt(pathname: string) {
+async function platformAt(pathname: string, hostname = 'printempire.eu') {
   const data = new Map<string, string>();
-  vi.stubGlobal('location', { pathname });
+  vi.stubGlobal('location', { pathname, hostname });
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k),
   });
@@ -22,6 +22,13 @@ describe('the /staging copy', () => {
     expect(p.storageGet(p.GAME_KEY)).toBe('x');
     p.storageDelete(p.GAME_KEY);
     expect(p.data.size).toBe(0);
+  });
+
+  it('is recognised by the staging host as well', async () => {
+    const p = await platformAt('/', 'staging.printempire.eu');
+    expect(p.STAGING).toBe(true);
+    p.storageSet(p.GAME_KEY, 'x');
+    expect([...p.data.keys()]).toEqual(['staging:' + p.GAME_KEY]);
   });
 
   it('leaves the live game on the plain keys', async () => {
