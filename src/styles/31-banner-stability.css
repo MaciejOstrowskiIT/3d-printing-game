@@ -6,7 +6,7 @@
    - Separate .loan-offer cleanly at the bottom of .materials below the spool purchase buttons. */
 .onboarding-hint {
   position: fixed;
-  z-index: 6;
+  z-index: 4;
   left: 360px;
   right: 20px;
   bottom: 16px;
