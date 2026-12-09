@@ -33,7 +33,7 @@ assign yourself, and open the PR with `Closes #<issue>`.
 - One feature per branch, branched from the latest `main`; rebase before opening the PR.
 
 ## Staging (preview of unmerged work)
-`https://maciejostrowskiit.github.io/3d-printing-game/staging/` serves the `staging` branch next to the live game. It is
+`https://printempire.eu/staging/` serves the `staging` branch next to the live game. It is
 for proofs of concept the maintainer wants to look at before deciding. Staging PRs use **base `staging`**, not `main`
 (open them as drafts; they are never merged to `main` as they are, the real PR to `main` comes after the decision).
 A push to `staging` redeploys the whole site (main is rebuilt and its e2e suite runs, so it takes a few minutes).
