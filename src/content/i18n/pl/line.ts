@@ -21,7 +21,6 @@ export const lineTexts = {
   barMat: 'Filament',
   mdlBuyDesign: 'Projekt {0}',
   missing: 'brakuje {0}',
-  salesCurrentPrice: 'Obecna cena sprzedaży: {0}/szt.',
   mdlAside: 'drukujesz: {0}',
   mdlTime: '{0} s druku',
   mdlUse: 'Drukuj',

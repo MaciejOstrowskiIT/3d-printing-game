@@ -278,7 +278,7 @@ test.describe('display overrides', () => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/#debug');
     await loadStage(page, 'workshop');
-    // Ensure a color trend is active so .sw button.hot is rendered.
+    // Ensure a color trend is active so the trending swatch (.sw button.hot) is rendered.
     await page.evaluate(() => {
       const s = window.__drk!.state();
       window.__drk!.load({ ...s, col: 0, trend: 2, trendT: 120 });
@@ -306,25 +306,28 @@ test.describe('display overrides', () => {
     await expect(swatches.first()).toBeVisible();
     const swatchInfo = await swatches.evaluateAll(els => els.map(el => {
       const cs = getComputedStyle(el);
-      const after = getComputedStyle(el, '::after');
+      const dot = getComputedStyle(el.querySelector('.dot')!);
+      const bonus = el.querySelector('.sw-bonus');
       return {
         pressed: el.getAttribute('aria-pressed') === 'true',
         hot: el.classList.contains('hot'),
-        bg: cs.backgroundColor,
-        adjust: cs.forcedColorAdjust,
+        bg: dot.backgroundColor,
+        adjust: dot.forcedColorAdjust,
         borderWidth: parseFloat(cs.borderTopWidth),
-        hotBg: el.classList.contains('hot') ? after.backgroundColor : null,
-        hotAdjust: el.classList.contains('hot') ? after.forcedColorAdjust : null,
+        bonusText: bonus?.textContent ?? null,
+        bonusBorder: bonus ? parseFloat(getComputedStyle(bonus).borderTopWidth) : null,
       };
     }));
+    // The colour dot keeps its real colour; the button around it shows the selection with a system colour border.
     expect(swatchInfo.every(s => s.adjust === 'none')).toBe(true);
     expect(new Set(swatchInfo.map(s => s.bg)).size).toBeGreaterThan(2);
     const selected = swatchInfo.find(s => s.pressed)!;
     const unselected = swatchInfo.find(s => !s.pressed)!;
     expect(selected.borderWidth).toBeGreaterThan(unselected.borderWidth);
+    // The trending swatch says its bonus in text, outlined so it reads as a badge.
     const hot = swatchInfo.find(s => s.hot)!;
-    expect(hot.hotAdjust).toBe('none');
-    expect(hot.hotBg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(hot.bonusText).toMatch(/^\+\d+%/);
+    expect(hot.bonusBorder).toBeGreaterThanOrEqual(1);
   });
 
   test('in-game motion preference overrides system prefers-reduced-motion in both directions', async ({ page, isMobile }) => {

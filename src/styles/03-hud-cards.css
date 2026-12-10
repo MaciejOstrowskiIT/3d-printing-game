@@ -62,10 +62,6 @@ h2{font-size:1.3125rem;margin:0;line-height:1.1}
 .crow{display:flex;justify-content:space-between;gap:8px;font-size:0.84375rem}
 .crow b{font-weight:600}
 .crow span{color:var(--mute)}
-.sw{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.sw button{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:2px solid #0002;position:relative}
-.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
-.sw button.hot::after{content:'';position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--or);border:2px solid var(--card)}
 .colors .hint{margin-top:6px}
 .colors .hint.good{color:var(--acc);font-weight:600}
 .stepper{display:flex;align-items:center;gap:8px;margin-top:10px}
