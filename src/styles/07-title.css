@@ -11,7 +11,7 @@
 .summary{margin:4px 0 0;font-size:0.875rem;color:var(--orT);font-weight:600}
 .title-actions{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px}
 .title-actions .pbtn{min-height:54px;font-size:1.1875rem}
-.ghost{background:var(--card);border-color:var(--line);color:inherit}
+.ghost{background:var(--card);color:inherit}
 .ghost:hover:not(:disabled){background:var(--sub)}
 .title-settings{width:100%;margin-top:6px}
 

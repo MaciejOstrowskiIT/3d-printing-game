@@ -3,15 +3,15 @@
    PICTURE: drukarka w panelu bocznym, głowica jeździ w tempie produkcji; zakupy jako wiersze sklepu z paskiem postępu
    COLOUR and TYPE: pomarańcz PLA, grafit, turkus dla gotowych rzeczy; Barlow Condensed dla liczb, Barlow dla tekstu
    LAYOUT: desktop = panel boczny + pulpit z zakładkami; telefon = kompaktowy nagłówek + dolny dok z przyciskiem Drukuj */
-/* Text tokens keep 4.5:1 (tests/contrast.test.ts): --orT is orange for text, --onOr the text on orange buttons. */
+/* See tests/themeContrast.test.ts for the text and control pairs. --line is for separators; --control-line outlines controls. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f2f5,#111217);--card:light-dark(#fff,#1b1d24);--sub:light-dark(#f6f6f9,#22242c);--ink:light-dark(#1c1b22,#ecebf0);--mute:light-dark(#64636d,#a3a2ad);
---line:light-dark(#e6e5eb,#2b2d36);--or:light-dark(#ff6a1f,#e0581a);--orD:light-dark(#e2560f,#ff7a3a);--orS:light-dark(#ffe9dc,#3b2114);--frame:#24252c;
---orT:light-dark(#b0460c,#ff7a3a);--onOr:#1c1b22;
+--line:light-dark(#e6e5eb,#2b2d36);--control-line:light-dark(#86838e,#747783);--or:light-dark(#e65018,#e0581a);--orD:light-dark(#df4a10,#ff7a3a);--orS:light-dark(#ffe9dc,#3b2114);--frame:#24252c;
+--orT:light-dark(#b0460c,#ff7a3a);--onOr:light-dark(#110f16,#1c1b22);
 --acc:light-dark(#00778f,#3cc8e4);--accS:light-dark(#e2f5f9,#10303a);--bad:light-dark(#c42a22,#ff6b61);--badS:light-dark(#fdecea,#3b1715);
 --sh:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.04)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root[data-theme=contrast]{color-scheme:dark;--bg:#000000;--card:#0b0b0f;--sub:#14141c;--ink:#ffffff;--mute:#e0e0ea;--line:#9a9ab0;--or:#ff8c3a;--orD:#ffa45c;--orS:#2d1800;--frame:#000000;--orT:#ffb36b;--onOr:#000000;--acc:#5ce8ff;--accS:#002833;--bad:#ff7a70;--badS:#380806;--sh:none}
+:root[data-theme=contrast]{color-scheme:dark;--bg:#000000;--card:#0b0b0f;--sub:#14141c;--ink:#ffffff;--mute:#e0e0ea;--line:#9a9ab0;--control-line:var(--line);--or:#ff8c3a;--orD:#ffa45c;--orS:#2d1800;--frame:#000000;--orT:#ffb36b;--onOr:#000000;--acc:#5ce8ff;--accS:#002833;--bad:#ff7a70;--badS:#380806;--sh:none}
 :root{--text-scale:1}:root[data-text-scale="115"]{--text-scale:1.15}:root[data-text-scale="130"]{--text-scale:1.3}
 *{box-sizing:border-box;min-width:0}
 /* Touch: no double-tap zoom anywhere (iOS Safari ignores width=device-width for that), pinch zoom still works.
@@ -21,11 +21,11 @@ html{font-size:calc(16px * var(--text-scale));-webkit-text-size-adjust:100%;touc
 #app :is(input,textarea,.log,.modal-box p){-webkit-user-select:text;user-select:text}
 body{margin:0;background:var(--bg);color:var(--ink);font:0.9375rem/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
-button{font:600 0.9375rem Barlow,sans-serif;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation;transition:background-color .15s,border-color .15s,transform .08s}
+button{font:600 0.9375rem Barlow,sans-serif;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--control-line);background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation;transition:background-color .15s,border-color .15s,transform .08s}
 button:hover:not(:disabled){border-color:var(--acc)}
 button:active:not(:disabled){transform:scale(.97)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button:disabled{opacity:.45;cursor:not-allowed}
+button:disabled{opacity:.65;cursor:not-allowed}
 [hidden]{display:none!important}
 [data-hold]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
