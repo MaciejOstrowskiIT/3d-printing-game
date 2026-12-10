@@ -1,7 +1,7 @@
 import { useRef } from 'preact/hooks';
 import type { GameState } from '../../../core/state';
 import { powerFlow } from '../../../systems/energy';
-import { stockNetPerMinute } from '../../../systems/sales';
+import { stockPrintedPerMinute } from '../../../systems/sales';
 import { recentIncomePerSecond } from '../../../systems/workshopStats';
 import { powerPercent } from '../../notifications';
 import { useDisplayS } from '../../store';
@@ -9,7 +9,7 @@ import { useDisplayS } from '../../store';
 function readRates(s: GameState) {
   return {
     income: recentIncomePerSecond(s),
-    stock: stockNetPerMinute(s),
+    stock: stockPrintedPerMinute(s),
     power: s.ph === 1 && s.farmOn ? { ...powerFlow(s), percent: powerPercent(s) } : null,
   };
 }
