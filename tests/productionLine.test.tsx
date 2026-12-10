@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { fireEvent, within } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { createState, type GameState } from '../src/core/state';
+import { game } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -29,5 +31,29 @@ describe('Production line tiles', () => {
     const tile = [...c.querySelectorAll('.mtile')].find(t => t.textContent?.includes('Keychain'))!;
     const bar = tile.querySelector<HTMLElement>('.meter i')!;
     expect(parseFloat(bar.style.transform.replace('scaleX(', ''))).toBeGreaterThan(0);
+  });
+
+  it('selects a model from its bars and keeps that selection when operating another tile’s controls', () => {
+    const c = renderHealthyApp(split({ keychain: 2 }), 'en');
+    const tiles = within(c.querySelector<HTMLElement>('.mtiles')!);
+    const bust = tiles.getByRole('button', { name: /^Bust\b/ });
+    const keychain = tiles.getByRole('button', { name: /^Keychain\b/ });
+    const controls = within(keychain.closest<HTMLElement>('.mtile')!);
+
+    expect(bust.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(bust.closest('.mtile')!.querySelector('.mbar i')!);
+    expect(bust.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(controls.getByRole('button', { name: 'Fewer printers: Keychain' }));
+    expect(game.s.fleet.keychain).toBe(1);
+    expect(bust.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(controls.getByRole('button', { name: 'More printers: Keychain' }));
+    expect(game.s.fleet.keychain).toBe(2);
+    expect(bust.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(controls.getByRole('button', { name: 'Make main' }));
+    expect(game.s.mdl).toBe('keychain');
+    expect(bust.getAttribute('aria-pressed')).toBe('true');
   });
 });

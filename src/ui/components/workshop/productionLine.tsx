@@ -92,10 +92,15 @@ export function ProductionLine() {
           const have = owned.includes(m.id), main = m.id === v.cur, n = v.printers[m.id] ?? 0;
           const type = typeOf(m), fdm = type === FDM;
           const secs = m.seconds * v.slow / type.speed;
+          const canPick = have && v.sales;
+          const pickForSales = () => { salesPick.value = m.id; };
           return (
-            <div key={m.id} class={'mtile' + (main ? ' main' : '') + (have ? '' : ' locked') + (have && v.sales && m.id === shown ? ' picked' : '')} style={{ '--tone': tone(m.id) }}>
-              <button class="mt-head" disabled={!have || !v.sales} aria-pressed={have && v.sales ? m.id === shown : undefined}
-                onClick={() => { salesPick.value = m.id; }} title={m.desc[li()]}>
+            <div key={m.id} class={'mtile' + (main ? ' main' : '') + (have ? '' : ' locked') + (canPick && m.id === shown ? ' picked' : '')} style={{ '--tone': tone(m.id) }}
+              onClick={canPick ? e => {
+                if (e.target instanceof Element && !e.target.closest('button')) pickForSales();
+              } : undefined}>
+              <button class="mt-head" disabled={!canPick} aria-pressed={canPick ? m.id === shown : undefined}
+                onClick={pickForSales} title={m.desc[li()]}>
                 <Shape m={m} size={34} />
                 <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', fmt(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(d.stock[m.id] ?? 0)) : ''}</small></span>
               </button>
