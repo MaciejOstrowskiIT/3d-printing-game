@@ -121,8 +121,11 @@ describe('printer scenes', () => {
 
   it('keeps one figurine at low rates', () => {
     setPrefs({ motion: false });
-    const { svg, p } = mount(createState());
-    for (let i = 0; i < 40; i++) { p.feed(1); run(0.25); }
+    // Tests run at pace 1 (tests/setup.ts), where the starting printer makes exactly one figurine a second: the
+    // threshold of the stack (stackSize(1) = 2), not a low rate. A 5-second bust on the same printer is 0.2 a second.
+    const slow = { ...createState(), mdl: 'bust', mdls: ['fig', 'bust'] };
+    const { svg, p } = mount(slow);
+    for (let i = 0; i < 40; i++) { p.feed(1); run(0.25); expect(shownMinis(svg)).toBe(0); }
     expect(shownMinis(svg)).toBe(0);
     p.destroy();
   });
