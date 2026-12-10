@@ -30,7 +30,7 @@ const STATES: { name: string; state: Partial<GameState>; special: string; daily:
   { name: 'offer, daily to do', state: { ord: { ...offer } }, special: 'offer', daily: 'todo', text: ['Order from a dental clinic', 'waiting for your answer', 'Accept', 'Decline', 'streak day 3', 'in stock 0 / 120'] },
   { name: 'urgent offer', state: { ord: { ...offer, offer: 9 } }, special: 'offer', daily: 'todo', text: ['Order from a dental clinic', '0:09'] },
   { name: 'accepted, daily ready to ship', state: { ord: { ...offer, acc: true, got: 300, left: 60 }, inv: 500 }, special: 'accepted', daily: 'ready', text: ['in progress', 'Filled 300 of 1,250', 'Ship (120)'] },
-  { name: 'empty, daily done', state: { ord: null, ordT: 45, dstreak: 3, dbest: 3, dord: { ...dord, done: true } }, special: 'empty', daily: 'done', text: ['Next client soon', 'The next offer comes in 0:45.', 'Shipped ✓ · next one tomorrow', 'streak day 3'] },
+  { name: 'empty, daily done', state: { ord: null, ordT: 45, dstreak: 3, dbest: 3, dord: { ...dord, done: true } }, special: 'empty', daily: 'done', text: ['Next client soon', 'A client will call soon.', 'Shipped ✓ · next one tomorrow', 'streak day 3'] },
   { name: 'empty, no order of the day yet', state: { ord: null, ordT: 0, dord: null, dday: 0 }, special: 'empty', daily: 'none', text: ['A client will call soon.', 'The order of the day comes with the next day.'] },
 ];
 
