@@ -11,6 +11,7 @@ export const lineTexts = {
   lineMainFarms: 'główny · reszta drukarek i farmy',
   lineLess: 'Mniej drukarek: {0}',
   lineMore: 'Więcej drukarek: {0}',
+  lineStepperShortcuts: 'Kliknij z Ctrl/Cmd, żeby przenieść 10 drukarek, lub z Shift, żeby przenieść 100.',
   lineMakeMain: 'Ustaw jako główny',
   lineNext: 'Nowy projekt',
   barPay: 'Zysk/s',

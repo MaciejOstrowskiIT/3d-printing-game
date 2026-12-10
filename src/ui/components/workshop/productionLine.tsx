@@ -33,15 +33,22 @@ const Bar = ({ label, v, kind }: { label: string; v: number; kind: string }) => 
   <><span>{label}</span><div class={'mbar ' + kind} role="meter" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.max(6, v * 100) + '%' }} /></div></>
 );
 
+function movePrinters(e: MouseEvent, m: PrintModel, direction: -1 | 1) {
+  const n = printersOn(game.s, m.id);
+  const step = e.shiftKey ? 100 : (e.ctrlKey || e.metaKey) ? 10 : 1;
+  const available = direction > 0 ? idlePrinters(game.s, typeOf(m)) : n;
+  act(`fleet:${m.id}:${n + direction * Math.min(step, available)}`);
+}
+
 /** Footer of a tile for a printer type other than FDM: its own printer pool, no main model; idle printers wait here. */
 function TypeFoot({ m, type, n, pool, idle, curing, rate }: { m: PrintModel; type: PrinterType; n: number; pool: number; idle: number; curing: number; rate: number }) {
   if (!pool) return <p class="mt-needs">{t('ptNeeds', type.name[li()])}</p>;
   return (
     <div class="mt-foot">
       <div class="stepper small">
-        <button aria-label={t('lineLess', m.name[li()])} disabled={n === 0} onClick={() => act(`fleet:${m.id}:${n - 1}`)}>−</button>
+        <button aria-label={t('lineLess', m.name[li()])} title={t('lineStepperShortcuts')} disabled={n === 0} onClick={e => movePrinters(e, m, -1)}>−</button>
         <div class="pv"><b>{fmt(n)}</b><small>{noun('printers', n)}</small></div>
-        <button aria-label={t('lineMore', m.name[li()])} disabled={!idle} onClick={() => act(`fleet:${m.id}:${n + 1}`)}>+</button>
+        <button aria-label={t('lineMore', m.name[li()])} title={t('lineStepperShortcuts')} disabled={!idle} onClick={e => movePrinters(e, m, 1)}>+</button>
       </div>
       <small class="mt-rate">{[
         n > 0 ? t('fleetRate', fmt(60 * rate / m.seconds, 1)) : idle ? t('ptIdle', fmt(idle)) : '',
@@ -72,8 +79,8 @@ export function ProductionLine() {
   }));
   const picked = salesPick.value;
   const owned = v.owned.split(',');
-  // Main model first, then the other owned ones, then designs to buy.
-  const rank = (id: string) => id === v.cur ? 0 : owned.includes(id) ? 1 : 2;
+  // Keep MODELS order within both groups: owned models, then designs to buy.
+  const rank = (id: string) => owned.includes(id) ? 0 : 1;
   const visibleIds = v.visible.split(',');
   const visible = MODELS.filter(m => visibleIds.includes(m.id)).sort((a, b) => rank(a.id) - rank(b.id));
   if (visible.length < 2) return null;
@@ -118,9 +125,9 @@ export function ProductionLine() {
                       {main
                         ? <div class="mt-main"><b class="num">{fmt(n)}</b><small>{t(v.farm > 0 ? 'lineMainFarms' : 'lineMain')}</small></div>
                         : <div class="stepper small">
-                            <button aria-label={t('lineLess', m.name[li()])} disabled={n === 0} onClick={() => act(`fleet:${m.id}:${n - 1}`)}>−</button>
+                            <button aria-label={t('lineLess', m.name[li()])} title={t('lineStepperShortcuts')} disabled={n === 0} onClick={e => movePrinters(e, m, -1)}>−</button>
                             <div class="pv"><b>{fmt(n)}</b><small>{noun('printers', n)}</small></div>
-                            <button aria-label={t('lineMore', m.name[li()])} disabled={!v.free} onClick={() => act(`fleet:${m.id}:${n + 1}`)}>+</button>
+                            <button aria-label={t('lineMore', m.name[li()])} title={t('lineStepperShortcuts')} disabled={!v.free} onClick={e => movePrinters(e, m, 1)}>+</button>
                           </div>}
                       {!main && <button class="mt-mk" onClick={() => act(`mdl:${m.id}`)}>{t('lineMakeMain')}</button>}
                       <small class="mt-rate">{main || n > 0 ? t('fleetRate', fmt(60 * (d.rate[m.id] ?? 0) / m.seconds, 1)) : '\u00a0'}</small>
