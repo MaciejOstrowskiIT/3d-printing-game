@@ -28,7 +28,7 @@
 .note-toast-text{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .note-toast small{font-size:0.78125rem;opacity:.75}
 .note-toast b{font-size:0.9375rem}
-.note-toast-go{display:inline-flex;align-items:center;align-self:flex-end;gap:4px;max-width:100%;white-space:nowrap;padding:4px 8px 4px 10px;border-radius:999px;background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.18);color:#5ce8ff;font-size:0.78125rem;font-weight:600;line-height:1.1;transition:background .15s,border-color .15s}
+.note-toast-go{display:inline-flex;align-items:center;align-self:flex-end;gap:4px;max-width:100%;white-space:nowrap;padding:4px 8px 4px 10px;border-radius:999px;background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.18);color:#5ce8ff;font-size:0.78125rem;font-weight:600;line-height:1.1;transition:background-color .15s,border-color .15s}
 .note-toast-go svg{flex:none;transition:transform .15s}
 .note-toast-open:hover .note-toast-go,.note-toast-open:focus-visible .note-toast-go{background:rgb(92 232 255/.16);border-color:#5ce8ff}
 .note-toast-open:hover .note-toast-go svg,.note-toast-open:focus-visible .note-toast-go svg{transform:translateX(2px)}

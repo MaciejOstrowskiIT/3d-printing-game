@@ -18,6 +18,7 @@
 .tree-ready:not(.empty-hint){color:var(--ink);font-weight:600}
 
 /* Loading: a button waiting for an ad keeps its size and shimmers. */
-@keyframes ui-shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
+@keyframes ui-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .is-loading{cursor:progress}
-:root[data-motion=full] .is-loading{background-image:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--card) 55%,transparent) 50%,transparent 70%);background-size:200% 100%;background-repeat:no-repeat;animation:ui-shimmer 1.2s linear infinite}
+:root[data-motion=full] .is-loading{position:relative;overflow:hidden}
+:root[data-motion=full] .is-loading::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--card) 55%,transparent) 50%,transparent 70%);animation:ui-shimmer 1.2s linear infinite}

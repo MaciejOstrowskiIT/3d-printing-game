@@ -1,9 +1,8 @@
 /* Tutorial overlay (ui/components/tutorial/overlay.tsx): a spotlight that lets clicks through, and one card */
 .tut{position:fixed;inset:0;z-index:70;pointer-events:none}
-.tut-spot{position:fixed;border-radius:12px;border:3px solid var(--or);box-shadow:0 0 0 9999px #0d0c1f99;pointer-events:none;transition:left .2s,top .2s,width .2s,height .2s}
+.tut-spot{position:fixed;border-radius:12px;border:3px solid var(--or);box-shadow:0 0 0 9999px #0d0c1f99;pointer-events:none}
 .tut-spot.buy{border-color:#419aff}
 .tut-spot.ok{border-color:#3cc88a}
-:root[data-motion=reduced] .tut-spot{transition:none}
 .tut-card{position:fixed;left:12px;right:12px;margin:0 auto;max-width:420px;pointer-events:auto;background:var(--card);color:var(--ink);border-radius:14px;padding:12px 16px;box-shadow:0 12px 36px #0006;outline:none}
 .tut-card.top{top:calc(8px + env(safe-area-inset-top))}
 .tut-card.bottom{bottom:calc(92px + env(safe-area-inset-bottom))}
