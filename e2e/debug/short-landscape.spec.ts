@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { seededRng } from '../../src/core/ctx';
 import { createState } from '../../src/core/state';
 import { loadStage } from '../fixtures';
-import { expectHealthy, test } from '../helpers';
+import { expectHealthy, openSales, test } from '../helpers';
 
 const SHORT_LANDSCAPE = [
   ['Pad 7 (1067×620)', { width: 1067, height: 620 }],
@@ -28,11 +28,11 @@ for (const lang of ['pl', 'en'] as const) {
       await page.goto('/#debug');
       await page.waitForFunction(() => Boolean(window.__drk));
 
-      // Trigger Goal 2 completion -> "Goal 3 of 20" with the "just unlocked" note and Sales card visible.
+      // Trigger Goal 2 completion -> "Goal 3 of 20" with the "just unlocked" note, then open the Sales dialog over it.
       const state = { ...createState(), goal: 1, total: 35, sold: 30, inv: 5, zl: 100, trendT: 60 };
       await page.evaluate(s => window.__drk!.load(s), state);
       await expect(page.locator('.side .goal-unlock')).toBeVisible();
-      await expect(page.locator('.workshop-sales')).toBeVisible();
+      await openSales(page);
       await waitForLayout(page);
 
       const m = await page.evaluate(() => {
@@ -80,7 +80,7 @@ for (const lang of ['pl', 'en'] as const) {
       expect(m.pbtnInView, 'Print button visible without scrolling').toBe(true);
       expect(m.goalInView, 'goal card visible without scrolling').toBe(true);
       expect(m.unlockInView, 'goal unlock note visible without scrolling').toBe(true);
-      expect(m.salesBottom, 'Sales card fits inside the viewport').toBeLessThanOrEqual(m.vh + 1);
+      expect(m.salesBottom, 'Sales dialog fits inside the viewport').toBeLessThanOrEqual(m.vh + 1);
 
       // Touch targets stay >= 44px on short landscape tablets.
       expect(m.pbtnH, 'Print button >= 44px').toBeGreaterThanOrEqual(44);
@@ -105,7 +105,7 @@ test('1280×800 keeps full desktop sidebar while showing goal and Sales', async 
   const state = { ...createState(), goal: 1, total: 35, sold: 30, inv: 5, zl: 100 };
   await page.evaluate(s => window.__drk!.load(s), state);
   await expect(page.locator('.side .goal')).toBeVisible();
-  await expect(page.locator('.workshop-sales')).toBeVisible();
+  await openSales(page);
   await waitForLayout(page);
 
   const m = await page.evaluate(() => {

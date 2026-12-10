@@ -11,7 +11,7 @@ import { nodeShown, nodeStatus } from '../src/systems/research';
 import { TutorialOverlay } from '../src/ui/components/tutorial/overlay';
 import { t } from '../src/ui/i18n';
 import { platform } from '../src/ui/platform';
-import { act, advanceTutorial, completeTutorial, exitTutorial, game, loadSavedGame, renameWorkshop, saveConflict, screen, startTutorial, tutorial, tutorialStepDone } from '../src/ui/store';
+import { act, advanceTutorial, completeTutorial, dialog, exitTutorial, game, loadSavedGame, renameWorkshop, saveConflict, screen, startTutorial, tutorial, tutorialStepDone } from '../src/ui/store';
 
 const mainSave = () => serialize({ ...createState(), total: 777, zl: 123, workshopName: 'Main' }, 1);
 
@@ -56,7 +56,10 @@ describe('tutorial mode', () => {
     advanceTutorial();
     expect(tutorial.value?.step).toBe(1);
     game.s.sold += 1;
+    expect(tutorialStepDone()).toBe(false); // a sale alone is not enough: the player opens Sales
+    dialog.value = 'sales';
     expect(tutorialStepDone()).toBe(true);
+    dialog.value = null;
     advanceTutorial();
     expect(tutorial.value?.step).toBe(2); // filament: the shop is set up so a spool is affordable
     expect(game.s.zl).toBeGreaterThan(0);
@@ -89,6 +92,23 @@ describe('tutorial mode', () => {
     expect([...hud.querySelectorAll(targets(open).join(','))]).toEqual([hud.querySelector('#spool')]);
     expect(step.accent?.(closed)).toBe(false);
     expect(step.accent?.(open)).toBe(true);
+  });
+
+  it('guides the sell step to the Sales dialog through the phone dock or the stock panel', () => {
+    const step = TUTORIAL_STEPS.find(step => step.id === 'sell')!;
+    const targets = step.targets;
+    expect(typeof targets).toBe('function');
+    if (typeof targets !== 'function') return;
+
+    const page = document.createElement('div');
+    page.innerHTML = '<nav class="dock"><button data-tut="sales"></button></nav><button data-pop="stock"></button><div class="pop-stock"><button class="pop-go"></button></div>';
+    const closed = { dialog: null, pop: null };
+    const stock = { dialog: null, pop: 'stock' };
+    // Phone dock first; on a wide screen the dock is hidden and the stock tile is the first target on screen.
+    expect(targets(closed).map(sel => page.querySelector(sel))).toEqual([page.querySelector('.dock button'), page.querySelector('[data-pop=stock]')]);
+    expect([...page.querySelectorAll(targets(stock).join(','))]).toEqual([page.querySelector('.pop-go')]);
+    expect(step.accent?.(closed)).toBe(false);
+    expect(step.accent?.(stock)).toBe(true);
   });
 
   it('opens the research branch with a visible, ready profile node', () => {

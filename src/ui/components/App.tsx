@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { HINTS } from '../../content/hints';
 import { li, motionEffect, prefs, t } from '../i18n';
 import { monitorNewContent } from '../newContent';
-import { act, dialog, mobileView, pageVisible, saveConflict, screen, ui, useS } from '../store';
+import { act, dialog, pageVisible, saveConflict, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
 import { AlphaBadge, STAGING_LABEL } from './AlphaBadge';
 import { STAGING } from '../../platform/Platform';
@@ -29,30 +29,28 @@ import { Settings } from './side/settings';
 import { Workshop } from './Workshop';
 import { TutorialOverlay } from './tutorial/overlay';
 import { FxLayer } from './fx/fxLayer';
-import { OrdersSlot, offerWaiting } from './workshop/orders';
+import { OrdersSlot } from './workshop/orders';
+import { openSales } from './workshop/salesPick';
 
 const NavIcon = ({ d }: { d: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 
-/** Phone navigation: Production and Sales views of the Workshop, Print in the middle, Research, Menu. A navigation bar, not a
- *  tablist (the Print button in the middle is an action): the current view is marked with `aria-current`. */
+/** Phone navigation: the Workshop, Sales (a dialog for the main model), Print in the middle, Research, Menu. A navigation
+ *  bar, not a tablist (Print and Sales are actions): the current page is marked with `aria-current`. */
 function Dock() {
   const v = useS(s => ({ sp: s.ph === 2, tab: s.tab, sales: s.goal >= 1 }));
   const research = useResearchUnlocked();
   const b = useBadges();
-  // An order offer waits in the Orders card (Production view) while the player looks at Sales.
-  const offer = useS(offerWaiting) && v.tab === 'w' && mobileView.value === 's';
   if (v.sp) return <nav class="dock" aria-label={t('tabsNav')}><Tabs nav /></nav>;
-  const go = (view: 'p' | 's') => { mobileView.value = view; ui(s => { s.tab = 'w'; }); scrollPageToTop(); };
-  const on = (view: 'p' | 's') => v.tab === 'w' && (mobileView.value === view || (!v.sales && view === 'p'));
+  const toWorkshop = () => { ui(s => { s.tab = 'w'; }); scrollPageToTop(); };
   const current = (yes: boolean) => (yes ? ('page' as const) : undefined);
   return (
     <nav class="dock nav4" aria-label={t('tabsNav')}>
-      <button class="tab" aria-current={current(on('p'))} onClick={() => go('p')}>
-        <NavIcon d="M4 4h16v16H4zM8 15h8M10 4v6h4V4" /><span>{t('navProd')}</span>{b.workshop || offer ? <AlertDot /> : b.fresh.materials.length > 0 && <NewContentDot />}
+      <button class="tab" aria-current={current(v.tab === 'w')} onClick={toWorkshop}>
+        <NavIcon d="M4 4h16v16H4zM8 15h8M10 4v6h4V4" /><span>{t('navProd')}</span>{b.workshop ? <AlertDot /> : b.fresh.materials.length > 0 && <NewContentDot />}
       </button>
-      <button class="tab" aria-current={current(on('s'))} disabled={!v.sales} onClick={() => go('s')}>
+      <button class="tab" data-tut="sales" aria-haspopup="dialog" disabled={!v.sales} onClick={() => openSales()}>
         <NavIcon d="M4 20V10M10 20V4M16 20v-7M22 20H2" /><span>{t('navSales')}</span>
       </button>
       <PrintButton short />

@@ -13,8 +13,6 @@ export interface TutorialBase { total: number; sold: number; auto: number; fil: 
 
 export interface TutorialStep {
   id: string;
-  /** Workshop view on phones: production, sales. The tab is the Workshop for every step. */
-  view: 'p' | 's';
   /** CSS selectors for the spotlight, the first one that is on screen wins (phone dock vs desktop tabs). */
   targets: string[] | ((ui: TutorialUi) => string[]);
   title: L;
@@ -33,43 +31,51 @@ const filamentGuidance = {
   accent: filamentOpen,
 };
 
+// Sales is a dialog: the phone dock opens it, on a wide screen the stock tile's panel does.
+const stockOpen = (ui: TutorialUi) => ui.pop === 'stock';
+const salesGuidance = {
+  targets: (ui: TutorialUi) => stockOpen(ui) ? ['.pop-stock .pop-go'] : ['.dock [data-tut=sales]', '[data-pop=stock]'],
+  accent: stockOpen,
+};
+
 /** Scripted steps of the tutorial (systems/tutorial.ts runs them). Each waits for the player's own action. */
 export const TUTORIAL_STEPS: TutorialStep[] = [
   {
-    id: 'print', view: 'p', targets: ['.dock .pbtn', '.pbtn'],
+    id: 'print', targets: ['.dock .pbtn', '.pbtn'],
     title: ['Drukuj ręcznie', 'Print by hand'],
     text: ['Naciśnij „Drukuj” (albo Spację), żeby dołożyć pracy drukarce.', 'Press Print (or Space) to add work to the printer.'],
     done: (s, b) => s.manualWork > b.manualWork,
   },
   {
-    id: 'sell', view: 's', targets: ['.workshop-sales'],
+    id: 'sell', ...salesGuidance,
     title: ['Sprzedaż', 'Selling'],
-    text: ['Klienci kupują sami. Tu ustawiasz cenę: niższa cena to więcej klientów. Poczekaj na pierwszą sprzedaż.', 'Customers buy on their own. You set the price here: a lower price brings more of them. Wait for the first sale.'],
+    text: ui => stockOpen(ui) ? 'tutOpenSales' : 'tutFindSales',
     prepare: s => { s.inv = Math.max(s.inv, 6); },
-    done: (s, b) => s.sold > b.sold,
+    // Done once the player has Sales open and a customer has bought something since the step began.
+    done: (s, b, ui) => ui.dialog === 'sales' && s.sold > b.sold,
   },
   {
-    id: 'filament', view: 'p', ...filamentGuidance,
+    id: 'filament', ...filamentGuidance,
     title: ['Filament', 'Filament'],
     text: ui => filamentOpen(ui) ? 'tutBuySpool' : 'tutOpenFilament',
     prepare: s => { s.fil = Math.min(s.fil, 60); s.zl = Math.max(s.zl, spoolPrice(s) + 20); },
     done: (s, b) => s.fil > b.fil + 400 || s.materialId !== b.materialId,
   },
   {
-    id: 'printer', view: 'p', targets: ['.workshop-production'],
+    id: 'printer', targets: ['.workshop-production'],
     title: ['Pierwsza drukarka', 'Your first printer'],
     text: ['Kup dodatkową drukarkę. Będzie drukować obok pierwszej.', 'Buy an extra printer. It prints next to the first one.'],
     prepare: s => { s.zl = Math.max(s.zl, autoCost(s) + 20); },
     done: (s, b) => s.auto > b.auto,
   },
   {
-    id: 'chart', view: 'p', targets: ['[data-pop=funds]'],
+    id: 'chart', targets: ['[data-pop=funds]'],
     title: ['Wykres kasy', 'The money chart'],
     text: ['Dotknij kafelka Środki (najedź na niego na komputerze). Zobaczysz wykres przychodów i wydatków.', 'Tap the Funds tile (hover it on a computer) to see your income and expenses chart.'],
     done: (_s, _b, ui) => ui.pop === 'funds',
   },
   {
-    id: 'research', view: 'p', targets: ['#n-profil', '.tree .node.ready', '.dock [data-tut=research]', '[data-tut=research]'],
+    id: 'research', targets: ['#n-profil', '.tree .node.ready', '.dock [data-tut=research]', '[data-tut=research]'],
     title: ['Pierwsze badanie', 'Your first research'],
     text: ['Otwórz Rozwój i wydaj moc obliczeniową na węzeł podświetlony na pomarańczowo.', 'Open Research and spend compute on an orange node.'],
     prepare: s => {
@@ -81,14 +87,14 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     done: (s, b) => s.done.length > b.research,
   },
   {
-    id: 'out', view: 'p', ...filamentGuidance,
+    id: 'out', ...filamentGuidance,
     title: ['Gdy zabraknie filamentu', 'When filament runs out'],
     text: ui => filamentOpen(ui) ? 'tutBuySpool' : 'tutOpenEmptyFilament',
     prepare: s => { s.fil = 0; s.inv = 0; s.zl = Math.max(s.zl, spoolPrice(s) + 5); },
     done: (s, b) => s.fil > b.fil + 400,
   },
   {
-    id: 'menu', view: 'p', targets: ['.dock .menu-btn', '.chip.notif'],
+    id: 'menu', targets: ['.dock .menu-btn', '.chip.notif'],
     title: ['Powiadomienia i Menu', 'Notifications and the Menu'],
     text: ['Dzwonek zbiera zamówienia, wiadomości i awarie. Na telefonie Ustawienia i Zapis są w Menu. Otwórz jedno z nich.', 'The bell collects orders, messages and breakdowns. On a phone, Settings and Save are in the Menu. Open one of them.'],
     done: (_s, _b, ui) => ui.dialog === 'menu' || ui.pop === 'notif',

@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import research from '../../promo/states/research.json' with { type: 'json' };
 import { createState } from '../../src/core/state';
 import { newPeriod, PERIOD_SECONDS } from '../../src/systems/workshopStats';
-import { test } from '../helpers';
+import { openSales, test } from '../helpers';
 
 /** Loads the research save with enough total output for every material to be unlocked, on the Workshop tab. */
 async function openWorkshop(page: Page) {
@@ -41,14 +41,15 @@ test('switching material does not resize the Materials card or its buttons', asy
   }
 });
 
-for (const { locale, sales, fast, growth } of [
-  { locale: 'pl-PL', sales: 'Sprzedaż', fast: 'Wszystko schodzi od ręki', growth: 'Zapas rośnie' },
-  { locale: 'en-US', sales: 'Sales', fast: 'Everything sells instantly', growth: 'Stock is growing' },
+for (const { locale, fast, growth } of [
+  { locale: 'pl-PL', fast: 'Wszystko schodzi od ręki', growth: 'Zapas rośnie' },
+  { locale: 'en-US', fast: 'Everything sells instantly', growth: 'Stock is growing' },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
 
-    test('sales advice does not resize the Sales card', async ({ page, isMobile }) => {
+    test('sales advice does not resize the Sales dialog', async ({ page, isMobile }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       if (isMobile) await page.setViewportSize({ width: 320, height: 844 });
       await page.goto('/#debug');
       await page.waitForFunction(() => Boolean(window.__drk));
@@ -59,7 +60,7 @@ for (const { locale, sales, fast, growth } of [
       const advice = card.locator('.sales-flow');
       const load = async (save: typeof state) => {
         await page.evaluate(save => window.__drk!.load(save), save);
-        if (isMobile) await page.locator('.dock').getByRole('button', { name: sales, exact: true }).click();
+        await openSales(page); // loading a save closes the dialog
       };
 
       await load(state);

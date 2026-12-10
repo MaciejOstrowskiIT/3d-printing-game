@@ -72,9 +72,7 @@
   .item { padding-top: 8px; margin-top: 8px; gap: 10px; }
   .buy { min-height: 44px; }
 
-  /* Sales card: compact vertical spacing with >=44px swatches, model tabs and price buttons. */
-  .workshop-sales .seg { margin-bottom: 6px; }
-  .workshop-sales .seg button { min-height: 44px; padding: 4px 12px; }
+  /* Sales dialog: compact vertical spacing with >=44px swatches and price buttons. */
   .workshop-sales .colors { margin-top: 6px; padding: 6px 8px; }
   .workshop-sales .colors .sw { margin-top: 5px; gap: 6px; }
   .workshop-sales .colors .sw button { width: 44px; height: 44px; min-height: 44px; }

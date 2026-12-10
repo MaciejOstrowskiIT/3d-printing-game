@@ -1,21 +1,21 @@
 import { expect } from '@playwright/test';
 import { createState } from '../../src/core/state';
-import { test } from '../helpers';
+import { openSales, test } from '../helpers';
 
-for (const { locale, price, sales, input, expected, increase, decrease } of [
-  { locale: 'pl-PL', price: 'Cena za sztukę', sales: 'Sprzedaż', input: '12,50 zł',
+for (const { locale, price, input, expected, increase, decrease } of [
+  { locale: 'pl-PL', price: 'Cena za sztukę', input: '12,50 zł',
     expected: ['12,50', '12,63', '15,16', '14,66', '15,66'], increase: 'Podnieś cenę o ', decrease: 'Obniż cenę o ' },
-  { locale: 'en-US', price: 'Price each', sales: 'Sales', input: '$12.50',
+  { locale: 'en-US', price: 'Price each', input: '$12.50',
     expected: ['12.50', '12.63', '15.16', '14.66', '15.66'], increase: 'Increase price by ', decrease: 'Decrease price by ' },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
 
-    test('sets and adjusts the price per piece', async ({ page, isMobile }) => {
+    test('sets and adjusts the price per piece', async ({ page }) => {
       await page.goto('/#debug');
       await page.waitForFunction(() => Boolean(window.__drk));
       await page.evaluate(save => window.__drk!.load(save), { ...createState(), goal: 1, total: 10 });
-      if (isMobile) await page.locator('.dock').getByRole('button', { name: sales, exact: true }).click();
+      await openSales(page);
 
       const field = page.getByRole('textbox', { name: price });
       await field.fill(input);
@@ -34,12 +34,15 @@ for (const { locale, price, sales, input, expected, increase, decrease } of [
       await field.fill('0');
       await field.press('Enter');
       await expect(field).toHaveAttribute('aria-invalid', 'true');
+      // Escape drops the invalid draft and closes the dialog; the price is still the last valid one.
       await field.press('Escape');
+      await expect(field).toBeHidden();
+      await openSales(page);
       await expect(field).toHaveValue(expected[4]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
 
-    test('uses scientific notation until the player edits the exact cents', async ({ page, isMobile }) => {
+    test('uses scientific notation until the player edits the exact cents', async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem('drukarnia-pref', JSON.stringify({ notation: 'scientific' })));
       await page.goto('/#debug');
       await page.waitForFunction(() => Boolean(window.__drk?.advanceBot));
@@ -48,7 +51,7 @@ for (const { locale, price, sales, input, expected, increase, decrease } of [
         window.__drk!.load(save);
         window.__drk!.act('price:fig:set:1234567');
       }, { ...createState(), goal: 1, total: 10 });
-      if (isMobile) await page.locator('.dock').getByRole('button', { name: sales, exact: true }).click();
+      await openSales(page);
 
       const field = page.getByRole('textbox', { name: price });
       const separator = locale === 'pl-PL' ? ',' : '.';

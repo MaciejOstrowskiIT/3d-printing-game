@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'preact/hooks';
 import { stockGrowth } from '../../../systems/workshopStats';
 import { rateOn } from '../../../systems/fleet';
 import { piecesInStock, premiumFor, stockPrice } from '../../../systems/inventory';
@@ -5,10 +6,10 @@ import { COLORS } from '../../../content/colors';
 import { demand, inTrend, realizedPrice, trendOn, unitCost } from '../../../core/formulas';
 import { has } from '../../../core/state';
 import { MODEL } from '../../../content/models';
-import { act, game, useS } from '../../store';
+import { act, dialog, game, useS } from '../../store';
 import { useShown } from '../../uiClock';
 import { colorName, dur, fmt, li, money, t } from '../../i18n';
-import { CardHead, Tile } from '../common';
+import { Tile, useModalDialog } from '../common';
 import { PriceEditor } from '../PriceEditor';
 import { salesPick } from './salesPick';
 import { TrendArrow, useDemandTrend } from './salesTrends';
@@ -29,7 +30,27 @@ function ColorPicker() {
   );
 }
 
-export function Sales() {
+/** Sales of one model (price, demand, stock, colours) in a modal dialog. It opens from a model tile, the phone dock, the
+ *  stock panel or a notification (openSales in salesPick.tsx), outside the page flow, so the Workshop never moves. */
+export function SalesDialog() {
+  const ref = useRef<HTMLDialogElement>(null);
+  const open = dialog.value === 'sales';
+  const close = () => { if (dialog.peek() === 'sales') dialog.value = null; };
+  useModalDialog(ref, open);
+  // The Workshop board unmounts when the game moves to space: no stale open request may stay behind.
+  useEffect(() => close, []);
+  return (
+    <dialog ref={ref} class="modal sales-dialog" aria-labelledby="sales-title"
+      onCancel={e => { e.preventDefault(); close(); }}
+      onClick={e => { if (e.target === e.currentTarget) close(); }}>
+      <Sales open={open} close={close} />
+    </dialog>
+  );
+}
+
+/** The dialog's content. It stays mounted while the dialog is closed, so the demand trend keeps its minute of history
+ *  and shows at once when the player opens Sales. */
+function Sales({ open, close }: { open: boolean; close: () => void }) {
   const selected = salesPick.value;
   const shop = useS(s => ({
     main: s.mdl, owned: s.mdls, sold: s.sold, auto: has(s, 'autocena') && !!s.amOn.autocena,
@@ -52,6 +73,7 @@ export function Sales() {
   // Numbers follow the display clock; picking another model shows its numbers at once.
   const v = useShown(live, id);
   const demandTrend = useDemandTrend(game.s, live.second, live.channels, id);
+  if (!open) return null;
   const raisePrice = v.fast && v.production > 0 && v.piecesPerSecond >= v.production;
   const priceAdvice = v.growth
     ? <TrendArrow direction="down" label={t('salesPriceLower')} />
@@ -59,11 +81,12 @@ export function Sales() {
   const loss = v.price < v.uc;
   const hint = loss ? t('hLoss') : v.premium > 0 ? t('qualityPrice', money(v.price)) : v.auto ? t('hAuto') : t('hBase');
   return (
-    <section class="card workshop-sales v-s" tabIndex={-1}>
-      <CardHead title={v.owned.length > 1 ? t('salesOf', MODEL[id].name[li()]) : t('sales')} aside={t('soldT', fmt(v.sold))} />
-      {v.owned.length > 1 && <div class="seg" role="group" aria-label={t('salesModel')}>
-        {v.owned.map(o => <button key={o} aria-pressed={o === id} onClick={() => { salesPick.value = o; }}>{MODEL[o].name[li()]}</button>)}
-      </div>}
+    <div class="modal-box workshop-sales">
+      <div class="ch">
+        <h2 id="sales-title">{t('salesOf', MODEL[id].name[li()])}</h2>
+        <span class="sales-sold">{t('soldT', fmt(v.sold))}</span>
+        <button autofocus class="x" onClick={close} aria-label={t('salesClose')}>×</button>
+      </div>
       <div class="tiles">
         <Tile label={t('stock')} value={t('statsPiecesSold', fmt(v.inv))} />
         <div class="tile">
@@ -89,6 +112,6 @@ export function Sales() {
             : v.fast && <p class="hint">{t('hFast')}</p>}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

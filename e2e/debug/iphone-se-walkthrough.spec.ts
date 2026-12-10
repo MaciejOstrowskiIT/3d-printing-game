@@ -56,7 +56,11 @@ test.describe('iPhone SE walkthrough', () => {
       await closeDialog();
       await open('workshop');
       await step('workshop-production', async () => { await tap('.dock .tab >> nth=0'); });
-      await step('workshop-sales', async () => { await tap('.dock .tab >> nth=1'); });
+      await step('workshop-sales', async () => {
+        await tap('.dock [data-tut=sales]');
+        await expect(page.locator('dialog.sales-dialog[open]')).toBeVisible();
+      });
+      await closeDialog();
       for (const [id, name] of [['funds', 'funds'], ['fil', 'filament'], ['stock', 'stock'], ['notif', 'notifications']] as const) {
         await step(`hud-${name}`, async () => {
           const chip = id === 'notif' ? '.chip.notif:visible' : `.chips .chip.has-pop >> nth=${id === 'funds' ? 0 : id === 'fil' ? 1 : 2}`;
@@ -68,7 +72,11 @@ test.describe('iPhone SE walkthrough', () => {
       }
       await open('factory');
       await step('factory-production', async () => { await tap('.dock .tab >> nth=0'); });
-      await step('factory-sales', async () => { await tap('.dock .tab >> nth=1'); });
+      await step('factory-sales', async () => {
+        await tap('.dock [data-tut=sales]');
+        await expect(page.locator('dialog.sales-dialog[open]')).toBeVisible();
+      });
+      await closeDialog();
       await open('research');
       await step('research-workshop', async () => { await tap('.dock .tab >> nth=0'); });
       await step('research-tree', async () => { await tap('.dock .tab >> nth=2'); }); // the Print button is not a .tab
