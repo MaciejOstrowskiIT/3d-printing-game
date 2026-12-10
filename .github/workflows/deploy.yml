@@ -42,9 +42,26 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
+      # Rebuild dist without deployment env vars (no analytics consent prompt or live endpoints) and build QA once for
+      # all e2e shards, matching what each shard previously built. Typecheck and balance simulation already ran above.
+      - name: Build release and QA artifacts for e2e
+        if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
+        run: |
+          npx vite build
+          npm run build:qa
+      - name: Upload Playwright build artifacts
+        if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-builds
+          path: |
+            dist/
+            dist-qa/
+          if-no-files-found: error
+          retention-days: 1
 
   e2e:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
     # Playwright in Chromium: desktop and phone projects, the QA debug specs and the bot playthrough. The whole suite
     # except the @layout stability checks (layout.yml) runs on every merge, split over parallel shards (same tests, shorter wall time). The deploy job waits for all shards.
     needs: build
@@ -62,6 +79,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Download Playwright build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-builds
       - name: Read the Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -79,6 +100,8 @@ jobs:
         run: npx playwright install-deps chromium
       # The slow layout stability checks (@layout) run nightly in layout.yml instead of blocking the deploy.
       - run: npm run e2e -- --shard=${{ matrix.shard }}/4 --grep-invert @layout
+        env:
+          PW_PREBUILT: '1'
       - name: Upload the Playwright report and traces
         if: failure()
         uses: actions/upload-artifact@v4

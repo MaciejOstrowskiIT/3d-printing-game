@@ -15,3 +15,18 @@ export function frameGate(): (now: number) => boolean {
     return true;
   };
 }
+
+/** Gate for an animation that runs on its own (the title screen printer): at most `fps` frames a second, but always
+ *  the same number of display frames apart. frameGate's fixed slots drift against a display whose period does not divide
+ *  the slot, so it lets through frames 2, 3 or 4 display frames apart and the motion judders; this gate counts from
+ *  the last frame it let through, with a margin, so on a 60 Hz display at 60 fps every frame passes, at 120 Hz every
+ *  second one. */
+export function steadyGate(fps: number): (now: number) => boolean {
+  const min = (1000 / fps) * 0.6;
+  let last = -Infinity;
+  return now => {
+    if (now - last < min && now >= last) return false;
+    last = now;
+    return true;
+  };
+}

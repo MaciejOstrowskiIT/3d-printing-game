@@ -1,7 +1,6 @@
 /* Notification centre: the HUD button between the chips and the tabs, its panel, and clickable toasts. */
 .hud .chips{flex:1 1 0}
 .hud-notif{flex:none}
-.hud-tabs{flex:1 1 0;display:flex;justify-content:flex-end}
 .chip.notif{align-items:center;min-width:104px}
 .chip.notif b{display:flex;gap:6px;align-items:center}
 .chip.notif.some{border-color:var(--or)}

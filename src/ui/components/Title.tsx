@@ -17,9 +17,10 @@ export function Title() {
   const playRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    // The title printer always prints, in the player's current filament colour.
+    // The title printer always prints, in the player's current filament colour. It is the only animation on the
+    // screen, so it runs at the display rate (up to 60 fps) instead of the shared 20 fps slots.
     const demo = { ...createState(), auto: 2, col: game.s.col };
-    const p = mountPrinter(svgRef.current!, () => demo);
+    const p = mountPrinter(svgRef.current!, () => demo, { fps: 60 });
     playRef.current?.focus();
     return () => p.destroy();
   }, []);

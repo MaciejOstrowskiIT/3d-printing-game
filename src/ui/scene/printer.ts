@@ -3,8 +3,9 @@ import { COLORS } from '../../content/colors';
 import { gpu, model, rate1 } from '../../core/formulas';
 import type { GameState } from '../../core/state';
 import { rateOn } from '../../systems/fleet';
-import { frameGate } from '../frameCap';
+import { frameGate, steadyGate } from '../frameCap';
 import { motionEffect, t } from '../i18n';
+import { glide, glideAt, headTarget, layerSpeed, spoolSpeed, stepPrint } from './printerMotion';
 import { STACK_MAX, spoolSpin, stackSize, turboPress, turboStep, type Turbo } from './printerTurbo';
 
 /** Printer close-up SVG. Elements tagged with data-p are driven by the animation. */
@@ -38,11 +39,23 @@ export const PRINTER_SVG = `<rect x="18" y="224" width="284" height="10" rx="4" 
 <g data-p="spool"><circle cx="292" cy="40" r="6" fill="var(--frame)"/><rect x="290.5" y="22" width="3" height="10" rx="1.5" fill="var(--frame)" opacity=".55"/><rect x="290.5" y="48" width="3" height="10" rx="1.5" fill="var(--frame)" opacity=".55"/></g>`;
 
 
+
+
 /** Writes an attribute only when its value changes: an unchanged write still invalidates style and paint. */
 const put = (el: Element, name: string, value: string) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
+const unset = (el: Element, name: string) => { if (el.hasAttribute(name)) el.removeAttribute(name); };
+const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
-/** Layer-by-layer print animation. Reactive reads in getState refresh the static scene when motion is reduced. */
-export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
+export interface PrinterOptions {
+  /** Own frame rate, for a printer that animates alone (the title screen). Omitted: the shared 20 fps slots of
+   *  ui/frameCap.ts, so the in-game close-up redraws in the same display frames as the counters. */
+  fps?: number;
+}
+
+/** Layer-by-layer print animation. Reactive reads in getState refresh the static scene when motion is reduced.
+ *  Motion is time-based (scene/printerMotion.ts): positions come from the elapsed time, not from a step per frame, and
+ *  only transforms change per frame, apart from the filament line. */
+export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts: PrinterOptions = {}) {
   svg.innerHTML = PRINTER_SVG;
   const q = (k: string) => svg.querySelector(`[data-p="${k}"]`) as SVGElement;
   const vase = q('vase'), gantry = q('gantry'), head = q('head'), filpath = q('filpath'), glow = q('glow'), spool = q('spool'), led = q('led');
@@ -51,11 +64,15 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
   // The piece being printed takes its layer widths from the selected model (content/models.ts).
   let VW: number[] = [], NL = 0, layers: SVGElement[] = [], minis: SVGElement[] = [], miniLayers: SVGElement[] = [], mdl = '';
   // stack: finished prints piled beside the machine at high rates; leave: seconds left of the pile sliding away.
-  const A = { layer: 0, x: 0, work: 0, eject: 0, hx: 200, hy: 40, rot: 0, last: performance.now(), col: -1, stack: 0, leave: 0 };
+  const A = { layer: 0, x: 0, work: 0, eject: 0, rot: 0, last: performance.now(), col: -1, stack: 0, leave: 0 };
+  // The nozzle position eases out jumps (new layer, parking) and follows steady motion exactly.
+  const HX = glideAt(210), HY = glideAt(40);
+  const was = { layer: 0, active: false, ease: 5 };
   const T: Turbo = { charge: 0 };
   const applyShape = (id: string, shape: number[]) => {
     mdl = id; VW = shape; NL = shape.length;
-    vase.innerHTML = VW.map((_, i) => `<rect x="160" y="${188 - i * 8}" width="0" height="8.4" rx="2.5" stroke-width=".6"/>`).join('');
+    // Full-size layers, hidden until printed; the layer in progress grows with a horizontal scale from its start edge.
+    vase.innerHTML = VW.map((w, i) => `<rect x="${(160 - w / 2).toFixed(1)}" y="${188 - i * 8}" width="${w.toFixed(1)}" height="8.4" rx="2.5" stroke-width=".6" visibility="hidden"/>`).join('');
     layers = [...vase.children] as SVGElement[];
     // Small copies of the piece for the stack, in the free corner right of the machine (x 290..318).
     const sc = Math.min(0.26, 26 / Math.max(...VW)), hm = NL * 8 * sc;
@@ -67,7 +84,7 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
     stack.innerHTML = m;
     minis = [...stack.children] as SVGElement[];
     miniLayers = [...stack.querySelectorAll('rect')] as SVGElement[];
-    A.layer = 0; A.x = 0; A.work = Math.min(A.work, NL); A.col = -1; A.stack = 0; A.leave = 0;
+    A.layer = 0; A.x = 0; A.work = Math.min(A.work, NL); A.col = -1; A.stack = 0; A.leave = 0; A.eject = 0;
   };
   const applyColor = (i: number) => {
     const C = COLORS[i] ?? COLORS[0];
@@ -75,6 +92,20 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
     miniLayers.forEach((l, k) => { put(l, 'fill', (k % NL) % 2 ? C.c2 : C.c); });
     put(spoolBody, 'fill', C.c);
     put(filpath, 'stroke', C.c);
+  };
+  /** Shows layer i at share k of its width (0 hidden, 1 whole); odd layers grow from the right, like the nozzle. */
+  const drawLayer = (i: number, k: number) => {
+    const l = layers[i];
+    if (!(k > 0)) { put(l, 'visibility', 'hidden'); return; }
+    put(l, 'visibility', 'visible');
+    if (k >= 1) { unset(l, 'transform'); return; }
+    const w = VW[i], edge = i % 2 ? 160 + w / 2 : 160 - w / 2;
+    put(l, 'transform', `matrix(${k.toFixed(3)} 0 0 1 ${(edge * (1 - k)).toFixed(2)} 0)`);
+  };
+  const drawHead = (hx: number, hy: number) => {
+    put(gantry, 'transform', `translate(0 ${hy.toFixed(1)})`);
+    put(head, 'transform', `translate(${(hx - 160).toFixed(1)} 0)`);
+    put(filpath, 'd', `M270 32 C 300 40, 300 ${(70 + hy).toFixed(1)}, ${hx.toFixed(1)} ${(58 + hy).toFixed(1)}`);
   };
 
   const prepare = (s: GameState) => {
@@ -92,78 +123,69 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
     const cap = prepare(getState());
     // Static printer: finished piece, head parked, nothing moving.
     A.eject = 0; A.layer = NL; A.x = 0;
-    vase.removeAttribute('transform'); put(vase, 'opacity', '1');
-    layers.forEach((l, i) => { const w = VW[i]; put(l, 'x', (160 - w / 2).toFixed(1)); put(l, 'width', w.toFixed(1)); });
-    A.hx = 210; A.hy = 0;
+    unset(vase, 'transform'); put(vase, 'opacity', '1');
+    for (let i = 0; i < NL; i++) drawLayer(i, 1);
+    Object.assign(HX, glideAt(210)); Object.assign(HY, glideAt(0));
+    was.layer = NL; was.active = false; was.ease = 5;
     put(gantry, 'transform', 'translate(0 0)');
-    put(head, 'transform', `translate(${(A.hx - 160).toFixed(1)} 0)`);
-    put(filpath, 'd', `M270 32 C 300 40, 300 70, ${A.hx.toFixed(1)} 58`);
+    put(head, 'transform', 'translate(50.0 0)');
+    put(filpath, 'd', 'M270 32 C 300 40, 300 70, 210.0 58');
     put(glow, 'opacity', '0');
     // No turbo bar; the stack stands still at its full size.
     A.leave = 0; A.stack = cap;
     put(turbo, 'opacity', '0');
-    stack.removeAttribute('transform'); put(stack, 'opacity', '1');
+    unset(stack, 'transform'); put(stack, 'opacity', '1');
     minis.forEach((el, k) => put(el, 'opacity', k < A.stack ? '1' : '0'));
   };
 
   let raf: number | undefined;
-  const gate = frameGate();
+  const gate = opts.fps ? steadyGate(opts.fps) : frameGate();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    // Capped frame rate (ui/frameCap.ts); skipped frames leave A.last alone, so the next step covers the whole gap.
+    // Skipped frames leave A.last alone, so the next step covers the whole gap. A long gap (a stalled tab) is cut
+    // to 0.1 s, so nothing jumps ahead when the page comes back.
     if (!gate(now)) return;
     const s = getState();
-    const dt = Math.min(0.1, (now - A.last) / 1000);
+    const dt = Math.min(0.1, Math.max(0, (now - A.last) / 1000));
     A.last = now;
     const cap = prepare(s);
     const sp = s.ph === 2;
     const auto = sp || (s.ph === 1 && rate1(s) > 0 && s.fil >= gpu(s));
     if (auto && A.work < NL) A.work = NL;
     const r = sp ? 1e6 : rate1(s);
-    const v = Math.min(45, 4 + (r > 0 ? Math.log10(r + 1) * 9 : 0) + A.work * 0.35);
-    let printing = false;
+    // Print speed follows the production rate; it only changes the speed, never the position reached so far.
+    const speed = (w: number) => layerSpeed(r, A.work, w);
+    let printing = false, v = 0;
     if (A.eject > 0) {
       A.eject -= dt;
       const k = Math.max(0, A.eject / 0.4);
-      put(vase, 'transform', `translate(${(1 - k) * 70} 0)`);
+      put(vase, 'transform', `translate(${((1 - k) * 70).toFixed(1)} 0)`);
       put(vase, 'opacity', k.toFixed(2));
       if (A.eject <= 0) {
-        A.layer = 0; A.x = 0; vase.removeAttribute('transform'); put(vase, 'opacity', '1');
+        A.layer = 0; A.x = 0; unset(vase, 'transform'); put(vase, 'opacity', '1');
         // At high rates the finished piece lands on the stack; a full stack leaves the machine.
         if (cap > 0 && A.leave <= 0 && ++A.stack >= cap) A.leave = 0.5;
       }
+    } else if (A.layer >= NL) {
+      // A finished piece left standing (after reduced motion) goes once there is new work.
+      if (A.work > 0) A.eject = 0.4;
     } else if (A.work > 0) {
       printing = true;
-      A.x += v * dt;
-      while (A.x >= 1 && A.work > 0) {
-        A.x -= 1; A.work--; A.layer++;
-        if (A.layer >= NL) { A.eject = 0.4; A.x = 0; break; }
-      }
-      if (A.work <= 0) A.x = 0;
+      v = speed(VW[A.layer]);
+      if (stepPrint(A, VW, dt, speed)) { A.eject = 0.4; A.x = 0; }
     }
-    for (let i = 0; i < NL; i++) {
-      const w = VW[i], left = 160 - w / 2;
-      let x = 160, wd = 0;
-      if (i < A.layer) { x = left; wd = w; }
-      else if (i === A.layer && A.eject <= 0 && A.x > 0) { wd = w * A.x; x = i % 2 ? left + w - wd : left; }
-      put(layers[i], 'x', x.toFixed(1));
-      put(layers[i], 'width', wd.toFixed(1));
-    }
-    let tx: number, ty: number;
-    const li = Math.min(A.layer, NL - 1);
-    if (printing && A.eject <= 0 && A.layer < NL) {
-      const w = VW[li], left = 160 - w / 2, p = li % 2 ? 1 - A.x : A.x;
-      tx = left + w * p; ty = 83 - li * 8;
-    } else { tx = 210; ty = Math.max(0, 83 - A.layer * 8 - 34); }
-    const f = Math.min(1, dt * (printing ? 28 : 5));
-    A.hx += (tx - A.hx) * f;
-    A.hy += (ty - A.hy) * f;
-    put(gantry, 'transform', `translate(0 ${A.hy.toFixed(1)})`);
-    put(head, 'transform', `translate(${(A.hx - 160).toFixed(1)} 0)`);
-    put(filpath, 'd', `M270 32 C 300 40, 300 ${(70 + A.hy).toFixed(1)}, ${A.hx.toFixed(1)} ${(58 + A.hy).toFixed(1)}`);
+    for (let i = 0; i < NL; i++) drawLayer(i, i < A.layer ? 1 : i === A.layer && A.eject <= 0 ? A.x : 0);
+    const active = printing && A.eject <= 0 && A.layer < NL;
+    const [tx, ty] = headTarget(VW, A.layer, A.x, active);
+    // A new layer or a start/stop moves the target in one step; the glide turns that into motion (quick between
+    // layers, slower to and from the parking spot). The pace set by a jump holds until the next one.
+    const jump = A.layer !== was.layer || active !== was.active;
+    if (jump) was.ease = active && was.active ? 16 : 5;
+    was.layer = A.layer; was.active = active;
+    drawHead(glide(HX, tx, jump, dt, was.ease), glide(HY, ty, jump, dt, was.ease));
     put(glow, 'opacity', printing ? (0.5 + 0.3 * Math.sin(now / 60)).toFixed(2) : '0');
     turboStep(T, dt);
-    if (printing) A.rot = (A.rot + v * dt * 14 * spoolSpin(T.charge)) % 360;
+    if (printing) A.rot = (A.rot + spoolSpeed(v, spoolSpin(T.charge)) * dt) % 360;
     put(spool, 'transform', `rotate(${A.rot.toFixed(1)} 292 40)`);
     put(turbo, 'opacity', Math.min(1, T.charge * 5).toFixed(2));
     put(turboFill, 'width', (160 * T.charge).toFixed(1));
@@ -175,7 +197,7 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
       const k = Math.max(0, A.leave / 0.5);
       put(stack, 'transform', `translate(${((1 - k) * 30).toFixed(1)} 0)`);
       put(stack, 'opacity', k.toFixed(2));
-      if (A.leave <= 0) { A.stack = 0; stack.removeAttribute('transform'); put(stack, 'opacity', '1'); }
+      if (A.leave <= 0) { A.stack = 0; unset(stack, 'transform'); put(stack, 'opacity', '1'); }
     }
     minis.forEach((el, k) => put(el, 'opacity', k < A.stack ? '1' : '0'));
   };
@@ -185,6 +207,10 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
   const io = canObserve ? new IntersectionObserver(entries => {
     onScreen.value = entries[entries.length - 1].isIntersecting;
   }) : null;
+  // A hidden tab stops the loop outright (browsers only slow requestAnimationFrame down in some cases).
+  const pageShown = signal(!pageHidden());
+  const onVisibility = () => { pageShown.value = !pageHidden(); };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
   let reduced = false;
   const stop = () => {
     if (raf === undefined) return;
@@ -193,13 +219,14 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
   };
   const dispose = motionEffect(value => {
     reduced = value;
-    const visible = onScreen.value;
+    const visible = onScreen.value && pageShown.value;
     if (!visible || reduced) stop();
     if (reduced) {
       A.work = 0;
       T.charge = 0;
       if (visible) drawStatic();
     } else if (visible && raf === undefined) {
+      // Resume where it paused: only the clock restarts, so the first step after a pause is a short one.
       A.last = performance.now();
       raf = requestAnimationFrame(frame);
     }
@@ -216,6 +243,9 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState) {
     /** Turbo bar charge, 0..1 (for tests). */
     turbo() { return T.charge; },
     isBusy() { return A.work > 0; },
-    destroy() { dispose(); stop(); io?.disconnect(); },
+    destroy() {
+      dispose(); stop(); io?.disconnect();
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
+    },
   };
 }

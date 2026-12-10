@@ -87,9 +87,24 @@ export const Item = ({ name, sub, children, className, tabIndex }: {
 /** Progress bar. The fill is scaled, not resized: its slide then runs on the compositor instead of laying out and
  *  repainting the page every frame (meters move several times a second). */
 export function Meter({ pct, tone, style }: { pct: number; tone?: 'or' | 'bad'; style?: Record<string, string> }) {
-  // The fill moves on the display clock; its 0.25 s slide covers the time between two refreshes.
-  const shown = useShown(pct);
-  return <div class={'meter' + (tone ? ' ' + tone : '')} style={style}><i style={{ transform: `scaleX(${Math.max(0, Math.min(100, shown || 0)) / 100})` }} /></div>;
+  // The fill moves on the display clock; its linear slide is as long as the display interval, so a steady fill never
+  // pauses. The shown value trails the game by up to one interval, so a restarted fill (a print finished) would
+  // otherwise appear a few percent in: it is put at 0 without a transition first, then slides to the shown value.
+  const shown = Math.max(0, Math.min(100, useShown(pct) || 0));
+  const fill = useRef<HTMLElement>(null);
+  const last = useRef(shown);
+  useLayoutEffect(() => {
+    const el = fill.current;
+    const restart = shown < last.current - 1;
+    last.current = shown;
+    if (!el || !restart) return;
+    el.style.transition = 'none';
+    el.style.transform = 'scaleX(0)';
+    void el.offsetWidth;
+    el.style.transition = '';
+    el.style.transform = `scaleX(${shown / 100})`;
+  }, [shown]);
+  return <div class={'meter' + (tone ? ' ' + tone : '')} style={style}><i ref={fill as never} style={{ transform: `scaleX(${shown / 100})` }} /></div>;
 }
 
 export const CardHead = ({ title, aside }: { title: string; aside?: ComponentChildren }) => (
