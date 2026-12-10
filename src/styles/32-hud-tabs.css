@@ -100,9 +100,15 @@
     z-index: 2;
   }
 
+  /* The "!" and the ready count sit on the tab's corner, out of the flow, so a badge appearing never resizes the tab
+     strip. Every tab keeps the same room on the right for it. */
   .hud .tab > .dot {
-    position: static;
-    flex: none;
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    font-size: 0.6875rem;
   }
 
   .hud .tab > .new-content-dot {
@@ -171,5 +177,13 @@
   .hud .tab[aria-selected=true] {
     border: 2px solid Highlight;
     border-bottom-color: Canvas;
+  }
+}
+
+/* Room for the corner badge on every tab and at every width (the narrower layouts above set their own padding), so a
+   "!" or ready count appearing never changes the tab's width. */
+@media (min-width: 821px) {
+  .hud .tab.tab {
+    padding-right: 24px;
   }
 }
