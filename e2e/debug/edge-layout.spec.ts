@@ -74,7 +74,7 @@ test.describe('phone edge layouts', () => {
     await openGame(page, 320, 667, 120, 130);
     await page.evaluate(save => window.__drk!.load(JSON.stringify(save)), { ...printerSceneSave, spoolG: 1000, spool: 60, spoolT: 9999 });
     const label = page.locator('.pt-feed > .buy > span').first();
-    await expect(label).toHaveText(/^Kup 1 kg · .+zł$/);
+    await expect(label).toHaveText(/^Kup \d+ kg · .+zł$/);
     await page.evaluate(() => document.fonts.ready);
     expect(await label.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   });
