@@ -14,13 +14,9 @@
   border-color: var(--acc);
 }
 
+/* Keyboard focus keeps the header button's own ring (the a11y spec checks the focused element). */
 .mtile:has(> .mt-head:focus-visible) {
-  outline: 3px solid var(--acc);
-  outline-offset: 2px;
-}
-
-.mtile > .mt-head:focus-visible {
-  outline: none;
+  border-color: var(--acc);
 }
 
 @media (max-width: 820px) {
