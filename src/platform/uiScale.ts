@@ -2,10 +2,11 @@ import { storageDelete, storageGet, storageSet } from './Platform';
 
 export const UI_SCALE_KEY = 'drukarnia-ui-scale';
 export const UI_SCALE_MIN = 70;
-export const UI_SCALE_MAX = 120;
+export const UI_SCALE_MOBILE_MAX = 120;
+export const UI_SCALE_MAX = 175;
 export const UI_SCALE_DEFAULT = 100;
 
-/** Clamps a numeric UI scale percentage to the supported 70–120% range (integer steps). */
+/** Clamps a numeric UI scale preference to the supported range in integer steps. */
 export function clampUiScale(value: number): number {
   if (!Number.isFinite(value)) return UI_SCALE_DEFAULT;
   return Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, Math.round(value)));
