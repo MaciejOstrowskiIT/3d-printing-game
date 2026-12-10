@@ -1,4 +1,7 @@
 import { expect } from '@playwright/test';
+import { TUTORIAL_STEPS } from '../../src/content/tutorial';
+import { serialize } from '../../src/core/save';
+import { TUTORIAL_KEY, tutorialBase, tutorialState } from '../../src/systems/tutorial';
 import { test } from '../helpers';
 
 /** Plays the tutorial to the end on a desktop, a tablet-sized viewport and an iPhone SE sized screen, and checks that the
@@ -67,4 +70,32 @@ test('Escape skips the tutorial and the title screen comes back', async ({ page 
   await expect(page.locator('.tut-card')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.title-screen')).toBeVisible();
+});
+
+test('tutorial spotlight disappears when the target scrolls fully out of view', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The phone workshop scrolls inside the app shell');
+  await page.setViewportSize({ width: 375, height: 480 });
+  const step = TUTORIAL_STEPS.findIndex(s => s.id === 'printer');
+  const state = tutorialState();
+  TUTORIAL_STEPS[step].prepare?.(state);
+  await page.addInitScript(([key, saved]) => localStorage.setItem(key, saved), [
+    TUTORIAL_KEY, JSON.stringify({ step, base: tutorialBase(state), state: serialize(state, 1) }),
+  ] as const);
+  await page.goto('/');
+  await page.locator('.tut-offer .pbtn').click();
+  const tutorial = page.locator('.tut');
+  const target = page.locator('.workshop-production');
+  const spot = tutorial.locator('.tut-spot');
+  await expect(tutorial).toHaveAttribute('data-step', 'printer');
+  await target.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await expect(target).toBeInViewport();
+  await expect(spot).toBeVisible();
+
+  await page.locator('.app').evaluate(el => { el.scrollTop = 0; });
+  await expect.poll(() => target.evaluate(el => el.getBoundingClientRect().top >= window.innerHeight)).toBe(true);
+  await expect(spot).toHaveCount(0);
+  await expect(tutorial.getByRole('dialog')).toBeVisible();
+
+  await target.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await expect(spot).toBeVisible();
 });

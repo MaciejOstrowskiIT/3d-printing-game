@@ -15,7 +15,7 @@ export type NoteTarget =
 
 export interface NoteTargetDef {
   go(): void;
-  /** Full action phrase for accessible names, tooltips and inbox rows. */
+  /** Full action phrase for toast descriptions, tooltips and inbox button names. */
   label: [string, string];
   /** Short pill label shown inside toasts so the pill stays compact next to/under the message. */
   short: [string, string];

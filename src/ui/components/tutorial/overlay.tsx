@@ -89,8 +89,9 @@ export function TutorialOverlay() {
         width: Math.max(0, Math.round(right - left)),
         height: Math.max(0, Math.round(bottom - top)),
       };
-      const key = `${step}:${b.left},${b.top},${b.width},${b.height}`;
-      if (key !== last) { last = key; setMeasured({ step, box: b }); }
+      const box = b.width > 0 && b.height > 0 ? b : null;
+      const key = box ? `${box.left},${box.top},${box.width},${box.height}` : 'empty';
+      if (key !== last) { last = key; setMeasured({ step, box }); }
     };
     measure();
     const id = setInterval(measure, 250);
