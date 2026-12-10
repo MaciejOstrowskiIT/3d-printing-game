@@ -2,14 +2,14 @@ import { useRef, useState } from 'preact/hooks';
 import { GOALS } from '../../content/goals';
 import styles from '../../styles/13-debug-menu.css?inline';
 import { GIFTS, TEXT, jumpToGoal, unlockResearch } from '../debugMenu';
-import { debugEdit, debugStep, dialog, useS } from '../store';
+import { debugChangesSaved, debugEdit, debugStep, dialog, useS } from '../store';
 import { useModalDialog } from './common';
 
 const SKIPS: [string, number][] = [['+1 min', 60], ['+10 min', 600], ['+1 h', 3600]];
 const close = () => { dialog.value = null; };
 
-/** Developer tool, opened by the ALPHA badge when the link has `?debug`. English only. Nothing it does is saved:
- *  a reload brings back the real save. */
+/** Developer tool, opened by the ALPHA badge when the link has `?debug`. English only. On the live game nothing it
+ *  does is saved (a reload brings back the real save); on staging the changes are saved to the staging slot. */
 export function DebugMenu() {
   const open = dialog.value === 'debug';
   const ref = useRef<HTMLDialogElement>(null);
@@ -31,7 +31,7 @@ function DebugBody() {
   return (
     <div class="modal-box">
       <div class="ch"><h2 id="debug-title">{TEXT.title}</h2><button autofocus class="x" onClick={close} aria-label={TEXT.close}>×</button></div>
-      <p class="hint">{TEXT.note}</p>
+      <p class="hint">{debugChangesSaved ? TEXT.noteStaging : TEXT.note}</p>
       <h3>{TEXT.goal}</h3>
       <div class="debug-row">
         <select aria-label={TEXT.goal} value={pick} onChange={e => setPick(+e.currentTarget.value)}>
