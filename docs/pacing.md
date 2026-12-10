@@ -9,11 +9,11 @@ A **dead zone** is a gap between purchases longer than 3 min before liftoff (goa
 
 | Seed | Finished | Game length | Liftoff | Purchases before liftoff | Median gap | Longest gap | Dead zones |
 |---|---|---|---|---|---|---|---|
-| 1 | yes | 305.4 | 221.6 | 265 | 0.8 | 2.7 (at 112.0, goal 12) | 0 |
-| 7 | yes | 307.4 | 223.6 | 268 | 0.8 | 2.6 (at 143.7, goal 13) | 0 |
-| 42 | yes | 306.7 | 222.9 | 272 | 0.8 | 2.5 (at 151.6, goal 14) | 0 |
-| 13 | yes | 310.6 | 226.6 | 262 | 0.8 | 3.0 (at 80.0, goal 10) | 0 |
-| 99 | yes | 305.3 | 221.5 | 265 | 0.8 | 2.6 (at 78.5, goal 10) | 0 |
+| 1 | yes | 308.9 | 225.1 | 268 | 0.8 | 2.7 (at 112.0, goal 12) | 0 |
+| 7 | yes | 308.9 | 225.2 | 272 | 0.8 | 2.6 (at 143.7, goal 13) | 0 |
+| 42 | yes | 310.2 | 226.4 | 272 | 0.8 | 2.5 (at 151.6, goal 14) | 0 |
+| 13 | yes | 311.5 | 228.3 | 268 | 0.8 | 3.0 (at 80.0, goal 10) | 0 |
+| 99 | yes | 305.4 | 222.2 | 272 | 0.7 | 2.6 (at 78.5, goal 10) | 0 |
 
 ## Time per goal
 
@@ -36,11 +36,11 @@ Minutes spent on each goal (from reaching the previous one), per seed, and the m
 | 13. Memory for the farm design | 23.1 | 23.4 | 23.3 | 23.4 | 24.1 | 23.4 | 151.5 |
 | 14. First printer farm | 3.3 | 2.9 | 2.9 | 3.1 | 1.7 | 2.9 | 154.4 |
 | 15. Power the farms: 3 panels | 0.8 | 1.7 | 3.0 | 1.7 | 1.3 | 1.7 | 156.9 |
-| 16. Autonomous board | 67.3 | 66.8 | 65.4 | 68.3 | 67.8 | 67.3 | 222.9 |
-| 17. Leave Earth | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 222.9 |
-| 18. Self-replication | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 224.3 |
-| 19. Process 1% of the belt | 20.8 | 20.8 | 20.8 | 20.9 | 20.9 | 20.8 | 245.1 |
-| 20. Process the whole belt | 61.6 | 61.6 | 61.6 | 61.6 | 61.6 | 61.6 | 306.7 |
+| 16. Autonomous board | 70.8 | 68.3 | 68.9 | 70.0 | 68.6 | 68.9 | 225.2 |
+| 17. Leave Earth | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 225.2 |
+| 18. Self-replication | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 226.6 |
+| 19. Process 1% of the belt | 20.9 | 20.8 | 20.9 | 20.2 | 20.2 | 20.8 | 247.4 |
+| 20. Process the whole belt | 61.6 | 61.6 | 61.6 | 61.6 | 61.6 | 61.6 | 308.9 |
 
 ## Dead zones (gaps over 3 min before liftoff)
 
@@ -53,7 +53,7 @@ Medians over the seeds, per goal after liftoff. Here a **purchase** is a drone, 
 | Goal | Length | Purchases | Dead-zone share | Longest gap | Own choices | Dead-zone share (choices) | Longest gap (choices) |
 |---|---|---|---|---|---|---|---|
 | 18. Self-replication | 1.4 | 3 | 0% | 0.7 | 3 | 0% | 0.7 |
-| 19. Process 1% of the belt | 20.8 | 205 | 19% | 4.0 | 11 | 43% | 4.8 |
+| 19. Process 1% of the belt | 20.8 | 204 | 19% | 4.0 | 11 | 42% | 4.8 |
 | 20. Process the whole belt | 61.6 | 125 | 0% | 1.5 | 33 | 10% | 3.3 |
 
 Bot that watches every rewarded ad:
@@ -61,8 +61,8 @@ Bot that watches every rewarded ad:
 | Goal | Length | Purchases | Dead-zone share | Longest gap | Own choices | Dead-zone share (choices) | Longest gap (choices) |
 |---|---|---|---|---|---|---|---|
 | 18. Self-replication | 1.3 | 3 | 0% | 0.7 | 3 | 0% | 0.7 |
-| 19. Process 1% of the belt | 20.8 | 205 | 19% | 4.0 | 11 | 43% | 4.8 |
-| 20. Process the whole belt | 48.3 | 128 | 0% | 1.5 | 36 | 13% | 3.3 |
+| 19. Process 1% of the belt | 20.7 | 204 | 19% | 4.0 | 11 | 42% | 4.8 |
+| 20. Process the whole belt | 47.4 | 128 | 0% | 1.5 | 36 | 13% | 3.3 |
 
 ## Bot that watches every rewarded ad
 
@@ -70,11 +70,11 @@ The same bot, also watching every rewarded ad as soon as the global limit and th
 
 | Seed | Plain: game length | Plain: liftoff | Ads: game length | Ads: liftoff | Ads / plain |
 |---|---|---|---|---|---|
-| 1 | 305.4 | 221.6 | 276.4 | 206.0 | 0.91 |
-| 7 | 307.4 | 223.6 | 276.9 | 206.8 | 0.90 |
-| 42 | 306.7 | 222.9 | 276.0 | 205.1 | 0.90 |
-| 13 | 310.6 | 226.6 | 277.2 | 207.6 | 0.89 |
-| 99 | 305.3 | 221.5 | 275.9 | 204.9 | 0.90 |
+| 1 | 308.9 | 225.1 | 276.5 | 206.3 | 0.90 |
+| 7 | 308.9 | 225.2 | 277.9 | 209.0 | 0.90 |
+| 42 | 310.2 | 226.4 | 276.7 | 206.7 | 0.89 |
+| 13 | 311.5 | 228.3 | 277.8 | 208.5 | 0.89 |
+| 99 | 305.4 | 222.2 | 277.3 | 207.8 | 0.91 |
 
 ## Money per second over time
 
@@ -88,8 +88,8 @@ Average money earned per second in 30-minute windows of game time (`runEarned`).
 | 90–120 | 390.5 | 410.0 | 434.7 | 354.1 | 401.6 | 401.6 |
 | 120–150 | 920.1 | 829.0 | 873.6 | 797.5 | 1.0K | 873.6 |
 | 150–180 | 2.6K | 2.2K | 2.4K | 2.3K | 2.6K | 2.4K |
-| 180–210 | 6.9K | 6.8K | 6.9K | 5.7K | 7.6K | 6.9K |
-| 210–240 | 3.1K | 4.1K | 3.9K | 5.1K | 2.9K | 3.9K |
+| 180–210 | 6.7K | 6.8K | 6.9K | 5.6K | 7.9K | 6.8K |
+| 210–240 | 4.6K | 5.8K | 4.4K | 5.3K | 4.5K | 4.6K |
 | 240–270 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 | 270–300 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 

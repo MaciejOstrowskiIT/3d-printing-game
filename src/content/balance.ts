@@ -29,6 +29,8 @@ export const BAL = {
   // sales
   demandBase: 4,
   demandElasticity: 1.6,
+  demandKnee: 8,            // research demand multiplier counts in full up to this (formulas.researchDemand)...
+  demandSoftExp: 0.45,      // ...and above it only (m / knee)^demandSoftExp: a soft cap on the late stack (#277)
   marketingGrowth: 1.15,
   marketingCost: 100,
   marketingCostGrowth: 1.8,

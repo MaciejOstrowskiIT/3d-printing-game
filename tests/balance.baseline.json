@@ -1,8 +1,8 @@
 {
   "phases": {
-    "Workshop": 220.925,
-    "Space": 85.81666666666669,
-    "Full run": 306.675
+    "Workshop": 223.125,
+    "Space": 85.81666666666666,
+    "Full run": 308.94166666666666
   },
   "goals": {
     "Print 10 figurines": 0.16666666666666666,
@@ -20,10 +20,10 @@
     "Memory for the farm design": 151.525,
     "First printer farm": 154.39166666666668,
     "Power the farms: 3 panels": 156.89166666666668,
-    "Autonomous board": 222.875,
-    "Leave Earth": 222.875,
-    "Self-replication": 224.26666666666668,
-    "Process 1% of the belt": 245.11666666666667,
-    "Process the whole belt": 306.675
+    "Autonomous board": 225.19166666666666,
+    "Leave Earth": 225.19166666666666,
+    "Self-replication": 226.61666666666667,
+    "Process 1% of the belt": 247.38333333333333,
+    "Process the whole belt": 308.94166666666666
   }
 }
