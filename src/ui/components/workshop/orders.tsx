@@ -89,16 +89,16 @@ function Row({ kind, state, icon, title, tag, detail, short, meter, side, childr
   );
 }
 
-/** Special order: an offer to accept or decline, the accepted order filling up, or the wait for the next client. */
+/** Special order: an offer to accept or decline, the accepted order filling up, or the wait for the next client. The wait
+ *  does not say when the next client calls (#517: no spoilers); an accepted order keeps its deadline. */
 function SpecialOrderRow() {
   const o = useS(s => (s.ord ? {
     ...s.ord,
     rep: clientRep(s, clientOf(s.ord.c).id),
     models: [...orderModels(s, s.ord)],
   } : null));
-  const next = useS(s => (s.ord ? 0 : Math.max(0, Math.ceil(s.ordT))));
   if (!o) {
-    const detail = next > 0 ? t('ordersNextIn', clock(next)) : t('ordersWait');
+    const detail = t('ordersWait');
     return <Row kind="special" state="empty" icon="📦" title={t('ordersSpecial')} tag={t('ordersNext')} detail={detail}
       short={detail} />;
   }

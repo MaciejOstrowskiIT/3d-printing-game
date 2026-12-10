@@ -16,6 +16,9 @@ export function orderScale(rate: number) {
   return rate <= knee ? rate : knee * (rate / knee) ** BAL.orderSizeExp;
 }
 
+/** Seconds until the next client calls: uniform over BAL.orderEvery (mean = its midpoint) from the seeded context RNG,
+ *  so arrivals are not predictable and the UI does not show them (#517), while saves and the balance sim stay
+ *  deterministic. */
 export const pickOrderCooldown = (ctx: Ctx) => pick(ctx, BAL.orderEvery);
 
 function spawnOrder(s: GameState, ctx: Ctx) {
