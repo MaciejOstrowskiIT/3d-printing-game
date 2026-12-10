@@ -6,7 +6,7 @@ import { mountPrinter } from '../scene/printer';
 import { storageGet, storageSet } from '../../platform/Platform';
 import { TUTORIAL_KEY } from '../../systems/tutorial';
 import { consent, statsAvailable } from '../consent';
-import { dialog, game, startGame, startTutorial, useS } from '../store';
+import { dialog, game, retryUnreadableSave, startGame, startTutorial, unreadableSave, useS } from '../store';
 import { ConsentNotice } from './ConsentNotice';
 import { Settings } from './side/settings';
 
@@ -52,6 +52,7 @@ export function Title() {
               </div>
             </div>
           )}
+          {unreadableSave.value && <UnreadableSaveNotice />}
           <ConsentNotice />
           <div class="title-actions">
             <button ref={playRef} class="pbtn" onClick={() => startGame()}>{hadSave ? t('tContinue') : t('tPlay')}</button>
@@ -66,6 +67,22 @@ export function Title() {
       </div>
       <AlphaBadge />
       <p class="build-id">{t('buildLabel', __BUILD__)}</p>
+    </div>
+  );
+}
+
+/** A stored save could not be loaded: it was kept aside (store.ts, UNREADABLE_KEY), never overwritten. */
+function UnreadableSaveNotice() {
+  const [still, setStill] = useState(false);
+  const retry = () => setStill(!retryUnreadableSave(() => { unreadableSave.value = false; }));
+  return (
+    <div class="tut-offer save-unreadable" role="alert">
+      <p>{t('tUnreadable')}</p>
+      {still && <p>{t('tUnreadableStill')}</p>}
+      <div>
+        <button class="pbtn" onClick={retry}>{t('tUnreadableRetry')}</button>
+        <button class="ghost" onClick={() => { unreadableSave.value = false; }}>{t('tUnreadableHide')}</button>
+      </div>
     </div>
   );
 }
