@@ -6,18 +6,12 @@ import type { GameState } from '../core/state';
 import { rateOn } from './fleet';
 import { modelStock, piecesInStock, setStockPrice, stockPrice, takePieces } from './inventory';
 
-/** Net models/min at the Production tiles' throughput and current shop prices. */
-export function stockNetPerMinute(s: GameState): number {
+/** Models/min going into stock, the sum of the Production tiles' rates. Not net of sales: with demand above
+ *  production the stock flips between 0 and 1 piece every tick, and a net figure would flip with it. */
+export function stockPrintedPerMinute(s: GameState): number {
   if (s.ph !== 1) return 0;
   const totalRate = rate1(s);
-  return s.mdls.reduce((net, id) => {
-    const m = MODEL[id];
-    const printed = 60 * rateOn(s, id, totalRate) / m.seconds;
-    const wanted = 60 * demand(s, m, stockPrice(s, id)) / m.seconds;
-    // With no pieces to draw from, sales can only keep up with production.
-    const sold = piecesInStock(s, id) > 0 ? wanted : Math.min(wanted, printed);
-    return net + (printed - sold);
-  }, 0);
+  return s.mdls.reduce((sum, id) => sum + 60 * rateOn(s, id, totalRate) / MODEL[id].seconds, 0);
 }
 
 export function salesSystem(s: GameState, dt: number, ctx?: Ctx) {

@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { BAL } from '../src/content/balance';
 import { MODEL } from '../src/content/models';
 import { PRINTER_TYPE } from '../src/content/printerTypes';
-import { demand, eff } from '../src/core/formulas';
+import { eff } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
 import { exportSave, importSave } from '../src/core/save';
 import { createState } from '../src/core/state';
 import { powerFlow } from '../src/systems/energy';
 import { rateOn } from '../src/systems/fleet';
-import { putPieces, stockPrice } from '../src/systems/inventory';
-import { stockNetPerMinute } from '../src/systems/sales';
+import { putPieces } from '../src/systems/inventory';
+import { stockPrintedPerMinute } from '../src/systems/sales';
 import { averageIncomePerSecond, bookCash, recentIncomePerSecond } from '../src/systems/workshopStats';
 
 describe('HUD income rate', () => {
@@ -68,31 +68,28 @@ describe('HUD income rate', () => {
   });
 });
 
-describe('HUD net stock rate', () => {
-  it('adds each model’s Production tile rate and subtracts demand at its shop price', () => {
+describe('HUD stock rate', () => {
+  it('adds the Production tile rates of every model', () => {
     const s = createState();
     s.auto = 5;
     s.mdls.push('keychain');
     s.fleet.keychain = 2;
-    putPieces(s, 'fig', 10, 0);
-    putPieces(s, 'keychain', 10, 0);
     const fig = MODEL.fig, keychain = MODEL.keychain;
     const printed = 60 * rateOn(s, fig.id) / fig.seconds + 60 * rateOn(s, keychain.id) / keychain.seconds;
-    const sold = 60 * demand(s, fig, stockPrice(s, fig.id)) / fig.seconds
-      + 60 * demand(s, keychain, stockPrice(s, keychain.id)) / keychain.seconds;
-    expect(stockNetPerMinute(s)).toBeCloseTo(printed - sold);
+    expect(stockPrintedPerMinute(s)).toBeCloseTo(printed);
   });
 
-  it('shows stock draining when sales exceed production and only while there is stock to sell', () => {
+  it('does not change with the stock level or the price, and is 0 in space', () => {
     const s = createState();
     s.price = 1;
-    expect(stockNetPerMinute(s)).toBe(0);
+    const rate = stockPrintedPerMinute(s);
+    expect(rate).toBeGreaterThan(0);
     putPieces(s, 'fig', 10, 0);
-    expect(stockNetPerMinute(s)).toBeLessThan(0);
+    expect(stockPrintedPerMinute(s)).toBe(rate);
     s.price = 100;
-    expect(stockNetPerMinute(s)).toBeGreaterThan(0);
+    expect(stockPrintedPerMinute(s)).toBe(rate);
     s.ph = 2;
-    expect(stockNetPerMinute(s)).toBe(0);
+    expect(stockPrintedPerMinute(s)).toBe(0);
   });
 });
 
