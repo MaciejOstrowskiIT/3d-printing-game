@@ -33,6 +33,11 @@ export const stockPrice = (s: GameState, id: string) =>
   id === s.mdl ? s.price : s.modelStock[id]?.price || s.price * valueOf(id) / valueOf(s.mdl);
 /** Model value with its printer type's detail (same as formulas.modelValue, kept here to avoid an import cycle). */
 const valueOf = (id: string) => MODEL[id].value * typeOf(MODEL[id]).detail;
+// The editor allows one cent per piece. A fallback quote can scale that price by another model's value.
+const minPricePerValue = Math.min(...MODELS.map(m => 0.01 / m.seconds / valueOf(m.id)));
+export const validModelPrice = (price: number, id: string) =>
+  Number.isFinite(price) && price >= minPricePerValue * valueOf(id) * (1 - 1e-9) && price <= Number.MAX_SAFE_INTEGER;
+
 export function setStockPrice(s: GameState, id: string, price: number) {
   if (id === s.mdl) s.price = price;
   else modelStock(s, id).price = price;
@@ -89,12 +94,13 @@ export function takeStockWork(s: GameState, work: number) {
 
 export function validInventory(s: GameState) {
   if (!s.modelStock || typeof s.modelStock !== 'object' || Array.isArray(s.modelStock) ||
-      !s.orderStock || typeof s.orderStock !== 'object' || Array.isArray(s.orderStock) || s.inv < 0) return false;
+      !s.orderStock || typeof s.orderStock !== 'object' || Array.isArray(s.orderStock) ||
+      !Number.isFinite(s.inv) || s.inv < 0 || s.inv > Number.MAX_SAFE_INTEGER) return false;
   let work = 0;
   for (const [id, lot] of Object.entries(s.modelStock)) {
-    if (!s.mdls.includes(id) || !lot || typeof lot !== 'object' ||
+    if (!s.mdls.includes(id) || !lot || typeof lot !== 'object' || Array.isArray(lot) ||
         !Number.isSafeInteger(lot.pieces) || lot.pieces < 0 || (id === 'fig' && lot.pieces !== 0) ||
-        !Number.isFinite(lot.price) || lot.price < 0 ||
+        (lot.price !== 0 && !validModelPrice(lot.price, id)) ||
         !Number.isFinite(lot.premium) || lot.premium < 0 || lot.premium > BAL.precisionPremium + 1e-9 ||
         !Number.isFinite(lot.saleCarry) || lot.saleCarry < 0 || lot.saleCarry >= 1 ||
         !Number.isSafeInteger(lot.printed) || lot.printed < 0 ||
@@ -110,9 +116,9 @@ export function validInventory(s: GameState) {
   for (const [id, lot] of Object.entries(s.modelStock)) {
     const known = lot.knownCostPieces ?? 0;
     if (!Number.isSafeInteger(known) || known < 0 ||
-        known > (id === 'fig' ? Math.floor(s.inv - work + 1e-9) : lot.pieces) ||
+        known > (id === 'fig' ? Math.max(0, Math.floor(s.inv - work + 1e-9)) : lot.pieces) ||
         ![lot.filamentCost, lot.progressCost, lot.reservedCost].every(cost =>
-          cost == null || (Number.isFinite(cost) && cost >= 0))) return false;
+          cost == null || (Number.isFinite(cost) && cost >= 0 && cost <= Number.MAX_SAFE_INTEGER))) return false;
   }
-  return work <= s.inv + 1e-9 && reserved <= (s.ord?.got ?? 0) + 1e-9;
+  return work <= s.inv + 1e-9 && reserved <= Number.MAX_SAFE_INTEGER && reserved <= (s.ord?.got ?? 0) + 1e-9;
 }

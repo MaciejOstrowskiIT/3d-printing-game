@@ -3,7 +3,7 @@ import { EXPORT_PREFIX, exportSave, importSave } from '../../core/save';
 import { normalizeCode } from '../../platform/transferCode';
 import { t } from '../i18n';
 import { platform } from '../platform';
-import { currentSave, dialog, requestSaveImport, useS } from '../store';
+import { dialog, portableSave, requestSaveImport, useS } from '../store';
 import { useModalDialog } from './common';
 import { SaveTransfer, TRANSFER_ERRORS } from './SaveTransfer';
 import { transfer } from '../transfer';
@@ -21,17 +21,18 @@ export function SaveDialog() {
   const [loading, setLoading] = useState(false);
   const fileRead = useRef(0);
   const modalRef = useRef<HTMLDialogElement>(null);
-  const activeSave = useS(currentSave);
+  const activeSave = useS(portableSave);
 
   useModalDialog(modalRef, open, () => {
     setInput(''); setMsg(null); setCopied(false); setCopyFailed(false);
   }, () => {
     fileRead.current++;
   });
-  useLayoutEffect(() => { if (open) setCode(exportSave(activeSave)); }, [open, activeSave]);
+  useLayoutEffect(() => { setCode(open && activeSave ? exportSave(activeSave) : ''); }, [open, activeSave]);
 
   const close = () => { dialog.value = null; };
   const copy = async () => {
+    if (!portableSave() || !code) return;
     try { await navigator.clipboard.writeText(code); setCopyFailed(false); setCopied(true); setTimeout(() => setCopied(false), 2000); }
     catch {
       // Blocked in some portal iframes. Say so instead of leaving a half-selected code that looks copied.
@@ -40,6 +41,7 @@ export function SaveDialog() {
     }
   };
   const download = () => {
+    if (!portableSave() || !code) return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
     a.download = `drukarnia-${new Date().toISOString().slice(0, 10)}.txt`;
@@ -62,7 +64,7 @@ export function SaveDialog() {
     }
   };
   const load = async () => {
-    // A short transfer code typed here instead of in "Quick transfer" above: fetch the save it stands for.
+    // A short transfer code typed here instead of in "Move to another device" above: fetch the save it stands for.
     if (transfer.enabled && input.trim().length <= 24 && normalizeCode(input)) {
       setLoading(true); setMsg(null);
       const r = await transfer.redeem(input);
@@ -85,22 +87,26 @@ export function SaveDialog() {
         <div class="ch"><h2 id="save-title">{t('sTitle')}</h2><button autofocus class="x" onClick={close} aria-label={t('sClose')}>×</button></div>
         <p class="hint">{t(platform.name === 'crazygames' ? 'sAccountHint' : 'sDeviceHint')}</p>
 
-        <SaveTransfer open={open} save={activeSave} />
+        <SaveTransfer open={open} />
 
-        <h3>{t('sExport')}</h3>
-        <p class="hint">{t('sExportHint')}</p>
-        <textarea id="save-code" aria-label={t('sExport')} readOnly value={code} rows={3} onFocus={e => (e.currentTarget as HTMLTextAreaElement).select()} />
-        <div class="ctl"><button class="btn-main" onClick={copy}>{copied ? t('sCopied') : t('sCopy')}</button><button onClick={download}>{t('sDownload')}</button></div>
-        {copyFailed && <p class="hint bad" role="status">{t('sCopyFail')}</p>}
+        <section class="save-section" aria-labelledby="save-export-title">
+          <h3 id="save-export-title">{t('sExport')}</h3>
+          <p class="hint">{t(activeSave ? 'sExportHint' : 'sExportDiagnostic')}</p>
+          <textarea id="save-code" aria-label={t('sExport')} readOnly disabled={!activeSave} value={activeSave ? code : ''} rows={3} onFocus={e => (e.currentTarget as HTMLTextAreaElement).select()} />
+          <div class="ctl"><button class="btn-main" disabled={!activeSave} onClick={copy}>{copied && activeSave ? t('sCopied') : t('sCopy')}</button><button disabled={!activeSave} onClick={download}>{t('sDownload')}</button></div>
+          {copyFailed && activeSave && <p class="hint bad" role="status">{t('sCopyFail')}</p>}
+        </section>
 
-        <h3>{t('sImport')}</h3>
-        <p class="hint">{t('sImportHint')}</p>
-        <textarea aria-label={t('sImport')} value={input} rows={3} placeholder={t('sImportPh')} onInput={e => { fileRead.current++; setInput((e.currentTarget as HTMLTextAreaElement).value); setMsg(null); }} />
-        <div class="ctl">
-          <label class="file-btn"><input type="file" accept=".txt,.json,text/plain,application/json" onChange={fromFile} />{t('sFile')}</label>
-          <button class="btn-main" disabled={!input.trim() || loading} onClick={() => void load()}>{loading ? t('stLoading') : t('sLoad')}</button>
-        </div>
-        {msg && <p class={'hint ' + (msg.kind === 'bad' ? 'bad' : 'good')} role="status">{msg.text}</p>}
+        <section class="save-section" aria-labelledby="save-import-title">
+          <h3 id="save-import-title">{t('sImport')}</h3>
+          <p class="hint">{t('sImportHint')}</p>
+          <textarea aria-label={t('sImport')} value={input} rows={3} placeholder={t('sImportPh')} onInput={e => { fileRead.current++; setInput((e.currentTarget as HTMLTextAreaElement).value); setMsg(null); }} />
+          <div class="ctl">
+            <label class="file-btn"><input type="file" accept=".txt,.json,text/plain,application/json" onChange={fromFile} />{t('sFile')}</label>
+            <button class="btn-main" disabled={!input.trim() || loading} onClick={() => void load()}>{loading ? t('stLoading') : t('sLoad')}</button>
+          </div>
+          {msg && <p class={'hint ' + (msg.kind === 'bad' ? 'bad' : 'good')} role="status">{msg.text}</p>}
+        </section>
       </div>
     </dialog>
   );

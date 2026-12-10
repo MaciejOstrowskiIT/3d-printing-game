@@ -26,11 +26,22 @@ function status(p: RewardedPlacement, v: OfferView) {
 export function RewardedRow({ id }: { id: string }) {
   const p = PLACEMENT[id];
   const v = useS(view(p));
-  if (!platform.rewardedAvailable || !v.shown) return null;
+  // A breakdown can start and end during play. Reserve the repair row and its full description in Investments.
+  const reserveRepair = useS(s => id === 'repair' && s.ph === 1);
+  if (!platform.rewardedAvailable || (!v.shown && !reserveRepair)) return null;
   const pending = adPending.value;
+  const description = status(p, v);
   return (
-    <div class={'item boost' + (v.active > 0 ? ' active' : '')} data-ad={p.id}>
-      <div class="it"><b>{t(`${p.text}Item` as Key)}</b><small>{status(p, v)}</small></div>
+    <div class={'item boost' + (v.active > 0 ? ' active' : '')} data-ad={p.id} data-reserved={!v.shown}>
+      <div class="it">
+        <b>{t(`${p.text}Item` as Key)}</b>
+        {reserveRepair ? (
+          <div class="repair-ad-status">
+            <small aria-hidden="true">{t('adRepairSub')}</small>
+            <small>{description}</small>
+          </div>
+        ) : <small>{description}</small>}
+      </div>
       <button class={'buy ok' + (pending ? ' is-loading' : '')} aria-busy={pending} disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>
         {pending ? t('boostWait') : t('boostBtn')}
       </button>

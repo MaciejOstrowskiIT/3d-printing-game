@@ -1,7 +1,7 @@
 import { BAL } from '../content/balance';
 import { MODEL, type PrintModel } from '../content/models';
-import { FDM, PRINTER_TYPES, typeOf, type PrinterType } from '../content/printerTypes';
-import { eff, gpu, model, rate1, typeSpeed } from '../core/formulas';
+import { EXTRA_PRINTER_TYPES, FDM, PRINTER_TYPES, typeOf, type PrinterType } from '../content/printerTypes';
+import { eff, gpu, model, rate1, rateBase, typeSpeed } from '../core/formulas';
 import type { GameState } from '../core/state';
 
 /** Production line: printers allocated per model. Each printer type (content/printerTypes.ts) is its own pool and
@@ -11,6 +11,18 @@ import type { GameState } from '../core/state';
 
 /** Extra printers can be dedicated to other models once there are at least two printers and two FDM designs. */
 export const splitUnlocked = (s: GameState) => s.ph === 1 && s.auto >= 2 && s.mdls.filter(id => MODEL[id] && typeOf(MODEL[id]) === FDM).length >= 2;
+
+/** Printers a breakdown can hit: the garage printer, the automatic ones, the farm printers in effect and every printer
+ *  of the other types. The breakdown share (`s.brk`) is a share of this fleet. */
+export const fleetSize = (s: GameState) =>
+  Math.max(1, Math.round(BAL.basePrinters + s.auto + s.farm * BAL.farmPrinters * eff(s)) + EXTRA_PRINTER_TYPES.reduce((n, type) => n + (s.printers?.[type.id] ?? 0), 0));
+
+/** How many printers a breakdown has stopped right now (0 without one), for the readouts. */
+export const printersDown = (s: GameState) => {
+  if (s.brk <= 0) return 0;
+  const fleet = fleetSize(s);
+  return Math.min(fleet, Math.max(1, Math.round(s.brk * fleet)));
+};
 
 /** Printers a type's allocation is shared from: the auto printers for FDM, the bought pool for other types. */
 export const poolSize = (s: GameState, type: PrinterType) => type === FDM ? s.auto : s.printers?.[type.id] ?? 0;
@@ -69,11 +81,11 @@ export function swapMain(s: GameState, from: string, to: string) {
   if (rest > 0) s.fleet[from] = rest;
 }
 
-/** Progress (0–100) of the piece being printed, or null when it should not be shown: out of phase 1, nothing
- *  printing, or printing so fast (a piece under BAL.printProgressMinSeconds) that a bar would only flicker. */
+/** Progress (0–100) of the piece being printed, or null outside the Workshop phase or when the line is normally
+ *  too fast to need a bar. Use the rate before breakdowns so a fault cannot insert or remove the bar. */
 export function printProgress(s: GameState): number | null {
   if (s.ph !== 1) return null;
-  const m = model(s), rate = rateOn(s, s.mdl);
+  const m = model(s), rate = rateOn(s, s.mdl, rateBase(s));
   if (rate <= 0 || m.seconds / rate < BAL.printProgressMinSeconds) return null;
   return Math.round(100 * Math.min(1, (s.modelStock[s.mdl]?.progress ?? 0) / m.seconds));
 }

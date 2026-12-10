@@ -1,8 +1,11 @@
 import { BAL, SPEED } from '../content/balance';
+import { PRINTER_TYPES } from '../content/printerTypes';
 import { WEEKLY_CHALLENGE, WEEKLY_CHALLENGES } from '../content/weekly';
 import { log, sfx, type Ctx } from '../core/ctx';
-import { boostMul, demand, marketMul, rateBase } from '../core/formulas';
+import { boostMul, demand, marketMul, rate1, rateBase } from '../core/formulas';
 import type { GameState } from '../core/state';
+import { printing } from './fleet';
+import { stockPrice } from './inventory';
 import { bookCash } from './workshopStats';
 
 /** Weekly challenges built on the daily order's verified clock (`day:<n>`).
@@ -29,13 +32,29 @@ function takeSnapshot(s: GameState): WeeklySnapshot {
   };
 }
 
+function salesPiecesPerSecond(s: GameState): number {
+  const base = { ...s, boostT: 0, brk: 0 };
+  const fdmRate = rate1(base);
+  let sales = 0;
+  for (const type of PRINTER_TYPES) {
+    for (const { m, rate } of printing(base, fdmRate, type)) {
+      // Each model can only sell what its own market will buy. Remove temporary market effects.
+      const baseDemand = demand(base, m, stockPrice(base, m.id)) / marketMul(base, 'demand', m.id);
+      sales += Math.min(rate, baseDemand) / m.seconds;
+    }
+  }
+  return sales;
+}
+
 function buildChallenge(s: GameState, defId: string): WeeklyChallengeState {
   const def = WEEKLY_CHALLENGE[defId];
   const rate = Math.max(SPEED, rateBase(s) / boostMul(s));
   const income = Math.max(1, Math.min(demand(s) / Math.max(0.5, marketMul(s, 'demand')), rate) * s.price);
   let target = def.minTarget;
-  if (def.metric === 'total' || def.metric === 'sold') {
+  if (def.metric === 'total') {
     target = Math.max(def.minTarget, Math.round((rate * def.scale) / 10) * 10);
+  } else if (def.metric === 'sold') {
+    target = Math.max(def.minTarget, Math.round(salesPiecesPerSecond(s) * def.scale));
   } else if (def.metric === 'earned') {
     target = Math.max(def.minTarget, Math.round((income * def.scale) / 50) * 50);
   }
@@ -67,7 +86,14 @@ export function weeklyAllDoneBonus(s: GameState): number {
 }
 
 export function weeklyChallengesSystem(s: GameState, _dt: number, ctx: Ctx) {
-  if (s.ph !== 1 || !s.wchal.length) return;
+  if (!weeklyUnlocked(s) || !s.wchal.length) return;
+  // First tick after a prestige carried the challenges to a new line (no snapshot yet): the rewards were sized for
+  // the old line's income, so cap each unclaimed one at what this line would be offered now. Never raised.
+  if (!s.wsnap) {
+    for (const c of s.wchal) {
+      if (!c.claimed && WEEKLY_CHALLENGE[c.id]) c.reward = Math.min(c.reward, buildChallenge(s, c.id).reward);
+    }
+  }
   const snap = s.wsnap ?? takeSnapshot(s);
   const cur = takeSnapshot(s);
   const deltas: Record<keyof WeeklySnapshot, number> = {

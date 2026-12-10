@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen as dom, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen as dom, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportSave, importSave, serialize } from '../src/core/save';
 import { createState } from '../src/core/state';
@@ -12,6 +12,10 @@ import { prefs } from '../src/ui/i18n';
 import { dialog, game, loadSavedGame, screen } from '../src/ui/store';
 import { serverTime } from '../src/ui/workshopClock';
 
+const { transfer } = vi.hoisted(() => ({
+  transfer: { enabled: false, create: vi.fn<Transfer['create']>(), redeem: vi.fn<Transfer['redeem']>() },
+}));
+vi.mock(import('../src/ui/transfer'), () => ({ transfer }));
 vi.mock(import('../src/ui/workshopClock'), async importOriginal => ({
   ...await importOriginal(),
   serverTime: vi.fn(async () => null),
@@ -21,6 +25,8 @@ const deviceState = { ...createState(), goal: 2, total: 100, ts: Date.UTC(2026, 
 const otherState = { ...createState(), goal: 5, total: 900, ts: Date.UTC(2026, 0, 2) };
 
 beforeEach(() => {
+  transfer.enabled = false;
+  transfer.create.mockReset();
   vi.mocked(serverTime).mockResolvedValue(null);
   localStorage.clear();
   localStorage.setItem(GAME_KEY, serialize(deviceState));
@@ -29,7 +35,7 @@ beforeEach(() => {
   prefs.value = { lang: 'en', mute: true };
   loadSavedGame();
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -89,13 +95,13 @@ describe('quick transfer in the Save dialog', () => {
   it('is hidden in builds without the worker', () => {
     dialog.value = 'save';
     render(<SaveDialog />);
-    expect(dom.queryByText('Quick transfer')).toBeNull();
+    expect(dom.queryByText('Move to another device')).toBeNull();
   });
 
   it('shows a short code for the current save and loads a code through the compare dialog', async () => {
     const stored = new Map<string, string>();
     const client = fakeClient(stored);
-    render(<><SaveTransfer open save={game.s} client={client} /><SaveConflictDialog /></>);
+    render(<><SaveTransfer open client={client} /><SaveConflictDialog /></>);
     fireEvent.click(dom.getByRole('button', { name: 'Get a code' }));
     expect((await dom.findByText('K7F-9QX')).tagName).toBe('OUTPUT');
     expect(dom.getByText(/^Valid until /)).toBeTruthy();
@@ -114,7 +120,7 @@ describe('quick transfer in the Save dialog', () => {
 
   it('explains an unknown code and a failed upload', async () => {
     const client: Transfer = { enabled: true, create: async () => ({ ok: false, error: 'offline' }), redeem: async () => ({ ok: false, error: 'notFound' }) };
-    render(<SaveTransfer open save={game.s} client={client} />);
+    render(<SaveTransfer open client={client} />);
     fireEvent.click(dom.getByRole('button', { name: 'Get a code' }));
     expect((await dom.findByRole('status')).textContent).toMatch(/^No connection/);
     fireEvent.input(dom.getByRole('textbox', { name: 'Code from another device' }), { target: { value: 'AAA-AAA' } });
@@ -123,12 +129,105 @@ describe('quick transfer in the Save dialog', () => {
   });
 });
 
+function observeExports() {
+  const writeText = vi.fn(async (_text: string) => {});
+  const createObjectURL = vi.fn((_blob: Blob) => 'blob:save');
+  vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { writeText } } }));
+  vi.stubGlobal('URL', class extends URL {
+    static createObjectURL = createObjectURL;
+    static revokeObjectURL = vi.fn();
+  });
+  const clickDownload = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  transfer.enabled = true;
+  transfer.create.mockResolvedValue({ ok: true, value: { code: 'K7F9QX', expiresAt: Date.now() + 1800_000 } });
+  return { writeText, createObjectURL, clickDownload };
+}
+
+function readBlob(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
+describe('portable save exports', () => {
+  it('exports live progress as text, a downloaded file, and a transfer code', async () => {
+    const { writeText, createObjectURL, clickDownload } = observeExports();
+    game.s.total = 125;
+    dialog.value = 'save';
+    render(<SaveDialog />);
+    const save = within(dom.getByRole('dialog', { name: 'Save & load' }));
+    const code = (save.getByRole('textbox', { name: 'Backup & export' }) as HTMLTextAreaElement).value;
+    expect(importSave(code)).toMatchObject({ goal: deviceState.goal, total: 125 });
+
+    fireEvent.click(save.getByRole('button', { name: 'Copy' }));
+    expect(await save.findByRole('button', { name: 'Copied' })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(code);
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(save.getByRole('button', { name: 'Download file' }));
+      // Revoke the object URL before teardown restores jsdom's URL.
+      vi.runOnlyPendingTimers();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(clickDownload).toHaveBeenCalledOnce();
+    expect(await readBlob(createObjectURL.mock.calls[0][0])).toBe(code);
+
+    fireEvent.click(save.getByRole('button', { name: 'Get a code' }));
+    expect(await save.findByText('K7F-9QX')).toBeTruthy();
+    expect(importSave(transfer.create.mock.calls[0][0])).toMatchObject({ goal: deviceState.goal, total: 125 });
+  });
+
+  it.each(['state edit', 'time skip', 'fixture load'] as const)('blocks all three exports after a diagnostic %s', async change => {
+    // Each diagnostic session lasts for the lifetime of the page's store.
+    vi.resetModules();
+    const store = await import('../src/ui/store');
+    const { SaveDialog: FreshSaveDialog } = await import('../src/ui/components/SaveDialog');
+    const { prefs: freshPrefs } = await import('../src/ui/i18n');
+    freshPrefs.value = { lang: 'en', mute: true };
+    store.loadSavedGame();
+    const { writeText, createObjectURL, clickDownload } = observeExports();
+    store.dialog.value = 'save';
+    render(<FreshSaveDialog />);
+    const save = within(dom.getByRole('dialog', { name: 'Save & load' }));
+    const text = save.getByRole('textbox', { name: 'Backup & export' }) as HTMLTextAreaElement;
+    expect(text.value).toMatch(/^DRK1:/);
+
+    act(() => {
+      if (change === 'state edit') store.debugEdit(s => { s.total = 500; });
+      if (change === 'time skip') store.debugStep(1);
+      if (change === 'fixture load') {
+        store.loadDebugState({ ...createState(), total: 900 });
+        store.dialog.value = 'save';
+      }
+    });
+
+    expect(save.getByText(/^Save exports are disabled/)).toBeTruthy();
+    expect(text.value).toBe('');
+    expect(text.disabled).toBe(true);
+    for (const name of ['Copy', 'Download file', 'Get a code']) {
+      const button = save.getByRole('button', { name }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(writeText).not.toHaveBeenCalled();
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(clickDownload).not.toHaveBeenCalled();
+    expect(transfer.create).not.toHaveBeenCalled();
+    expect((save.getByRole('textbox', { name: 'Import save' }) as HTMLTextAreaElement).disabled).toBe(false);
+  });
+});
+
 describe('long save code', () => {
   it('says a cut-off code is incomplete instead of invalid', async () => {
     dialog.value = 'save';
     render(<SaveDialog />);
-    const save = within(dom.getByRole('dialog', { name: 'Saved game' }));
-    const box = save.getByRole('textbox', { name: 'Load a save' });
+    const save = within(dom.getByRole('dialog', { name: 'Save & load' }));
+    const box = save.getByRole('textbox', { name: 'Import save' });
     fireEvent.input(box, { target: { value: exportSave(otherState).slice(0, 400) } });
     fireEvent.click(save.getByRole('button', { name: 'Load' }));
     expect((await save.findByRole('status')).textContent).toMatch(/incomplete/);

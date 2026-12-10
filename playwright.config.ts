@@ -1,8 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The project has no @types/node; the config runs in Node, so declare the one global it reads.
-declare const process: { env: Record<string, string | undefined> };
-
 const baseURL = 'http://127.0.0.1:4173';
 const qaBaseURL = 'http://127.0.0.1:4174';
 const debugSpecs = ['**/debug/*.spec.ts', '**/e2e/layout.spec.ts'];

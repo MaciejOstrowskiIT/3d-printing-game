@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TUTORIAL_STEPS } from '../src/content/tutorial';
 import { NODE } from '../src/content/tree';
 import { createState } from '../src/core/state';
@@ -7,16 +8,25 @@ import { serialize } from '../src/core/save';
 import { GAME_KEY } from '../src/platform/Platform';
 import { TUTORIAL_KEY, tutorialBase, tutorialState } from '../src/systems/tutorial';
 import { nodeShown, nodeStatus } from '../src/systems/research';
-import { act, advanceTutorial, exitTutorial, game, loadSavedGame, renameWorkshop, screen, startTutorial, tutorial, tutorialStepDone } from '../src/ui/store';
+import { TutorialOverlay } from '../src/ui/components/tutorial/overlay';
+import { t } from '../src/ui/i18n';
+import { platform } from '../src/ui/platform';
+import { act, advanceTutorial, completeTutorial, exitTutorial, game, loadSavedGame, renameWorkshop, saveConflict, screen, startTutorial, tutorial, tutorialStepDone } from '../src/ui/store';
 
 const mainSave = () => serialize({ ...createState(), total: 777, zl: 123, workshopName: 'Main' }, 1);
 
 beforeEach(() => {
   localStorage.clear();
   exitTutorial();
+  saveConflict.value = null;
   localStorage.setItem(GAME_KEY, mainSave());
   loadSavedGame();
   screen.value = 'title';
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
 });
 
 describe('tutorial mode', () => {
@@ -104,5 +114,77 @@ describe('tutorial mode', () => {
     startTutorial();
     expect(tutorial.value?.step).toBe(step);
     exitTutorial();
+  });
+
+  it('enters the Workshop directly from the completion button and keeps tutorial progress separate', () => {
+    const before = localStorage.getItem(GAME_KEY);
+    const gameplayStart = vi.spyOn(platform, 'gameplayStart');
+    const gameplayStop = vi.spyOn(platform, 'gameplayStop');
+    startTutorial();
+    act('print');
+    renameWorkshop('Tutorial shop');
+    for (let i = 0; i < TUTORIAL_STEPS.length; i++) advanceTutorial();
+    expect(tutorial.value?.step).toBe(TUTORIAL_STEPS.length);
+
+    const { getByRole } = render(<TutorialOverlay />);
+    fireEvent.click(getByRole('button', { name: t('tutStartReal') }));
+
+    expect(tutorial.value).toBeNull();
+    expect(screen.value).toBe('game');
+    expect(gameplayStart).toHaveBeenCalledTimes(2);
+    expect(gameplayStop).toHaveBeenCalledTimes(1);
+    expect(game.s.total).toBe(777);
+    expect(game.s.workshopName).toBe('Main');
+    expect(localStorage.getItem(TUTORIAL_KEY)).toBeNull();
+    expect(localStorage.getItem(GAME_KEY)).toBe(before);
+  });
+
+  it('returns to the title screen from the skip button without entering the Workshop', () => {
+    const gameplayStart = vi.spyOn(platform, 'gameplayStart');
+    const gameplayStop = vi.spyOn(platform, 'gameplayStop');
+    startTutorial();
+    const { getByRole } = render(<TutorialOverlay />);
+    fireEvent.click(getByRole('button', { name: t('tutSkip') }));
+
+    expect(tutorial.value).toBeNull();
+    expect(screen.value).toBe('title');
+    expect(gameplayStart).toHaveBeenCalledTimes(1);
+    expect(gameplayStop).toHaveBeenCalledTimes(1);
+    expect(game.s.total).toBe(777);
+    expect(game.s.workshopName).toBe('Main');
+  });
+
+  it('preserves save conflict handoff when completing the tutorial after an external save update', () => {
+    const gameplayStart = vi.spyOn(platform, 'gameplayStart');
+    startTutorial();
+    act('print');
+    const incoming = serialize({ ...createState(), total: 999, zl: 456, workshopName: 'Other Tab' }, 2);
+    localStorage.setItem(GAME_KEY, incoming);
+
+    completeTutorial();
+
+    expect(tutorial.value).toBeNull();
+    expect(localStorage.getItem(TUTORIAL_KEY)).toBeNull();
+    expect(screen.value).toBe('title');
+    expect(gameplayStart).toHaveBeenCalledTimes(1);
+    expect(saveConflict.value?.source).toBe('platform');
+    expect(saveConflict.value?.current.total).toBe(777);
+    expect(saveConflict.value?.incoming.total).toBe(999);
+  });
+
+  it('enters a fresh Workshop when completing the tutorial with no existing save', () => {
+    localStorage.clear();
+    game.reset();
+    loadSavedGame();
+    screen.value = 'title';
+
+    startTutorial();
+    act('print');
+    completeTutorial();
+
+    expect(tutorial.value).toBeNull();
+    expect(screen.value).toBe('game');
+    expect(game.s.total).toBe(0);
+    expect(localStorage.getItem(TUTORIAL_KEY)).toBeNull();
   });
 });

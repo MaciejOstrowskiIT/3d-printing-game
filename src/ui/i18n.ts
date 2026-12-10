@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { massText } from '../core/units';
 import { ACH } from '../content/achievements';
 import { MARKET_EVENT } from '../content/events';
@@ -7,11 +7,11 @@ import { CALENDAR_EVENT } from '../content/calendar';
 import { STORY_MSG } from '../content/story';
 import { MATERIAL } from '../content/materials';
 import { COLORS } from '../content/colors';
-import { en } from '../content/i18n/en';
-import { pl, type Dict } from '../content/i18n/pl';
+import type { Dict } from '../content/i18n/pl';
 import { NODE } from '../content/tree';
 import type { LogEntry } from '../core/state';
 import { platform } from './platform';
+import { dictionaries, loadDictionary } from './localeDictionaries';
 
 export type Lang = 'pl' | 'en';
 export type Notation = 'short' | 'scientific' | 'full';
@@ -48,6 +48,7 @@ function loadPrefs(): Prefs {
     return {
       ...base,
       ...saved,
+      lang: saved?.lang === 'pl' || saved?.lang === 'en' ? saved.lang : base.lang,
       theme: theme === 'light' || theme === 'dark' || theme === 'contrast' ? theme : 'system',
       textScale: textScale === 115 || textScale === 130 ? textScale : 100,
     };
@@ -56,11 +57,31 @@ function loadPrefs(): Prefs {
 
 export const prefs = signal<Prefs>(loadPrefs());
 /** Re-reads preferences once the platform is ready (a portal SDK may hold them). */
-export const reloadPrefs = () => { prefs.value = loadPrefs(); };
-export const setPrefs = (p: Partial<Prefs>) => { prefs.value = { ...prefs.value, ...p }; platform.savePrefs(JSON.stringify(prefs.value)); };
+export function reloadPrefs() {
+  const next = loadPrefs();
+  const apply = () => { prefs.value = next; };
+  if (__PAGES_PWA__ && !dictionaries[next.lang]) return loadDictionary(next.lang).then(apply);
+  apply();
+}
 
-const DICTS: Record<Lang, Dict> = { pl, en };
-export const dict = () => DICTS[prefs.value.lang];
+let localeRequest = 0;
+export function setPrefs(p: Partial<Prefs>) {
+  const apply = () => {
+    prefs.value = { ...prefs.value, ...p };
+    platform.savePrefs(JSON.stringify(prefs.value));
+  };
+  if (__PAGES_PWA__ && p.lang) {
+    const request = ++localeRequest;
+    if (!dictionaries[p.lang]) return loadDictionary(p.lang).then(
+      () => { if (request === localeRequest) apply(); },
+      error => { if (request === localeRequest) throw error; },
+    );
+  }
+  apply();
+}
+
+// Boot and language switches load the dictionary before publishing the preference to the UI.
+export const dict = () => dictionaries[prefs.value.lang]!;
 export const li = () => (prefs.value.lang === 'pl' ? 0 : 1);
 
 export type Key = { [K in keyof Dict]: Dict[K] extends string ? K : never }[keyof Dict];
@@ -137,14 +158,27 @@ export function noun(key: CountNoun, amount: number, digits = 0): string {
 export const count = (key: CountNoun, amount: number, digits = 0) => `${fmt(amount, digits)} ${noun(key, amount, digits)}`;
 
 /** Reduced motion: the player's choice, or the system setting until they choose. */
-export const reducedMotion = (): boolean => prefs.value.motion ?? systemReducedMotion();
+export const reducedMotion = (): boolean => prefs.value.motion ?? reducedMotionQuery()?.matches ?? false;
 
 // The media query list is live, so it is created once (per matchMedia implementation) and read on every call.
 let motionQuery: { fn: typeof matchMedia; list: MediaQueryList } | undefined;
-function systemReducedMotion() {
-  if (typeof matchMedia !== 'function') return false;
+function reducedMotionQuery() {
+  if (typeof matchMedia !== 'function') return;
   if (motionQuery?.fn !== matchMedia) motionQuery = { fn: matchMedia, list: matchMedia('(prefers-reduced-motion: reduce)') };
-  return motionQuery.list.matches;
+  return motionQuery.list;
+}
+
+/** Run a reactive effect with the effective motion preference, including live system changes. */
+export function motionEffect(fn: (reduced: boolean) => void) {
+  const query = reducedMotionQuery();
+  const system = signal(query?.matches ?? false);
+  const change = (event: MediaQueryListEvent) => { system.value = event.matches; };
+  query?.addEventListener?.('change', change);
+  const dispose = effect(() => fn(prefs.value.motion ?? system.value));
+  return () => {
+    dispose();
+    query?.removeEventListener?.('change', change);
+  };
 }
 
 /** Mass from grams in the largest sensible unit (850 g, 10 kg, 1.5 t). */
@@ -179,7 +213,6 @@ const LOG_COUNTS: Partial<Record<keyof Dict['L'], { index: number; noun: CountNo
   off2: { index: 1, noun: 'figurines' },
   offx2f: { index: 0, noun: 'figurines' },
   repN: { index: 0, noun: 'points' },
-  qUpgraded: { index: 0, noun: 'qubitLevels' },
 };
 
 /** Renders a log entry in the current language (argument prefixes are documented in core/state.ts). */

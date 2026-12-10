@@ -28,7 +28,10 @@ export const printerSceneSave = {
 /** Resume through the real verified clock with an accepted order and limited filament. */
 export async function openAwaySummary(page: Page) {
   const now = new Date('2026-02-03T12:00:00Z');
-  await page.clock.setFixedTime(now);
+  // Freeze the page timers until the summary is open: the game loop would otherwise tick live while the first server
+  // time sample is still in flight, and a goal or reputation point reached then is not part of the offline summary.
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(+now + 1000));
   await page.route(url => url.searchParams.has('_clock'), route => route.fulfill({ status: 200, headers: { Date: now.toUTCString() } }));
   await page.addInitScript(save => {
     localStorage.setItem('drukarnia-v3', JSON.stringify(save));
@@ -44,5 +47,6 @@ export async function openAwaySummary(page: Page) {
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Welcome back' });
   await dialog.waitFor();
+  await page.clock.resume();
   return dialog;
 }

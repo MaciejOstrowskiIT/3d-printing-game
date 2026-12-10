@@ -47,7 +47,7 @@ export function applyStartBonuses(s: GameState) {
 }
 
 /** Starts a new production line, optionally a realistic one (challenge: slower printing, more patents).
- *  Keeps meta progress, achievements, manual print progress and colours. */
+ *  Keeps meta progress, achievements, manual print progress, colours, calendar-bound orders/challenges and global ad limits. */
 export function prestige(s: GameState, ctx: Ctx, realistic = false): GameState | null {
   if (!canPrestige(s)) return null;
   const gain = patentsFor(s);
@@ -62,6 +62,17 @@ export function prestige(s: GameState, ctx: Ctx, realistic = false): GameState |
   next.col = s.col;
   next.workshopName = s.workshopName;
   next.history = archiveLine(s);
+  next.today = s.today;
+  next.dday = s.dday;
+  next.dstreak = s.dstreak;
+  next.dbest = s.dbest;
+  next.dord = s.dord ? { ...s.dord } : null;
+  next.wweek = s.wweek;
+  next.wchal = s.wchal.map(c => ({ ...c }));
+  next.wbonus = s.wbonus;
+  next.wsnap = null;
+  next.adWin = [...s.adWin];
+  if ((s.adCd.dailyRescue ?? 0) > 0) next.adCd.dailyRescue = s.adCd.dailyRescue;
   next.slow = realistic ? BAL.realisticSlow : 1;
   applyStartBonuses(next);
   log(next, ctx, realistic ? 'prestigeR' : 'prestige', gain);

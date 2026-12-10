@@ -1,9 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Opt-in visual regression suite (`npm run e2e:visual`), kept apart from `npm run e2e` and the CI e2e job.
-// The project has no @types/node; the config runs in Node, so declare the globals it reads.
-declare const process: { env: Record<string, string | undefined>; platform: string };
-
 const baseURL = 'http://127.0.0.1:4175';
 const ci = Boolean(process.env.CI);
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } };

@@ -18,7 +18,7 @@ Umami listens on `127.0.0.1:3000`. Log in with `admin` / `umami` and **change th
 
 ## 2. Make it reachable over HTTPS
 
-The game runs on `https://…github.io`, so browsers will only send events to an HTTPS endpoint. Pick one:
+The game runs on `https://printempire.eu`, so browsers will only send events to an HTTPS endpoint. Pick one:
 
 - **Cloudflare Tunnel** (no open ports): create a tunnel in Cloudflare Zero Trust, route `stats.yourdomain` to `http://umami:3000`, put the token in `.env` and run `docker compose --profile tunnel up -d`.
 - **Your existing reverse proxy** (Nginx Proxy Manager, Traefik, Caddy): proxy `stats.yourdomain` to the container's port 3000.
@@ -27,7 +27,7 @@ Check: `curl https://stats.yourdomain/api/heartbeat` returns `{"ok":true}`.
 
 ## 3. Connect the game
 
-1. In Umami: *Settings → Websites → Add website*, domain `maciejostrowskiit.github.io`. Copy the **Website ID**.
+1. In Umami: *Settings → Websites → Add website*, domain `printempire.eu`. Copy the **Website ID**.
 2. In GitHub: *Settings → Secrets and variables → Actions → Variables*, add:
    - `UMAMI_HOST` = `https://stats.yourdomain`
    - `UMAMI_WEBSITE_ID` = the Website ID

@@ -18,6 +18,7 @@ import { sideTexts } from './pl/side';
 import { statsTexts } from './pl/stats';
 import { summaryTexts } from './pl/summary';
 import { tutorialTexts } from './pl/tutorial';
+import { uiScaleTexts } from './pl/uiScale';
 import { surveyTexts } from './pl/survey';
 import { workshopTexts } from './pl/workshop';
 import { workshopAccordionTexts } from './pl/workshopAccordion';
@@ -46,6 +47,7 @@ export const pl = {
   ...statsTexts,
   ...summaryTexts,
   ...tutorialTexts,
+  ...uiScaleTexts,
   ...surveyTexts,
   ...workshopTexts,
   ...workshopAccordionTexts,

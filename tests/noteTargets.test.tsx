@@ -59,7 +59,7 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
     loadDebugState(shop({ tab: 'r', farmOn: true, farm: 4 }));
     const toast = await waitFor(() => {
       expect(inbox.value[0]?.target).toBe('power');
-      const el = c.querySelector('.note-toast');
+      const el = c.querySelector('.note-toast .note-toast-open');
       expect(el?.textContent).toContain('Power');
       return el!;
     });
@@ -118,7 +118,7 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
       stepDebugState(0.01);
       const toast = await waitFor(() => {
         expect(inbox.value).toContainEqual(expect.objectContaining({ target, body: GOALS[goal].u![1] }));
-        const el = [...c.querySelectorAll('.note-toast')].find(el => el.textContent?.includes(GOALS[goal].u![1]));
+        const el = [...c.querySelectorAll('.note-toast .note-toast-open')].find(el => el.textContent?.includes(GOALS[goal].u![1]));
         expect(el).toBeDefined();
         return el!;
       });
@@ -139,7 +139,7 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
       stepDebugState(0.01);
       const body = GOALS[5].u![1];
       const toast = await waitFor(() => {
-        const el = [...c.querySelectorAll('.note-toast')].find(el => el.textContent?.includes(body));
+        const el = [...c.querySelectorAll('.note-toast .note-toast-open')].find(el => el.textContent?.includes(body));
         expect(el).toBeDefined();
         return el!;
       });

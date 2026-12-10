@@ -4,9 +4,10 @@ import { freePts } from '../../../core/formulas';
 import { nextResearch, nodeStatus } from '../../../systems/research';
 import { fmt, li, t } from '../../i18n';
 import { newContent } from '../../newContent';
-import { act, game, ui, useS } from '../../store';
+import { act, game, useS } from '../../store';
 import { useShown } from '../../uiClock';
 import { Meter } from '../common';
+import { goToResearch } from '../hud/goTo';
 import { NewContentDot, NewContentText } from '../hud/newContentDot';
 import { Fold } from '../workshop/fold';
 import { nodeProgress } from './nodeProgress';
@@ -43,7 +44,7 @@ export function ResearchPreview({ accordion = false }: { accordion?: boolean }) 
   const shown = useShown(Object.fromEntries(rows.map(r => [r.n.id, r])));
   if (!picks.length && v.fp < 1) return null;
   const fresh = newContent.value.research;
-  const treeLink = <button class="rp-all" onClick={() => ui(s => { s.tab = 'r'; })}>{t('rpAll')} →</button>;
+  const treeLink = <button class="rp-all" onClick={goToResearch}>{t('rpAll')} →</button>;
   const body = (
     <>
       <div class="rp-points">

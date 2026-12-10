@@ -11,8 +11,13 @@ html{scrollbar-gutter:stable}
 @media(max-width:820px){
   .workshop-board,.workshop-core,.workshop-tools,.workshop-stack{gap:10px}
 }
+@media(min-width:821px){
+  .workshop-core:empty{display:none}
+  .workshop-core:empty + .workshop-tools > .workshop-stack{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+  .workshop-core:empty + .workshop-tools > .workshop-stack > .wide{grid-column:auto}
+}
 @media(min-width:1020px){
-  .workshop-board:has(.workshop-tools){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workshop-board:has(> .workshop-core:not(:empty) + .workshop-tools){grid-template-columns:repeat(2,minmax(0,1fr))}
   /* The right column scrolls on its own and sticks below the HUD: opening or closing its cards (workshop/fold.tsx)
      must not change the height of the whole page, so the column always takes the same height. The padding keeps card
      shadows and focus rings from being clipped. */
@@ -20,10 +25,10 @@ html{scrollbar-gutter:stable}
     overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:6px;margin:-6px}
 }
 @media(min-width:1400px){
-  .workshop-board:has(.workshop-tools){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .workshop-board:has(> .workshop-core:not(:empty) + .workshop-tools){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 }
 @media(min-width:1740px){
-  .workshop-board:has(.workshop-tools){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workshop-board:has(> .workshop-core:not(:empty) + .workshop-tools){grid-template-columns:repeat(2,minmax(0,1fr))}
   .workshop-tools:has(.workshop-stack + .workshop-support){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .sales-auto-price{display:flex;align-items:center;min-height:44px;margin-top:10px}
@@ -33,7 +38,7 @@ html{scrollbar-gutter:stable}
 body.space .side{background-color:var(--bg);color:var(--ink)}
 .side .goal,.side-journal{border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);border-radius:14px}
 .side-journal{min-height:0}
-.side-journal h2{font-size:18px;padding:10px 12px 6px}
+.side-journal h2{font-size:1.125rem;padding:10px 12px 6px}
 .side-journal .log{background:transparent;color:var(--mute);min-height:0;overflow-wrap:anywhere;flex:none;cursor:default;padding:0 12px 10px}
 .side-journal .log:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;border-radius:10px}
 .side-journal .log li{opacity:1;padding:4px 0}
@@ -43,31 +48,40 @@ body.space .side{background-color:var(--bg);color:var(--ink)}
 .settings button:hover:not(:disabled){background:var(--sub);border-color:var(--acc)}
 .side .settings{padding-top:4px}
 .station-readout,.journal-toggle{display:none}
+.station-readout{gap:4px 8px;padding:8px 10px;border:1px solid var(--line);background:var(--sub);border-radius:9px;font-size:0.8125rem}
+.station-workshop{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.station-status,.station-rate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+.station-workshop .station-status{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.station-status > span:first-child{font-weight:700}
+.station-state,.station-rate>span{color:var(--mute)}
+.station-state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.station-state::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-inline-end:5px;vertical-align:.14em}
+.station-state.stationRunning{color:var(--acc)}
+.station-state:is(.stationEmpty,.stationFault){color:var(--bad)}
+.station-repair{min-height:44px}
+.station-repair:disabled{visibility:hidden}
+.station-rate{grid-column:1/-1}
+.station-rate strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.station-rate small{font-weight:500}
+.station-workshop .station-rate{flex-wrap:nowrap}
 @media(min-width:821px){
   .side{padding:10px 14px 14px;gap:10px;height:100dvh}
   .side-journal{display:flex;flex-direction:column;overflow:hidden}
   .side-journal .log{flex:1 1 auto;overflow-y:auto}
   .side .brand{padding:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);border-radius:14px;gap:10px}
-  .side .brand h1{grid-row:1;font-size:24px}
+  .side .brand h1{grid-row:1;font-size:1.5rem}
   .side .pic{aspect-ratio:16/10;border:1px solid var(--line);border-radius:10px}
   .side .count{flex-direction:row;align-items:baseline;gap:8px}
-  .side .count .num{font-size:36px;color:var(--acc)}
+  .side .count .num{font-size:2.25rem;color:var(--acc)}
   .side .count small{color:var(--mute);opacity:1}
-  .station-readout{display:grid;gap:4px;padding:8px 10px;border:1px solid var(--line);background:var(--sub);border-radius:9px;font-size:13px}
-  .station-status,.station-rate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
-  .station-status > span:first-child{font-weight:700}
-  .station-state,.station-rate>span{color:var(--mute)}
-  .station-state::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-inline-end:5px;vertical-align:.14em}
-  .station-state.stationRunning{color:var(--acc)}
-  .station-state:is(.stationEmpty,.stationFault){color:var(--bad)}
-  .station-rate strong{font-variant-numeric:tabular-nums}
-  .station-rate small{font-weight:500}
+  .station-readout{display:grid}
 }
 @media(max-width:820px){
   .side{border-inline-end:0;border-bottom:1px solid var(--line)}
+  .station-workshop{display:grid;grid-column:1/-1;padding-block:4px}
   .side-journal h2,.side-journal:not(.open) .log{display:none}
-  .journal-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:4px 10px;border:0;background:transparent;text-align:left;font-size:13px}
-  .journal-toggle span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:16px;overflow:hidden;overflow-wrap:anywhere}
+  .journal-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:max(44px,calc(2rem + 8px));padding:4px 10px;border:0;background:transparent;text-align:left;font-size:0.8125rem}
+  .journal-toggle span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1rem;overflow:hidden;overflow-wrap:anywhere}
   .side-journal.open .log{max-height:none}
 }
 

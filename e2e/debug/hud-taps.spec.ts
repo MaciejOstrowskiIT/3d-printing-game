@@ -69,7 +69,10 @@ test.describe('phone', () => {
     await tile(page, 'Filament').tap();
     await expect(panel).toHaveClass(/\bpop-fil\b/);
     // Outside the panel and the tiles (every main tile opens something now, and total playtime is not in the bar).
-    await page.locator('.count').tap();
+    // A point just above the panel, below the sticky bar: scrolling a page element to the middle of the screen would put it
+    // under the panel when the page layout changes.
+    const box = (await panel.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y - 24);
     await expect(panel).toHaveCount(0);
 
     await tile(page, 'Funds').tap();

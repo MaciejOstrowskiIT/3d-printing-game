@@ -47,7 +47,7 @@ describe('sending', () => {
   it('sends nothing while the gate says no, and sends once it says yes', () => {
     const sent: string[] = [];
     let allowed = false;
-    const umami = createUmami({ host: 'https://s.example', website: 'w' }, () => page, (_url, body) => sent.push(body), () => allowed);
+    const umami = createUmami({ host: 'https://s.example', website: 'w' }, () => page, (_url, body) => { sent.push(body); return true; }, () => allowed);
     umami.pageview();
     umami.event('goal', { index: 1 });
     expect(sent).toEqual([]);

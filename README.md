@@ -2,7 +2,7 @@
 
 A browser incremental game in the spirit of Universal Paperclips, set in the world of 3D printing. You start with a single printer in a garage and end up turning an asteroid belt into figurines.
 
-**Play:** https://maciejostrowskiit.github.io/3d-printing-game/
+**Play:** https://printempire.eu/
 
 Roadmap and task board: [`ROADMAP.md`](ROADMAP.md).
 
@@ -14,7 +14,7 @@ npm run dev        # dev server with hot reload
 npm test           # unit tests + a bot that plays the whole game
 npm run treeaudit  # research tree audit -> docs/tree-audit.md (about a minute, plays the bot)
 npm run pacing     # pacing report -> docs/pacing.md: time per goal, purchase gaps, dead zones, money/s (plays the bot)
-npm run build      # dist/index.html: one self-contained file (GitHub Pages)
+npm run build      # dist/: HTML, hashed assets and a service worker for GitHub Pages
 npm run build:crazygames   # dist-crazygames/index.html with the CrazyGames SDK
 npm run build:poki         # dist-poki/index.html with the Poki SDK
 ```
@@ -43,7 +43,9 @@ It requires [CLS](https://web.dev/articles/cls) below 0.02 over 20 seconds of li
 limits vertical movement to 2 px using one-second samples, and checks for
 horizontal overflow. Run a single stage
 with `npm run e2e:layout -- -g factory`. Each case attaches its measurements to
-the Playwright result. The same tests also run in `npm run e2e`.
+the Playwright result. The same tests also run in a local `npm run e2e`. In CI they are tagged `@layout`
+and skipped before a deploy (each case plays 20 seconds); the **Layout stability** workflow runs them every
+night and on demand (Actions → Layout stability → Run workflow).
 
 The vertical position baseline resets only at goal or phase changes, research unlocks,
 or purchases of models, printers, farms, panels, drones and factories. Every reset

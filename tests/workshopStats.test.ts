@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { createGame } from '../src/core/game';
 import { autoCost, spoolPrice, unitCost } from '../src/core/formulas';
 import { exportSave, importSave } from '../src/core/save';
@@ -74,12 +75,13 @@ describe('workshop cash flow', () => {
     g.act('mdl:bust');
     const initial = unitCost(g.s);
     g.act('print');
-    g.s.spool *= 2;
+    g.s.spool = BAL.spoolMax;
+    const later = unitCost(g.s);
     for (let i = 0; i < 4; i++) g.act('print');
     const resumed = importSave(exportSave(g.s))!;
-    resumed.spool *= 2;
+    resumed.spool = BAL.spoolMin;
     salesSystem(resumed, 100);
-    expect(resumed.finance[0].models.bust.cost).toBeCloseTo(initial * 9);
+    expect(resumed.finance[0].models.bust.cost).toBeCloseTo(initial + 4 * later);
     expect(resumed.finance[0].models.bust.pieces).toBe(1);
   });
 

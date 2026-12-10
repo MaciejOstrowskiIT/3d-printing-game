@@ -5,6 +5,7 @@ import { count, fmt, t } from '../i18n';
 import { mountPrinter } from '../scene/printer';
 import { storageGet, storageSet } from '../../platform/Platform';
 import { TUTORIAL_KEY } from '../../systems/tutorial';
+import { consent, statsAvailable } from '../consent';
 import { dialog, game, startGame, startTutorial, useS } from '../store';
 import { ConsentNotice } from './ConsentNotice';
 import { Settings } from './side/settings';
@@ -26,36 +27,41 @@ export function Title() {
 
   const v = useS(s => ({ has: s.total > 0 || s.meta.runs > 0, total: Math.floor(s.total), line: s.meta.runs + 1 }));
   const hadSave = v.has;
-  // First launch (no save): offer the tutorial once.
+  // First launch (no save): offer the tutorial once, after any pending analytics consent question is answered.
   const [offer, setOffer] = useState(() => !hadSave && !storageGet('drukarnia-tutorial-offer'));
   const dismissOffer = () => { storageSet('drukarnia-tutorial-offer', '1'); setOffer(false); };
+  const consentPending = statsAvailable() && consent.value === 'unset';
   const resume = !!storageGet(TUTORIAL_KEY);
   return (
     <div class="title-screen">
-      <div class="title-box">
-        <figure class="title-pic"><svg ref={svgRef} viewBox="0 0 320 240" role="img" aria-hidden="true" /></figure>
-        <h1>{t('title')}</h1>
-        <p class="tagline">{t('tagline')}</p>
-        {hadSave && <p class="summary">{t('tSummary', count('figurines', v.total), fmt(v.line))}</p>}
-        {offer && (
-          <div class="tut-offer" role="group" aria-label={t('tutOpen')}>
-            <p>{t('tutOfferText')}</p>
-            <div>
-              <button class="pbtn" onClick={() => { dismissOffer(); startTutorial(); }}>{t('tutOfferPlay')}</button>
-              <button class="ghost" onClick={dismissOffer}>{t('tutOfferSkip')}</button>
-            </div>
-          </div>
-        )}
-        <ConsentNotice />
-        <div class="title-actions">
-          <button ref={playRef} class="pbtn" onClick={() => startGame()}>{hadSave ? t('tContinue') : t('tPlay')}</button>
-          {hadSave && (
-            <button class="ghost" onClick={() => { if (sure) startGame(true); else setSure(true); }}>{sure ? t('tNewSure') : t('tNew')}</button>
-          )}
-          <button class="ghost" onClick={() => startTutorial()}>{resume ? t('tutContinue') : t('tutOpen')}</button>
-          <button class="ghost" onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>
+      <div class={hadSave ? 'title-box' : 'title-box title-first'}>
+        <div class="title-brand">
+          <figure class="title-pic"><svg ref={svgRef} viewBox="0 0 320 240" role="img" aria-hidden="true" /></figure>
+          <h1>{t('title')}</h1>
+          <p class="tagline">{t('tagline')}</p>
+          {hadSave && <p class="summary">{t('tSummary', count('figurines', v.total), fmt(v.line))}</p>}
         </div>
-        <Settings class="settings title-settings" />
+        <div class="title-menu">
+          {offer && !consentPending && (
+            <div class="tut-offer" role="group" aria-label={t('tutOpen')}>
+              <p>{t('tutOfferText')}</p>
+              <div>
+                <button class="pbtn" onClick={() => { dismissOffer(); startTutorial(); }}>{t('tutOfferPlay')}</button>
+                <button class="ghost" onClick={dismissOffer}>{t('tutOfferSkip')}</button>
+              </div>
+            </div>
+          )}
+          <ConsentNotice />
+          <div class="title-actions">
+            <button ref={playRef} class="pbtn" onClick={() => startGame()}>{hadSave ? t('tContinue') : t('tPlay')}</button>
+            {hadSave && (
+              <button class="ghost" onClick={() => { if (sure) startGame(true); else setSure(true); }}>{sure ? t('tNewSure') : t('tNew')}</button>
+            )}
+            <button class="ghost" onClick={() => startTutorial()}>{resume ? t('tutContinue') : t('tutOpen')}</button>
+            <button class="ghost" onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>
+          </div>
+          <Settings class="settings title-settings" />
+        </div>
       </div>
       <AlphaBadge />
       <p class="build-id">{t('buildLabel', __BUILD__)}</p>

@@ -6,10 +6,12 @@ import { test } from '../helpers';
 const languages = [
   {
     locale: 'en-US', scanner: '3D scanner', unlock: 'Unlock', matter: 'Matter',
+    cap15k: '15.00K', fullMem: 'Memory full — add memory',
     lower: 'Filament price went down 3% last time.', higher: 'Filament price went up 3% last time.',
   },
   {
     locale: 'pl-PL', scanner: 'Skaner 3D', unlock: 'Odblokuj', matter: 'Materia',
+    cap15k: '15,00\u00a0tys.', fullMem: 'Pamięć pełna — dodaj pamięć',
     lower: 'Cena filamentu ostatnio spadła o 3%.', higher: 'Cena filamentu ostatnio wzrosła o 3%.',
   },
 ];
@@ -63,6 +65,57 @@ for (const copy of languages) {
       await loadStage(page, 'workshop');
       await expectReadable(page.locator('.orders-card:visible .special.offer .ord-short'));
       await expectReadable(page.locator('.journal-toggle span'));
+    });
+
+    test('keeps the full compute capacity and rate readable on phones at 360–393 px and supported text scales', async ({ page, isMobile }) => {
+      test.skip(!isMobile, 'phone viewport only');
+      await page.goto('/#debug');
+      await page.waitForFunction(() => Boolean(window.__drk?.advanceBot));
+      await page.evaluate(() => { window.__drk!.advanceBot!(0); });
+      await loadStage(page, 'research');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const card = page.locator('.comp-card');
+      const line = card.locator('.comp-line');
+      const capacity = line.locator('span');
+      const value = line.locator('b');
+      const rate = line.locator('small');
+      const treeCard = page.locator('.research-tab > .card').nth(1);
+      await expect(card.locator('.comp')).toHaveCount(0);
+
+      for (const width of [360, 375, 393]) {
+        await page.setViewportSize({ width, height: 667 });
+        for (const scale of [100, 115, 130] as const) {
+          await page.evaluate(s => { document.documentElement.dataset.textScale = String(s); }, scale);
+          await expect(value).toContainText(copy.cap15k);
+          await expectReadable(capacity);
+          await expectReadable(value);
+          await expectReadable(rate);
+          const clipped = await capacity.evaluate(el => getComputedStyle(el).textOverflow === 'ellipsis');
+          expect(clipped).toBe(false);
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          expect(overflow).toBeLessThanOrEqual(1);
+        }
+      }
+
+      // Ticking across digit boundaries and reaching full memory must not shift the card or tree below it.
+      await page.setViewportSize({ width: 375, height: 667 });
+      await page.evaluate(() => { document.documentElement.dataset.textScale = '100'; });
+      const base = await page.evaluate(() => window.__drk!.state());
+      await page.evaluate(s => window.__drk!.load(s), { ...base, ops: 999 });
+      const beforeCard = (await card.boundingBox())!;
+      const beforeTreeGap = (await treeCard.boundingBox())!.y - beforeCard.y;
+
+      for (const ops of [8996, 14999, 15000]) {
+        await page.evaluate(s => window.__drk!.load(s), { ...base, ops });
+        await expectReadable(capacity);
+        await expectReadable(rate);
+        if (ops === 15000) await expect(rate).toHaveText(copy.fullMem);
+        const nowCard = (await card.boundingBox())!;
+        const nowTreeGap = (await treeCard.boundingBox())!.y - nowCard.y;
+        expect(Math.abs(nowCard.height - beforeCard.height)).toBeLessThanOrEqual(1);
+        expect(Math.abs(nowTreeGap - beforeTreeGap)).toBeLessThanOrEqual(1);
+      }
     });
 
     test('fits the order summary in a narrow desktop column', async ({ page, isMobile }) => {

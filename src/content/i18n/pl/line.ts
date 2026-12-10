@@ -1,8 +1,6 @@
 /** UI texts: line. One key per line, so parallel PRs rarely collide. */
 export const lineTexts = {
-  modelPrinted: '{0} szt. wydrukowano',
   modelPieces: '{0} szt. na stanie',
-  modelPiecePrice: '{0}/szt.',
   fleetRate: '{0} szt./min',
   investTitle: 'Inwestycje',
   salesOf: 'Sprzedaż: {0}',
@@ -24,12 +22,8 @@ export const lineTexts = {
   mdlBuyDesign: 'Projekt {0}',
   missing: 'brakuje {0}',
   salesCurrentPrice: 'Obecna cena sprzedaży: {0}/szt.',
-  mdlTitle: 'Modele',
   mdlAside: 'drukujesz: {0}',
   mdlTime: '{0} s druku',
-  mdlPay: 'cena/s ×{0}',
-  mdlMkt: 'rynek ×{0}',
-  mdlMat: 'filament ×{0}',
   mdlUse: 'Drukuj',
   mdlOn: 'W druku',
   mdlNext: 'Kolejny projekt pojawi się po {0}.',

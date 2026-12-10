@@ -36,25 +36,8 @@ jobs:
           VITE_REPORT_ENDPOINT: ${{ vars.REPORT_ENDPOINT }}
           # Save transfer worker (infra/transfer-worker); empty hides the short transfer code.
           VITE_TRANSFER_ENDPOINT: ${{ vars.TRANSFER_ENDPOINT }}
-      # Preview of unmerged work at /staging/ (branch `staging`, see AGENTS.md). It must never block the real deploy,
-      # so every step of it may fail without failing the job.
-      - name: Check for the staging branch
-        id: staging
-        if: github.ref == 'refs/heads/main'
-        run: if git ls-remote --exit-code --heads origin staging >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
-        if: steps.staging.outputs.exists == 'true'
-        continue-on-error: true
-        with:
-          ref: staging
-          path: staging-src
-      - name: Build the staging preview
-        if: steps.staging.outputs.exists == 'true'
-        continue-on-error: true
-        working-directory: staging-src
-        run: |
-          npm ci
-          npx vite build --outDir "$GITHUB_WORKSPACE/dist/staging" --emptyOutDir
+      - name: Check the Pages JavaScript budget
+        run: node scripts/check-pages-bundle.mjs
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -63,7 +46,7 @@ jobs:
   e2e:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     # Playwright in Chromium: desktop and phone projects, the QA debug specs and the bot playthrough. The whole suite
-    # runs on every merge, split over parallel shards (same tests, shorter wall time). The deploy job waits for all shards.
+    # except the @layout stability checks (layout.yml) runs on every merge, split over parallel shards (same tests, shorter wall time). The deploy job waits for all shards.
     needs: build
     name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
@@ -94,7 +77,8 @@ jobs:
       - name: Install Chromium system dependencies
         if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
+      # The slow layout stability checks (@layout) run nightly in layout.yml instead of blocking the deploy.
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4 --grep-invert @layout
       - name: Upload the Playwright report and traces
         if: failure()
         uses: actions/upload-artifact@v4

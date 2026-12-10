@@ -26,3 +26,16 @@ test('the ALPHA badge opens the debug menu only with ?debug, and nothing is save
   await page.reload();
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
+
+test('staging keeps its title and badge while offering the debug menu', async ({ page }) => {
+  // The preview server has no /staging/ folder; the real deploy puts the same files there.
+  await page.route('**/staging/assets/**', route => route.continue({ url: route.request().url().replace('/staging/assets/', '/assets/') }));
+  await page.goto('/staging/?debug');
+  await expect(page).toHaveTitle(/^STAGING · /);
+  await expect(page.locator('.staging-tag')).toHaveText('STAGING');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const badge = page.getByRole('button', { name: 'STAGING' });
+  await expect(badge).toHaveCSS('pointer-events', 'auto');
+  await badge.click();
+  await expect(page.getByRole('dialog', { name: 'Debug' })).toBeVisible();
+});

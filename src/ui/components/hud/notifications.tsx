@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { CLIENT } from '../../../content/clients';
 import { STORY_MSG } from '../../../content/story';
 import { MARKET_EVENT } from '../../../content/events';
 import { autobuyOn } from '../../../systems/filament';
@@ -11,14 +12,15 @@ import { popHandlers, type PopControl } from './chip';
 import { openHudPanel } from './goTo';
 import { HudIcon } from './icons';
 import { useToastAnchor } from './toastAnchor';
+import { uiZoomFactor } from '../../uiScale';
 
 function openNote(note: Note) {
+  hideNoteToast(note.key);
   if (!note.target) {
     openHudPanel('notif');
     return;
   }
   NOTE_TARGETS[note.target].go();
-  hideNoteToast(note.key);
 }
 
 /** The HUD button between the resource chips and the tabs: a count of open notifications; hover or tap opens the panel. */
@@ -81,11 +83,18 @@ export function NotificationPanel({ close }: { close: () => void }) {
 function describe(kind: NotificationKind, id: string): { title: string; body: string } {
   const s = game.s;
   switch (kind) {
-    case 'story': { const m = STORY_MSG[s.msg ?? '']; return { title: t('toastStory'), body: m ? m.from[li()] : '' }; }
+    case 'story': {
+      if (id.startsWith('story:client:')) {
+        const c = CLIENT[s.clientNote?.id ?? id.split(':')[2]];
+        return { title: t('toastStory'), body: c ? c.name[li()] : '' };
+      }
+      const m = STORY_MSG[s.msg ?? ''];
+      return { title: t('toastStory'), body: m ? m.from[li()] : '' };
+    }
     case 'order': return { title: t('toastOrder'), body: s.ord ? t('oFrom', dict().clients[s.ord.c]) : '' };
     case 'daily': return { title: t('toastDaily'), body: t('dTitle') };
     case 'market': return { title: t('toastMarket'), body: s.mev ? MARKET_EVENT[s.mev.id]?.name[li()] ?? '' : '' };
-    case 'breakdown': return { title: t('toastBreakdown'), body: t('brkTitle') };
+    case 'breakdown': return { title: t('toastBreakdown'), body: t('toastBreakdownRate', Math.round(s.brk * 100)) };
     case 'filament': return {
       title: t('toastFilament'),
       body: t(autobuyOn(s) ? 'toastFilAuto' : id.endsWith(':out') ? 'toastFilOut' : 'toastFilLow'),
@@ -111,33 +120,83 @@ export function NotificationToasts() {
   return null;
 }
 
-/** Swipe sideways to hide a toast, or activate it to open its destination. Hiding it keeps the inbox entry. */
+function toastAnnouncement(note: Note): string {
+  const title = note.title.trim();
+  const body = note.body.trim();
+  if (title && body && title !== body) return `${title}: ${body}`;
+  return body || title;
+}
+
+/** Dismiss with the close button or optional sideways swipe, or activate to open its destination. Hiding it keeps the inbox entry. */
 function NoteToast({ note }: { note: Note }) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; id: number } | null>(null);
   const moved = useRef(false);
   const out = Math.abs(dx) > 90;
-  const goLabel = note.target ? NOTE_TARGETS[note.target].label[li()] : null;
+  const target = note.target ? NOTE_TARGETS[note.target] : null;
+  const goLabel = target ? target.label[li()] : null;
+  const goShort = target ? target.short[li()] : null;
+  const descriptionId = goLabel ? `note-toast-action-${note.key}` : undefined;
   return (
-    <div class={'note-toast' + (note.goalCelebration ? ' goal-celebration-toast' : '') + (note.target ? ' has-target' : '')} role="button" tabIndex={0}
+    <div class={'note-toast' + (note.goalCelebration ? ' goal-celebration-toast' : '') + (note.target ? ' has-target' : '')}
       style={{ transform: `translateX(${dx}px)`, opacity: out ? 0.3 : Math.max(0.35, 1 - Math.abs(dx) / 220), transition: start.current ? 'none' : 'transform .2s, opacity .2s' }}
-      onPointerDown={e => { start.current = { x: e.clientX, id: e.pointerId }; moved.current = false; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); }}
-      onPointerMove={e => { if (!start.current) return; const d = e.clientX - start.current.x; if (Math.abs(d) > 8) moved.current = true; setDx(d); }}
+      onPointerDown={e => {
+        if ((e.target as HTMLElement | null)?.closest('.note-toast-dismiss')) return;
+        start.current = { x: e.clientX, id: e.pointerId };
+        moved.current = false;
+      }}
+      onPointerMove={e => {
+        if (!start.current) return;
+        const d = (e.clientX - start.current.x) / uiZoomFactor();
+        if (Math.abs(d) > 8) {
+          if (!moved.current) (e.currentTarget as HTMLElement).setPointerCapture?.(start.current.id);
+          moved.current = true;
+        }
+        setDx(d);
+      }}
       onPointerUp={() => { const d = dx; start.current = null; if (Math.abs(d) > 90) hideNoteToast(note.key); else setDx(0); }}
-      onPointerCancel={() => { start.current = null; setDx(0); }}
-      onClick={() => { if (!moved.current) openNote(note); }}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNote(note); } }}>
-      <span class="ach-ico" aria-hidden="true">{note.icon}</span>
-      <span class="note-toast-text"><small>{note.title}</small><b>{note.body}</b></span>
-      {goLabel && <span class="note-toast-go"><span>{goLabel}</span><HudIcon name="go" /></span>}
+      onPointerCancel={() => { start.current = null; moved.current = false; setDx(0); }}>
+      <button type="button" class="note-toast-open" title={goLabel ?? undefined} aria-describedby={descriptionId}
+        onClick={e => { if (e.detail !== 0 && moved.current) { moved.current = false; return; } moved.current = false; openNote(note); }}>
+        <span class="ach-ico" aria-hidden="true">{note.icon}</span>
+        <span class="note-toast-main">
+          <span class="note-toast-text"><small>{note.title}</small><b>{note.body}</b></span>
+          {goShort && (
+            <span class="note-toast-go">
+              <span>{goShort}</span>
+              <HudIcon name="go" />
+            </span>
+          )}
+        </span>
+      </button>
+      {descriptionId && <span id={descriptionId} hidden>{goLabel}</span>}
+      <button type="button" class="note-toast-dismiss" aria-label={t('toastDismiss')} onClick={() => hideNoteToast(note.key)}>×</button>
     </div>
   );
 }
 
-/** New notifications, centred under the HUD bell. Hidden while the panel is open (it shows them already). */
+/** New notifications, centred under the HUD bell. Hidden while the panel is open (it shows them already).
+ *  The live region stays mounted so the first toast is announced cleanly and only meaningful messages are read. */
 export function NoteToasts({ hidden }: { hidden: boolean }) {
   const list = noteToasts.value;
+  const lastKey = useRef(0);
+  const [announcement, setAnnouncement] = useState({ n: 0, text: '' });
   useToastAnchor(hidden ? 0 : list.length);
-  if (hidden || !list.length) return null;
-  return <div class="note-toasts" aria-live="polite">{list.map(n => <NoteToast key={n.key} note={n} />)}</div>;
+  useEffect(() => {
+    const fresh = list.filter(n => n.key > lastKey.current);
+    if (!fresh.length) return;
+    lastKey.current = Math.max(lastKey.current, ...fresh.map(n => n.key));
+    const text = fresh.map(toastAnnouncement).filter(Boolean).join('. ');
+    if (text) setAnnouncement(prev => ({ n: prev.n + 1, text }));
+  }, [list]);
+  return (
+    <>
+      <div class="sr-only note-toast-announcer" role="status" aria-live="polite" aria-atomic="true">
+        {announcement.text && <span key={announcement.n}>{announcement.text}</span>}
+      </div>
+      {!hidden && list.length > 0 && (
+        <div class="note-toasts">{list.map(n => <NoteToast key={n.key} note={n} />)}</div>
+      )}
+    </>
+  );
 }

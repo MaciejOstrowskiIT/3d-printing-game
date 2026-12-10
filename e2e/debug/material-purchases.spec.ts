@@ -37,7 +37,9 @@ test('offers bulk packs on touch and supports Ctrl-click and Shift-click on desk
   await openMaterials(panel);
   const petg = panel.getByRole('group', { name: 'PETG', exact: true });
   const reserve = () => page.evaluate(() => window.__drk!.state().materialStock.petg);
-  await expect(panel.getByText(/Ctrl.*10 kg.*Shift.*100 kg/)).toBeVisible();
+  // The modifier-key hint is for pointers with a keyboard; touch (the mobile project) hides it and offers the 10/100 kg buttons.
+  if (isMobile) await expect(panel.getByText(/Ctrl.*10 kg.*Shift.*100 kg/)).toBeHidden();
+  else await expect(panel.getByText(/Ctrl.*10 kg.*Shift.*100 kg/)).toBeVisible();
   await expect(page.locator('.workshop-production').getByRole('button', { name: /^Kup \d+ kg/ })).toHaveCount(0);
 
   for (const kg of [10, 100]) {

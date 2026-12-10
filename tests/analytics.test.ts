@@ -6,7 +6,7 @@ const page = (): PageContext => ({ hostname: 'example.github.io', url: '/game/',
 
 function capture() {
   const sent: { url: string; body: any }[] = [];
-  return { sent, send: (url: string, body: string) => sent.push({ url, body: JSON.parse(body) }) };
+  return { sent, send: (url: string, body: string) => { sent.push({ url, body: JSON.parse(body) }); return true; } };
 }
 
 describe('umami sender', () => {

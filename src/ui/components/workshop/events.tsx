@@ -3,6 +3,8 @@ import { BAL } from '../../../content/balance';
 import { gpu, material } from '../../../core/formulas';
 import { has, type GameState } from '../../../core/state';
 import { canAfford } from '../../../systems/marketEvents';
+import { fleetSize, printersDown } from '../../../systems/fleet';
+import { CLIENT } from '../../../content/clients';
 import { MARKET_EVENT } from '../../../content/events';
 import { STORY_MSG } from '../../../content/story';
 import { CALENDAR_EVENT, calendarOn } from '../../../content/calendar';
@@ -11,6 +13,7 @@ import { autobuyOn, filamentRunway, stockedAlternative } from '../../../systems/
 import { act, useS } from '../../store';
 import { clock, dict, li, money, t } from '../../i18n';
 import { Meter } from '../common';
+import { RewardedButton } from '../RewardedOffer';
 import { FilamentAlert } from './investments';
 import { OrdersLinks } from './orders';
 import { notifications } from '../../notifications';
@@ -44,7 +47,7 @@ function MarketEffects() {
   const cal = useS(s => (s.ph === 1 ? calendarOn(s.today).map(e => e.id).join(',') : ''));
   if (!fx && !cal) return null;
   return (
-    <div class="mfx" aria-label={t('fxTitle')}>
+    <div class="mfx" role="group" aria-label={t('fxTitle')}>
       {cal && cal.split(',').map(id => {
         const e = CALENDAR_EVENT[id];
         return <span key={id} class="mchip cal" title={e.desc[li()]}>📅 {e.name[li()]}</span>;
@@ -60,6 +63,20 @@ function MarketEffects() {
           </span>
         );
       })}
+    </div>
+  );
+}
+
+/** The open regular-client series note (content/clients.ts), dismissed with OK. */
+function ClientNote() {
+  const note = useS(s => s.clientNote);
+  const client = note ? CLIENT[note.id] : null;
+  const text = client && note ? client.series[note.step]?.[li()] : null;
+  if (!client || !text) return null;
+  return (
+    <div class="ev story" role="status" data-note-destination="story" tabIndex={-1}>
+      <div class="evt"><b>✉️ {client.name[li()]}</b><p>{text}</p></div>
+      <div class="evb"><button onClick={() => act('cnotok')}>{t('clientNoteOk')}</button></div>
     </div>
   );
 }
@@ -85,16 +102,17 @@ export function filamentNotice(s: GameState) {
   return { out, runway, mat: material(s).name[li()], alt, altG: alt ? materialStock(s, alt) : 0 };
 }
 
-/** Story messages, breakdowns and market offers have a destination at the top of the Workshop.
- *  The HUD panel also includes maintenance, market effects, filament warnings and links to orders. */
+/** The HUD panel includes story messages, breakdowns, market offers, maintenance, market effects,
+ *  filament warnings and links to orders. */
 export function Events({ panel = false }: { panel?: boolean }) {
   const maintenance = useS(s => panel && s.ph === 1 && s.farmOn);
   const orders = useS(s => panel && notifications(s).some(n => n.kind === 'order' || n.kind === 'daily'));
-  const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
+  const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, down: printersDown(s), of: fleetSize(s), c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
   const market = useS(s => s.ph === 1 && (!!s.mev || (panel && (s.mfx.length > 0 || calendarOn(s.today).length > 0))));
   const msg = useS(s => !!s.msg);
+  const clientNote = useS(s => !!s.clientNote);
   const filament = useS(s => panel && !!filamentNotice(s));
-  if (!orders && !brk && !maintenance && !market && !msg && !filament) return panel ? <p class="hint">{t('workshopNoNotices')}</p> : null;
+  if (!orders && !brk && !maintenance && !market && !msg && !clientNote && !filament) return panel ? <p class="hint">{t('workshopNoNotices')}</p> : null;
   return (
     <div class={panel ? 'events' : 'events v-p'} aria-label={t('workshopNotices')} role="region">
       {panel && <FilamentAlert />}
@@ -102,15 +120,19 @@ export function Events({ panel = false }: { panel?: boolean }) {
         <div class={`ev${brk ? ' bad' : ''}${maintenance ? ' maintenance' : ''}`} data-note-destination="repair" tabIndex={-1}>
           <div class="evt">
             <b>{t(brk ? 'brkTitle' : 'maintenanceTitle')}</b>
-            <p>{brk ? t('bDesc', Math.round(brk.brk * 100), dict().causes[brk.c]) : t('maintenanceReady')}
+            <p>{brk ? t('bDesc', brk.down, brk.of, Math.round(brk.brk * 100), dict().causes[brk.c]) : t('maintenanceReady')}
               {brk?.cam ? ' ' + t('bAuto', Math.ceil(Math.max(0, brk.fixT))) : ''}
             </p>
           </div>
-          {brk && !brk.cam && <div class="evb"><button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button></div>}
+          {brk && <div class="evb">
+            {!brk.cam && <button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button>}
+            <RewardedButton id="repair" class="">{t('boostBtn')}</RewardedButton>
+          </div>}
         </div>
       )}
       {panel && <OrdersLinks />}
       <StoryCard />
+      <ClientNote />
       <MarketOffer />
       {panel && <MarketEffects />}
     </div>

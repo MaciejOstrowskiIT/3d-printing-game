@@ -1,0 +1,77 @@
+/* Purchase button and printer-type feedstock row stability (#454):
+   keep tabular numerals on the missing-amount subtitle, reserve a consistent two-line block size
+   and stable inline size on .item > .buy across affordable and unaffordable states, and reserve
+   subtitle block size on PrinterTypeCard feedstock rows so live ticks never shift cards below. */
+.buy small,
+.pop-buy .buy small {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.item > .buy,
+.space-belt .item > .buy {
+  flex: 0 0 auto;
+  min-block-size: max(44px, calc(2.05rem + 16px));
+  inline-size: min(10.5rem, 48%);
+  min-width: 0;
+  padding-inline: 8px;
+}
+
+.item > .buy > span,
+.item > .buy > small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 360px) {
+  .item:has(> .buy) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .item > .buy,
+  .space-belt .item > .buy {
+    inline-size: 100%;
+    min-block-size: max(44px, calc(3.2rem + 16px));
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .item > .buy > span,
+  .item > .buy > small {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+.material-actions .buy {
+  min-block-size: max(44px, calc(2.05rem + 16px));
+}
+
+@media (max-width: 820px) {
+  .material-actions .buy {
+    min-block-size: max(44px, calc(3.15rem + 16px));
+  }
+}
+
+.pt-feed .it small {
+  display: block;
+  min-block-size: 2lh;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Model tile subtitle ("1 s druku · 12 szt. na stanie"): the piece count grows during play, so a wrapping subtitle
+   added a line and shifted every card below the Production line (seen on Linux at 1280x800). Keep it on one line. */
+.mt-head > span {
+  min-width: 0;
+}
+
+.mt-head small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}

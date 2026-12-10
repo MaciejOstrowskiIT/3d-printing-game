@@ -9,8 +9,7 @@ export const researchFilterTexts = {
   trfNext: 'Next: {0}',
   trfShort: '{0} short',
   trfEta: 'about {0}',
-  trfOverCap: 'costs {0} power, limit {1}: add memory in the Computer',
+  trfOverCap: 'costs {0} compute, limit {1}: add memory in the Computer',
   trfLabel: 'Show research',
   trfBtn: 'Filter',
-  trfBranchReady: '{0} · {1} available',
 };

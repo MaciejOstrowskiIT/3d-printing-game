@@ -117,7 +117,7 @@ describe('Workshop rows', () => {
   it('show only while useful, next to Overtime', () => {
     const none = renderHealthyApp({ ...createState(), goal: 4, auto: 3 }, 'en');
     expect(none.textContent).not.toContain('Instant delivery');
-    expect(none.textContent).not.toContain('Skip breakdown');
+    expect(none.querySelector('.item[data-ad="repair"][data-reserved="false"]')).toBeNull();
   });
 
   it('appear for an accepted order and a breakdown, and show the cooldown', () => {

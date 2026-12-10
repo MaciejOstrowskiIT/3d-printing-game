@@ -40,4 +40,27 @@ test.describe('research tree filters', () => {
     await expect(page.locator('.tree .node')).toHaveCount(0);
     await expect(page.locator('.tree-none')).toBeVisible();
   });
+
+  test('Unlocked shows the empty state only when the displayed branches have no matches', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Tablet and desktop breakpoints in the wide shell');
+    await page.setViewportSize({ width: 834, height: 1100 });
+    await page.evaluate(() => {
+      window.__drk!.load({ ...window.__drk!.state(), br: 1, done: ['profil'] });
+    });
+    await page.getByRole('button', { name: 'Unlocked', exact: true }).click();
+    const node = page.locator('.tree #n-profil');
+    const empty = page.locator('.tree-none');
+    await expect(node).toBeVisible();
+    await expect(empty).toBeHidden();
+
+    const production = page.locator('.brsel').getByRole('button', { name: /^Production/ });
+    await production.click();
+    await expect(production).toHaveAttribute('aria-pressed', 'true');
+    await expect(node).toBeHidden();
+    await expect(empty).toHaveText('No research matches.');
+
+    await page.setViewportSize({ width: 960, height: 1100 });
+    await expect(node).toBeVisible();
+    await expect(empty).toBeHidden();
+  });
 });

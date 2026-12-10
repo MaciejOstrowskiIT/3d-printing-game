@@ -19,6 +19,7 @@ import { sideTexts } from './en/side';
 import { statsTexts } from './en/stats';
 import { summaryTexts } from './en/summary';
 import { tutorialTexts } from './en/tutorial';
+import { uiScaleTexts } from './en/uiScale';
 import { surveyTexts } from './en/survey';
 import { workshopTexts } from './en/workshop';
 import { workshopAccordionTexts } from './en/workshopAccordion';
@@ -47,6 +48,7 @@ export const en: Dict = {
   ...statsTexts,
   ...summaryTexts,
   ...tutorialTexts,
+  ...uiScaleTexts,
   ...surveyTexts,
   ...workshopTexts,
   ...workshopAccordionTexts,

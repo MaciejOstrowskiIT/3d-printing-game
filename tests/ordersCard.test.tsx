@@ -2,10 +2,14 @@
 import { fireEvent, waitFor } from '@testing-library/preact';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BAL } from '../src/content/balance';
+import { CLIENTS } from '../src/content/clients';
+import { migrate } from '../src/core/save';
 import { createState, type GameState } from '../src/core/state';
-import type { Lang } from '../src/ui/i18n';
+import { newDay } from '../src/systems/dailyOrder';
+import { ordersSystem } from '../src/systems/orders';
+import { logText, type Lang } from '../src/ui/i18n';
 import { ordersFocus } from '../src/ui/components/workshop/orders';
-import { clearAllNotes, game, loadDebugState } from '../src/ui/store';
+import { act, clearAllNotes, game, loadDebugState } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -23,8 +27,8 @@ const shop = (over: Partial<GameState> = {}): GameState => ({
 
 /** Every state of both rows, with the texts that tell them apart (EN). */
 const STATES: { name: string; state: Partial<GameState>; special: string; daily: string; text: string[] }[] = [
-  { name: 'offer, daily to do', state: { ord: { ...offer } }, special: 'offer', daily: 'todo', text: ['Order from a café', 'waiting for your answer', 'Accept', 'Decline', 'streak day 3', 'in stock 0 / 120'] },
-  { name: 'urgent offer', state: { ord: { ...offer, offer: 9 } }, special: 'offer', daily: 'todo', text: ['Order from a café', '0:09'] },
+  { name: 'offer, daily to do', state: { ord: { ...offer } }, special: 'offer', daily: 'todo', text: ['Order from a dental clinic', 'waiting for your answer', 'Accept', 'Decline', 'streak day 3', 'in stock 0 / 120'] },
+  { name: 'urgent offer', state: { ord: { ...offer, offer: 9 } }, special: 'offer', daily: 'todo', text: ['Order from a dental clinic', '0:09'] },
   { name: 'accepted, daily ready to ship', state: { ord: { ...offer, acc: true, got: 300, left: 60 }, inv: 500 }, special: 'accepted', daily: 'ready', text: ['in progress', 'Filled 300 of 1,250', 'Ship (120)'] },
   { name: 'empty, daily done', state: { ord: null, ordT: 45, dstreak: 3, dbest: 3, dord: { ...dord, done: true } }, special: 'empty', daily: 'done', text: ['Next client soon', 'The next offer comes in 0:45.', 'Shipped ✓ · next one tomorrow', 'streak day 3'] },
   { name: 'empty, no order of the day yet', state: { ord: null, ordT: 0, dord: null, dday: 0 }, special: 'empty', daily: 'none', text: ['A client will call soon.', 'The order of the day comes with the next day.'] },
@@ -94,11 +98,96 @@ describe('Orders card', () => {
     expect(c.querySelector('.orders-card h2')?.textContent).toContain('Zamówienia');
   });
 
+  it('updates qualifying models immediately after buying a design', async () => {
+    // Cosplay group (c: 3) prefers helmet and dragon; with only fig owned, it falls back to Figurine.
+    const c = renderHealthyApp(shop({ ord: { ...offer, c: 3 }, mdls: ['fig'], zl: 1e6, total: 50_000 }), 'en');
+    const special = () => rows(c)[0];
+    expect(special().querySelector('.ord-long')?.textContent).toContain('(Figurine)');
+    expect(special().querySelector('.ord-models')?.textContent).toBe('Models: Figurine');
+
+    expect(act('stl:dragon')).toBe(true);
+    await waitFor(() => {
+      expect(special().querySelector('.ord-long')?.textContent).toContain('(Articulated dragon)');
+      expect(special().querySelector('.ord-models')?.textContent).toBe('Models: Articulated dragon');
+    });
+  });
+
   for (const lang of ['pl', 'en'] as Lang[]) {
     it(`has texts in ${lang} for every state`, () => {
       for (const { state } of STATES) renderHealthyApp(shop(state), lang); // renderHealthyApp fails on raw keys and {0}
     });
   }
+});
+
+describe.each(['pl', 'en'] as const)('Order client identities (%s)', lang => {
+  const pl = lang === 'pl';
+  const titlePrefix = pl ? 'Zamówienie od' : 'Order from';
+
+  it.each([
+    [0, 'gamer', 'Gracz bitewny', 'Tabletop gamer', 'gracza bitewnego', 'a tabletop gamer'],
+    [1, 'school', 'Szkoła podstawowa', 'Local school', 'szkoły podstawowej', 'a local school'],
+    [2, 'dentist', 'Gabinet dentystyczny', 'Dental clinic', 'gabinetu dentystycznego', 'a dental clinic'],
+    [3, 'cosplay', 'Grupa cosplay', 'Cosplay group', 'grupy cosplay', 'a cosplay group'],
+    [4, 'architect', 'Biuro architektoniczne', 'Architecture studio', 'biura architektonicznego', 'an architecture studio'],
+    [5, 'cafe', 'Kawiarnia planszówkowa', 'Board game café', 'kawiarni planszówkowej', 'a board game café'],
+    [6, 'startup', 'Start-up kosmiczny', 'Space start-up', 'start-upu kosmicznego', 'a space start-up'],
+  ] as const)('uses client index %i (%s) in offers, notifications, logs and notes', async (index, id, notePl, noteEn, fromPl, fromEn) => {
+    const from = pl ? fromPl : fromEn;
+    const title = `${titlePrefix} ${from}`;
+    const state = shop({ goal: 8, ordT: 0, inv: 10000 });
+    const ctx = { rng: () => (index + 0.5) / CLIENTS.length, offline: false, emit: () => {} };
+    const c = renderHealthyApp(state, lang);
+
+    ordersSystem(state, 1, ctx);
+    newDay(state, ctx, 21);
+    expect(state.ord?.c).toBe(index);
+    expect(state.dord?.c).toBe(index);
+    loadDebugState(state);
+
+    await waitFor(() => expect(c.querySelector('.note-toast-text b')?.textContent).toBe(title));
+    const [special, daily] = rows(c);
+    expect(special.querySelector('.ord-l1 b')?.textContent).toBe(title);
+    expect(daily.querySelector('.ord-long')?.textContent).toContain(`${pl ? 'Od' : 'From'} ${from}:`);
+
+    for (const k of ['oNew', 'dNew']) {
+      const entry = game.s.log.find(e => e.k === k)!;
+      expect(entry.a).toEqual(['#' + index]);
+      expect(logText(entry)).toContain(from);
+    }
+
+    fireEvent.click(button(c, pl ? 'Przyjmij' : 'Accept'));
+    await waitFor(() => expect(game.s.clientNote).toEqual({ id, step: 0 }));
+    expect(c.querySelector('.orders-card .story')).toBeNull();
+    fireEvent.click(c.querySelector('.hud-notif .chip')!);
+    const noteCard = await waitFor(() => {
+      const el = c.querySelector('.hud-pop.pop-notif .ev.story');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(noteCard.querySelector('b')?.textContent).toBe(`✉️ ${pl ? notePl : noteEn}`);
+    fireEvent.click(noteCard.querySelector('button')!);
+    await waitFor(() => expect(game.s.clientNote).toBeNull());
+  });
+
+  it('loads historical orders and resolves their saved # log arguments', () => {
+    const specialLog = { k: 'oNew', a: ['#2'] };
+    const dailyLog = { k: 'dNew', a: ['#6'] };
+    const loaded = migrate({ ...shop(), v: 7, ord: { ...offer, c: 2 }, dord: { ...dord, c: 6 }, log: [specialLog, dailyLog] });
+    expect(loaded.ord?.c).toBe(2);
+    expect(loaded.dord?.c).toBe(6);
+    expect(loaded.log).toEqual([specialLog, dailyLog]);
+
+    const [special, daily] = rows(renderHealthyApp(loaded, lang));
+    expect(special.querySelector('.ord-l1 b')?.textContent).toBe(pl ? 'Zamówienie od gabinetu dentystycznego' : 'Order from a dental clinic');
+    expect(daily.querySelector('.ord-long')?.textContent).toContain(pl ? 'Od start-upu kosmicznego:' : 'From a space start-up:');
+    expect(logText(loaded.log[0])).toBe(pl ? 'Nowe zamówienie od gabinetu dentystycznego. Zajrzyj do Warsztatu.' : 'New order from a dental clinic. Check the Workshop.');
+    expect(logText(loaded.log[1])).toBe(pl ? 'Zamówienie dnia od start-upu kosmicznego.' : 'Order of the day from a space start-up.');
+  });
+});
+
+it('rejects saved special and daily orders with an out-of-range client index', () => {
+  expect(() => migrate(shop({ ord: { ...offer, c: CLIENTS.length } }))).toThrow('Invalid saved progress');
+  expect(() => migrate(shop({ dord: { ...dord, c: CLIENTS.length } }))).toThrow('Invalid saved progress');
 });
 
 /** Phone width: every min-width query fails (the harness stub makes them all match). */
@@ -140,6 +229,29 @@ describe('Orders card on a phone', () => {
     phone();
     expect(renderHealthyApp(shop({ goal: 2, dord: null, dday: 0 }), 'en').querySelector('.orders-top')).toBeNull();
   });
+
+  it.each([
+    ['en', 'Order from a dental clinic', '★ 2/5', '1,250 fig. · 90 s · $25.00K', '300/1,250 fig. · $25.00K', 'Models: Figurine, Bust'],
+    ['pl', 'Zamówienie od gabinetu dentystycznego', '★ 2/5', '1250 fig. · 90 s · 25,00\u00a0tys.\u00a0zł', '300/1250 fig. · 25,00\u00a0tys.\u00a0zł', 'Modele: Figurka, Popiersie'],
+  ] as const)('shows client, reputation, work in fig., payout, time and qualifying models in %s', (lang, title, rep, offerSum, progSum, models) => {
+    phone();
+    const base = { mdls: ['fig', 'bust'], clients: { dentist: { rep: 2, done: 2, maxed: false } } };
+    const c = renderHealthyApp(shop({ ...base, ord: { ...offer } }), lang);
+    const special = rows(c)[0];
+    expect(special.querySelector('.ord-l1 b')?.textContent).toBe(title);
+    expect(special.querySelector('.ord-rep')?.textContent).toBe(rep);
+    expect(special.querySelector('.ord-sum')?.textContent).toBe(offerSum);
+    expect(special.querySelector('.ord-models')?.textContent).toBe(models);
+    expect(special.querySelector('.countdown')?.textContent).toContain('0:30');
+
+    const c2 = renderHealthyApp(shop({ ...base, ord: { ...offer, acc: true, got: 300, left: 60 } }), lang);
+    const accepted = rows(c2)[0];
+    expect(accepted.querySelector('.ord-l1 b')?.textContent).toBe(title);
+    expect(accepted.querySelector('.ord-rep')?.textContent).toBe(rep);
+    expect(accepted.querySelector('.ord-sum')?.textContent).toBe(progSum);
+    expect(accepted.querySelector('.ord-models')?.textContent).toBe(models);
+    expect(accepted.querySelector('.countdown')?.textContent).toContain('1:00');
+  });
 });
 
 describe('getting to the Orders card', () => {
@@ -147,7 +259,7 @@ describe('getting to the Orders card', () => {
     const c = renderHealthyApp(shop({ ord: null, tab: 'r' }), 'en');
     loadDebugState(structuredClone(shop({ ord: { ...offer }, tab: 'r' })));
     const toast = await waitFor(() => {
-      const el = [...c.querySelectorAll('.note-toast')].find(t => t.textContent?.includes('New order'));
+      const el = [...c.querySelectorAll('.note-toast .note-toast-open')].find(t => t.textContent?.includes('New order'));
       expect(el).toBeDefined();
       return el!;
     });
@@ -162,7 +274,7 @@ describe('getting to the Orders card', () => {
     const c = renderHealthyApp(shop({ ord: { ...offer } }), 'en');
     fireEvent.click(c.querySelector('.hud-notif .chip')!);
     const entry = c.querySelector('.hud-pop.pop-notif .orders-link')!;
-    expect(entry.textContent).toContain('Order from a café');
+    expect(entry.textContent).toContain('Order from a dental clinic');
     fireEvent.click(entry.querySelector('button')!);
     await waitFor(() => expect(c.querySelector('.hud-pop.pop-notif')).toBeNull());
   });

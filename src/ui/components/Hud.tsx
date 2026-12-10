@@ -9,6 +9,8 @@ import { NOTE_TARGETS } from '../noteTargets';
 import { powerPercent, weakPower } from '../notifications';
 import { currentSecondIncome } from '../../systems/workshopStats';
 import { hudOpenRequest, hudPop, useDisplayS, useS } from '../store';
+import { uiScale, uiZoomFactor } from '../uiScale';
+import { appScrollContainer } from '../scroll';
 import { WorkshopStats } from './WorkshopStats';
 import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
@@ -48,13 +50,24 @@ export function Hud() {
     if (document.activeElement?.closest('.hud-pop')) opener.current?.focus();
     setPop(null);
   };
+  const isMobileSheet = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 820px)').matches);
   const show = (id: PopId, el: HTMLElement, focus = false) => {
     clearTimeout(timer.current);
     opener.current = el;
+    if (isMobileSheet() && hud.current) {
+      const app = appScrollContainer();
+      if (app) {
+        const z = uiZoomFactor();
+        const delta = (hud.current.getBoundingClientRect().top - app.getBoundingClientRect().top) / z;
+        if (delta > 1) app.scrollTop += delta;
+      }
+    }
     const bar = hud.current?.getBoundingClientRect(), chip = el.getBoundingClientRect();
     if (!bar) return;
-    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, bar.width - 16);
-    setPop({ id, left: Math.max(8, Math.min(chip.left - bar.left, bar.width - width - 8)), focus });
+    const z = uiZoomFactor();
+    const barW = bar.width / z;
+    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, barW - 16);
+    setPop({ id, left: Math.max(8, Math.min((chip.left - bar.left) / z, barW - width - 8)), focus });
   };
   const control: PopControl = {
     open: pop?.id ?? null, show,
@@ -95,6 +108,40 @@ export function Hud() {
     const buy = buyGroup?.querySelector<HTMLButtonElement>('button:not(:disabled)');
     (buy ?? buyGroup ?? panel.current).focus();
   }, [pop]);
+  // Use the gap below the HUD when it fits a close button and some content.
+  const scale = uiScale.value;
+  useLayoutEffect(() => {
+    const el = panel.current, bar = hud.current;
+    if (!pop || !el || !bar) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!isMobileSheet()) {
+        el.style.removeProperty('--pop-max-h');
+        el.removeAttribute('data-short-gap');
+        return;
+      }
+      const sheetBottom = el.getBoundingClientRect().bottom;
+      if (sheetBottom <= 0) return;
+      const z = uiZoomFactor();
+      const hudBottom = Math.max(0, bar.getBoundingClientRect().bottom);
+      const maxH = Math.max(0, Math.floor((sheetBottom - hudBottom - 8 * z) / z));
+      el.style.setProperty('--pop-max-h', maxH + 'px');
+      el.toggleAttribute('data-short-gap', maxH < 96);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    observer?.observe(bar);
+    document.addEventListener('scroll', schedule, { passive: true, capture: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [pop?.id, scale]);
   // Going to the Orders card (a panel entry was clicked): close the panel so it does not cover the card.
   const toOrders = ordersFocus.value;
   useEffect(() => { if (toOrders > 0 && pop?.id === 'notif') close(); }, [toOrders]);
@@ -110,8 +157,7 @@ export function Hud() {
   return (
     <>
     <nav class="hud" ref={hud} aria-label={t('hudNav')}>
-      {/* In space no chip opens a panel; the strip can still scroll sideways, so it takes the focus itself. */}
-      <div class="chips" tabIndex={v.sp ? 0 : undefined} role={v.sp ? 'group' : undefined} aria-label={v.sp ? t('hudNav') : undefined}>
+      <div class="chips">
         {/* Main tiles: one row of up to three on a phone. Secondary values sit in the slim line below them there;
             on a wide screen both groups flow in one row. */}
         <div class="chips-main">
@@ -140,7 +186,9 @@ export function Hud() {
           style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (e.pointerType === 'mouse') control.hideSoon(); }}
           onFocusOut={e => { const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
           <button class="pop-x" aria-label={t('popClose')} onClick={close}>×</button>
-          {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel close={close} /> : <FilamentPanel />}
+          <div class="hud-pop-scroll">
+            {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel close={close} /> : <FilamentPanel />}
+          </div>
         </div>
       )}
     </nav>

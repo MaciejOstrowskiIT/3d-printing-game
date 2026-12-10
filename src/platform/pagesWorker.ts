@@ -2,14 +2,15 @@
 export async function watchPagesWorker(onUpdate: (reload: (() => void) | null) => void) {
   if (!window.isSecureContext || !('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   const workers = navigator.serviceWorker;
-  let accepted = false;
+  const scriptURL = new URL('./sw.js', location.href).href;
+  const controlled = () => workers.controller?.scriptURL === scriptURL;
+  let wasControlled = controlled();
   try {
     const registration = await workers.register('./sw.js');
     const notify = () => {
       const next = registration.waiting;
       if (!next || !workers.controller) return;
       onUpdate(() => {
-        accepted = true;
         next.postMessage('activate-update');
       });
     };
@@ -21,7 +22,9 @@ export async function watchPagesWorker(onUpdate: (reload: (() => void) | null) =
     watchInstalling();
     workers.addEventListener('controllerchange', () => {
       onUpdate(null);
-      if (accepted) location.reload();
+      // An update accepted in another tab also retires this tab's hashed chunks.
+      if (wasControlled && controlled()) location.reload();
+      wasControlled = controlled();
     });
     notify();
     // An installed app can stay open for days. Check again when it returns to the foreground.

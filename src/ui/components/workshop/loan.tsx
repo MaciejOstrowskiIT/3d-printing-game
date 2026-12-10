@@ -1,11 +1,24 @@
 import { BAL } from '../../../content/balance';
-import { canTakeLoan, suggestedLoan } from '../../../systems/loan';
-import { money, t } from '../../i18n';
+import { canRecoverFilament, canTakeLoan, RECOVERY_FILAMENT_GRAMS, suggestedLoan } from '../../../systems/loan';
+import { mass, money, t } from '../../i18n';
 import { act, useS } from '../../store';
 
-/** The loan offer for a stuck player: shown only while stuck (no filament, no money, nothing to sell) with no open loan. */
+/** Options for a workshop with no filament, money for a spool, or stock to sell. */
 export function LoanOffer() {
-  const suggested = useS(s => canTakeLoan(s) ? suggestedLoan(s) : 0);
+  const { recovery, suggested } = useS(s => ({
+    recovery: canRecoverFilament(s),
+    suggested: canTakeLoan(s) ? suggestedLoan(s) : 0,
+  }));
+  if (recovery) return (
+    <div class="loan-offer" role="group" aria-label={t('loanRecoveryTitle')}>
+      <p class="hint">{t('loanRecoveryHint')}</p>
+      <div class="loan-actions">
+        <button type="button" class="buy ok" onClick={() => act('recover-filament')}>
+          {t('loanRecoveryTake', mass(RECOVERY_FILAMENT_GRAMS))}
+        </button>
+      </div>
+    </div>
+  );
   if (!suggested) return null;
   const amounts = [...new Set([suggested, BAL.loanMax])];
   return (
