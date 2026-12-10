@@ -22,7 +22,7 @@ device B --GET /K7F9QX-----> worker --> save JSON --> importSave() in the game
    `TRANSFER_ENDPOINT` with the worker URL, then re-run the deploy workflow (the build reads it as
    `VITE_TRANSFER_ENDPOINT`). **Without it the transfer section is hidden** and the dialog works as before
    (long code and file).
-3. Edit `ALLOWED_ORIGINS` in `wrangler.toml` if the game is served from other domains (portal domains are included).
+3. Edit `ALLOWED_ORIGINS` in `wrangler.toml` if the game is served from other domains (see "Allowed origins" below), then deploy again.
 
 ## What it does
 
@@ -36,6 +36,28 @@ device B --GET /K7F9QX-----> worker --> save JSON --> importSave() in the game
   hopeless at that pace), anything malformed or too big.
 - Nothing else is stored: no IP, no account, no log of codes. The save itself is the player's own game state.
 
+## Allowed origins
+
+`ALLOWED_ORIGINS` in `wrangler.toml` is the list of browser origins that may call the worker (CORS; the rate limit
+is the real guard, any non-browser client can fake `Origin`). Entries are exact origins (scheme, host and port must
+match) or `*.domain` for any subdomain of a portal. Our own domain is listed explicitly, never as a wildcard.
+
+| Where the game runs | Origin |
+| --- | --- |
+| Production | `https://printempire.eu`, `https://www.printempire.eu` (the `www` host redirects, listed in case a page loads there) |
+| Portals | `*.crazygames.com`, `*.poki.com`, `*.poki-gdn.com` |
+| Staging (`staging.printempire.eu`) | none: staging builds have no worker endpoints (`staging.yml` sets no `VITE_*_ENDPOINT`) |
+
+The old `https://maciejostrowskiit.github.io/3d-printing-game/` address answers `301` to `https://printempire.eu/`, so
+the game never runs on that origin any more and it is not listed. `tests/workerOrigins.test.ts` reads the list from
+`wrangler.toml` and checks it.
+
+**A change to `wrangler.toml` does nothing until the worker is redeployed by hand** (no CI job deploys it):
+`npx wrangler deploy` in this folder. Then check the preflight from the live origin:
+```sh
+curl -si -X OPTIONS <worker-url> -H 'Origin: https://printempire.eu' -H 'Access-Control-Request-Method: POST'
+# expect: Access-Control-Allow-Origin: https://printempire.eu
+```
 ## Local test
 
 `npm test` covers the handler (`tests/transferWorker.test.ts`, logic in `src/handler.ts`). Manual:
