@@ -1,6 +1,6 @@
 /* układ */
 .app{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:100vh}
-.side{position:sticky;top:0;height:100vh;overflow:auto;background:#1e2128;color:#f1efe9;padding:20px 20px 16px;display:flex;flex-direction:column;gap:14px;transition:background .8s}
+.side{position:sticky;top:0;height:100vh;overflow:auto;background:#1e2128;color:#f1efe9;padding:20px 20px 16px;display:flex;flex-direction:column;gap:14px;transition:background-color .8s}
 body.space .side{background:#14122b;color:#eef;background-image:radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff9,transparent),radial-gradient(1px 1px at 45% 80%,#fff7,transparent),radial-gradient(1px 1px at 85% 65%,#fff8,transparent),radial-gradient(1.5px 1.5px at 10% 55%,#fff6,transparent)}
 .brand{display:grid;grid-template-columns:1fr;gap:6px}
 h1{font-size:1.625rem;line-height:1;margin:0}

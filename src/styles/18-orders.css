@@ -32,7 +32,7 @@
 .orders-card:has(.ord-row.urgent){border-color:var(--bad)}
 .ord-row.urgent{background:var(--badS);box-shadow:inset 4px 0 0 var(--bad);animation:ordUrgent 1.2s ease-in-out infinite}
 .ord-row.urgent .ord-tag{color:var(--bad);font-weight:600}
-@keyframes ordUrgent{50%{background:var(--card)}}
+@keyframes ordUrgent{50%{background-color:var(--card)}}
 /* A toast or a panel entry brought the player here. */
 .orders-card.flash{box-shadow:0 0 0 4px color-mix(in srgb,var(--or) 55%,transparent),var(--sh);animation:ordFlash 1.8s ease-out}
 @keyframes ordFlash{0%,40%{box-shadow:0 0 0 8px color-mix(in srgb,var(--or) 70%,transparent),var(--sh)}}
