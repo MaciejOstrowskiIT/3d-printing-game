@@ -2,20 +2,25 @@
  *  The GitHub token lives only here as a secret, never in the game build. Setup: infra/report-worker/README.md. */
 
 import { originAllowed, readBody } from '../../shared/src/http';
+import { capReached, countReport, type CounterStore } from './dailyCap';
 import { containsProfanity } from './profanity';
 
 export { originAllowed };
 
 export interface Env {
   GITHUB_TOKEN: string;
-  /** "owner/repo" that receives the issues. */
+  /** "owner/repo" that receives the issues: a private repo, reports are reviewed before anything is made public. */
   GITHUB_REPO: string;
   /** Comma-separated origins allowed to call the worker; "*.example.com" matches subdomains. Empty = any origin. */
   ALLOWED_ORIGINS?: string;
   /** Optional Workers Rate Limiting binding (see wrangler.toml); keyed by client IP. */
   LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
-  /** Optional Workers AI binding (free tier) used to moderate the text before it becomes a public issue. */
+  /** Optional Workers AI binding (free tier) used to filter abusive text before it becomes an issue. */
   AI?: { run(model: string, input: unknown): Promise<unknown> };
+  /** Optional Workers KV binding holding the global daily counter (see dailyCap.ts). No binding = no daily cap. */
+  REPORTS?: CounterStore;
+  /** Reports per UTC day across all players; default 50. */
+  DAILY_LIMIT?: string;
 }
 
 export const MODERATION_MODEL = '@cf/meta/llama-guard-3-8b';
@@ -113,6 +118,8 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
     if (!(await env.LIMITER.limit({ key: ip })).success) return reply(429);
   }
 
+  if (await capReached(env.REPORTS, env.DAILY_LIMIT)) return reply(429);
+
   const text = await readBody(req, MAX_BODY);
   if (text === null) return reply(413);
   let report: Report | null = null;
@@ -131,6 +138,7 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
     },
     body: JSON.stringify(issueFrom(report)),
   });
+  if (res.ok) await countReport(env.REPORTS);
   // Do not leak GitHub's answer to the client; the game does not show the result anyway.
   return reply(res.ok ? 202 : 502);
 }

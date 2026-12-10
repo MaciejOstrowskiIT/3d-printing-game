@@ -3,9 +3,18 @@ main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
 [vars]
-GITHUB_REPO = "MaciejOstrowskiIT/3d-printing-game"
+# Private repo: reports are reviewed there and never published automatically (issue #525).
+GITHUB_REPO = "MaciejOstrowskiIT/3d-printing-game-reports"
+# Global cap on reports per UTC day, across all players (counted in the REPORTS namespace below).
+DAILY_LIMIT = "50"
 # Browsers only: any non-browser client can fake the Origin header, the rate limit below is the real guard.
 ALLOWED_ORIGINS = "https://printempire.eu,https://www.printempire.eu,*.crazygames.com,*.poki.com,*.poki-gdn.com"
+
+# Daily report counter (keys reports:YYYY-MM-DD, expire after 2 days). Optional: without it there is no daily cap.
+# Create once with `npx wrangler kv namespace create REPORTS` and paste the printed id here.
+[[kv_namespaces]]
+binding = "REPORTS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 # Workers Rate Limiting: 3 reports per minute per IP (the game itself allows one per 15 s).
 [[unsafe.bindings]]
@@ -14,7 +23,7 @@ type = "ratelimit"
 namespace_id = "1001"
 simple = { limit = 3, period = 60 }
 
-# Workers AI (free tier): Llama Guard checks each report before it is published. Optional: without it nothing is checked.
+# Workers AI (free tier): Llama Guard filters abusive reports before they reach GitHub. Optional: without it nothing is checked.
 [ai]
 binding = "AI"
 
