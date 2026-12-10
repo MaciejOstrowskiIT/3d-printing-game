@@ -8,6 +8,14 @@ import { boostMul, rateBase } from '../core/formulas';
 import { has, type GameState } from '../core/state';
 import { mod } from '../core/mods';
 
+/** Production rate an order is sized on. Up to BAL.orderSizeKnee (work/s at pace 1) it is the full rate; above it
+ *  only rate^BAL.orderSizeExp grows. Orders pay the list price for every piece, outside the demand curve, so with
+ *  linear sizing the farms (60 printers each) turned straight into order money and spiked late-game income (#277). */
+export function orderScale(rate: number) {
+  const knee = BAL.orderSizeKnee * SPEED;
+  return rate <= knee ? rate : knee * (rate / knee) ** BAL.orderSizeExp;
+}
+
 export const pickOrderCooldown = (ctx: Ctx) => pick(ctx, BAL.orderEvery);
 
 function spawnOrder(s: GameState, ctx: Ctx) {
@@ -16,7 +24,7 @@ function spawnOrder(s: GameState, ctx: Ctx) {
   const cap = Math.max(1.5 * SPEED, rateBase(s) / boostMul(s));
   const unit = Math.max(1, Math.round(5 * SPEED));
   const c = pickClientIndex(s, ctx);
-  const n = Math.max(3 * unit, Math.round((cap * (20 + ctx.rng() * 20) * clientSizeMul(s, c)) / unit) * unit);
+  const n = Math.max(3 * unit, Math.round((orderScale(cap) * (20 + ctx.rng() * 20) * clientSizeMul(s, c)) / unit) * unit);
   const time = Math.ceil(((n / cap) * 1.6 + 20) * mod(s, 'orderTime'));
   s.ord = { n, got: 0, time, left: time, offer: BAL.orderOffer, acc: false, c, pay: n * s.price * BAL.orderPayMultiplier * clientPayMul(s, c) * (has(s, 'b2b') ? BAL.b2bBonus : 1) * mod(s, 'orderPay') };
   log(s, ctx, 'oNew', '#' + c);
