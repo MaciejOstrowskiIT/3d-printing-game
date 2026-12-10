@@ -9,6 +9,12 @@ import { useWide } from './workshop/orders';
  *  so what can be researched is the first thing on the tab; racks, the quantum machine and patents follow. */
 export function Research() {
   const wide = useWide();
-  if (wide) return (<div><Computer /><ServerRacks /><Quantum /><PatentsCard /><Tree /></div>);
+  if (wide) return (
+    <div class="research-wide">
+      <div class="research-machines"><Computer /><ServerRacks /><Quantum /></div>
+      <PatentsCard />
+      <Tree />
+    </div>
+  );
   return (<div class="research-tab"><Computer /><Tree /><ServerRacks /><Quantum /><PatentsCard /></div>);
 }
