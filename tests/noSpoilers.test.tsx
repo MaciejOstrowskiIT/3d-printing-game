@@ -97,12 +97,7 @@ describe.each(['en', 'pl'] as const)('no countdowns to the next thing (%s)', lan
     expect(special.textContent).toContain(lang === 'en' ? 'A client will call soon.' : 'Klient wkrótce się odezwie.');
   });
 
-  it('does not say when the colour trend changes', () => {
-    const c = renderHealthyApp(shop(), lang);
-    const colours = c.querySelector('.workshop-sales .colors')!;
-    expect(colours.querySelector('.crow')?.textContent).toContain(lang === 'en' ? 'trending: red' : 'modny: ');
-    expect(colours.textContent).not.toMatch(durations);
-  });
+  // The colour trend text lives in the Sales dialog here; tests/salesDialog.test.tsx checks it shows no duration.
 
   it('keeps the time left on an accepted order', () => {
     const ord = { n: 1250, got: 0, time: 90, left: 75, offer: BAL.orderOffer, acc: true, c: 2, pay: 25000 };
