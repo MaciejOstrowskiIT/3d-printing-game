@@ -1,6 +1,9 @@
 import { log, type Ctx } from '../core/ctx';
-import { eff } from '../core/formulas';
+import { drawP, eff, supply } from '../core/formulas';
 import type { GameState } from '../core/state';
+
+/** Supply and requested draw in kW, the same values used for power efficiency. */
+export const powerFlow = (s: GameState) => ({ supply: supply(s), draw: drawP(s) });
 
 /** Warns once when farms lack power, and re-arms when supply recovers. */
 export function energySystem(s: GameState, _dt: number, ctx: Ctx) {
