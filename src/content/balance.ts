@@ -71,6 +71,8 @@ export const BAL = {
   clientMaxDemandBonus: 0.03,
   orderPayMultiplier: 3,
   b2bBonus: 1.5,
+  orderSizeKnee: 500,       // regular orders are sized on production up to this rate (work/s at pace 1; the workshop
+  orderSizeExp: 0.2,        // before farms stays below it); above it only rate^orderSizeExp counts (systems/orders.ts, #277)
 
   // breakdowns
   breakdownEvery: [90, 170],
