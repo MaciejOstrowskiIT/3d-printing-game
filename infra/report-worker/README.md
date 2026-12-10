@@ -31,6 +31,28 @@ game (Report a bug) --POST JSON--> worker --GitHub API--> issue in the repo
 - Moderates the text with Llama Guard on Workers AI (free tier, `[ai]` binding in `wrangler.toml`, no key needed) before opening the issue: unsafe reports (hate, harassment, threats, sexual or violent content) get `422` and never reach GitHub. Llama Guard misses plain vulgar insults (and is weak at Polish), so a short PL/EN word filter (`src/profanity.ts`: diacritics, leetspeak and repeated letters normalized) runs first and also answers `422`. It fails open: without the binding, or on an error or timeout (4 s), the report goes through. Deploy again with `npx wrangler deploy` to pick up the binding.
 - Answers only `202`/`4xx`/`502`, never GitHub's response.
 
+## Allowed origins
+
+`ALLOWED_ORIGINS` in `wrangler.toml` is the list of browser origins that may call the worker (CORS; the rate limit
+is the real guard, any non-browser client can fake `Origin`). Entries are exact origins (scheme, host and port must
+match) or `*.domain` for any subdomain of a portal. Our own domain is listed explicitly, never as a wildcard.
+
+| Where the game runs | Origin |
+| --- | --- |
+| Production | `https://printempire.eu`, `https://www.printempire.eu` (the `www` host redirects, listed in case a page loads there) |
+| Portals | `*.crazygames.com`, `*.poki.com`, `*.poki-gdn.com` |
+| Staging (`staging.printempire.eu`) | none: staging builds have no worker endpoints (`staging.yml` sets no `VITE_*_ENDPOINT`) |
+
+The old `https://maciejostrowskiit.github.io/3d-printing-game/` address answers `301` to `https://printempire.eu/`, so
+the game never runs on that origin any more and it is not listed. `tests/workerOrigins.test.ts` reads the list from
+`wrangler.toml` and checks it.
+
+**A change to `wrangler.toml` does nothing until the worker is redeployed by hand** (no CI job deploys it):
+`npx wrangler deploy` in this folder. Then check the preflight from the live origin:
+```sh
+curl -si -X OPTIONS <worker-url> -H 'Origin: https://printempire.eu' -H 'Access-Control-Request-Method: POST'
+# expect: Access-Control-Allow-Origin: https://printempire.eu
+```
 ## Local test
 
 `npm test` covers the handler (`tests/reportWorker.test.ts`). Manual:
