@@ -58,7 +58,7 @@
     align-items: start;
   }
 
-  .research-machines > .card > .comp {
+  .research-machines > .card .comp {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   }
 
