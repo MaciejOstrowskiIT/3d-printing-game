@@ -137,6 +137,7 @@ export function App() {
         <div class="main">
           <Hud />
           <main class="content">
+            <OnboardingHint />
             <div id={MAIN_PANEL_ID} role="tabpanel" aria-labelledby={tabId(tab)}>
               {tab === 'r' ? <Research /> : tab === 'a' ? <AchievementsCard /> : <Workshop />}
             </div>
@@ -145,7 +146,6 @@ export function App() {
         </div>
       </div>
       <Dock />
-      <OnboardingHint />
       <LogAnnouncer />
       <AwayDialog />
       <NotificationToasts />

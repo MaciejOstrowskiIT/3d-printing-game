@@ -24,6 +24,29 @@
   text-overflow: ellipsis;
 }
 
+@media (max-width: 360px) {
+  .item:has(> .buy) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .item > .buy,
+  .space-belt .item > .buy {
+    inline-size: 100%;
+    min-block-size: max(44px, calc(3.2rem + 16px));
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .item > .buy > span,
+  .item > .buy > small {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
 .material-actions .buy {
   min-block-size: max(44px, calc(2.05rem + 16px));
 }

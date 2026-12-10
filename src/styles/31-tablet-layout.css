@@ -18,8 +18,14 @@
     flex: none;
     white-space: nowrap;
   }
-  .hud .tab .dot {
-    right: 0;
+  .hud .tab:has(> .dot) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .hud .tab > .dot {
+    position: static;
+    flex: none;
   }
 }
 
