@@ -232,13 +232,18 @@ describe('Sales dialog', () => {
     expect(swatches()[2].classList.contains('hot')).toBe(true);
     expect(swatches()[2].querySelector('.sw-bonus')?.textContent).toBe('+30% trending colour, more buyers');
     expect(swatches().filter(b => b.querySelector('.sw-bonus'))).toHaveLength(1);
+    // The dot has its own class, not the shared notification .dot that is placed absolutely in the corner (#514).
+    expect(swatches().every(b => b.querySelector('.sw-dot') && !b.querySelector('.dot'))).toBe(true);
+    expect(swatches()[0].querySelector('.sw-dot')?.textContent).toBe('✓');
     const hint = () => dlg.querySelector('.sales-colour .hint')!;
-    expect(hint().textContent).toBe('red is in fashion for 2 min: switch to it for 30% more buyers on every model.');
+    expect(hint().textContent).toBe('red is in fashion now: switch to it for 30% more buyers on every model.');
 
     fireEvent.click(swatches()[2]);
     expect(game.s.col).toBe(2);
-    await waitFor(() => expect(hint().textContent).toMatch(/^On trend: 30% more buyers for every model\./));
+    await waitFor(() => expect(hint().textContent).toBe('On trend: 30% more buyers for every model.'));
     expect(hint().classList.contains('good')).toBe(true);
+    // No spoilers: nothing in the colour block says how long the trend lasts.
+    expect(dlg.querySelector('.sales-colour')?.textContent).not.toMatch(/\d+\s*(s|min|h)\b|changes in/);
   });
 
   it('says colour is only the look before colour trends start', async () => {

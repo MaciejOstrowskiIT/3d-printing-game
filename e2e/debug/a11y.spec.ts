@@ -306,7 +306,7 @@ test.describe('display overrides', () => {
     await expect(swatches.first()).toBeVisible();
     const swatchInfo = await swatches.evaluateAll(els => els.map(el => {
       const cs = getComputedStyle(el);
-      const dot = getComputedStyle(el.querySelector('.dot')!);
+      const dot = getComputedStyle(el.querySelector('.sw-dot')!);
       const bonus = el.querySelector('.sw-bonus');
       return {
         pressed: el.getAttribute('aria-pressed') === 'true',

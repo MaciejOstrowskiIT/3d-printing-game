@@ -26,6 +26,6 @@ export const salesTexts = {
   colourBonus: '+{0}%',
   colourTrending: 'trending colour, more buyers',
   colourCosmetic: 'For now colour only changes the look. Soon one colour will be in fashion and bring {0}% more buyers.',
-  colourOnTrend: 'On trend: {0}% more buyers for every model. The fashion changes in {1}.',
-  colourOffTrend: '{0} is in fashion for {1}: switch to it for {2}% more buyers on every model.',
+  colourOnTrend: 'On trend: {0}% more buyers for every model.',
+  colourOffTrend: '{0} is in fashion now: switch to it for {1}% more buyers on every model.',
 };

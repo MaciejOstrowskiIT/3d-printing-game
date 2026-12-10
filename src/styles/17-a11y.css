@@ -12,7 +12,7 @@
   .meter,.chip-meter,.mbar,.gs-bar,.alloc{min-block-size:6px;border:1px solid CanvasText;background:Canvas}
   .meter i,.chip-meter i,.mbar i,.gs-bar i,.away-earnings-bars i{forced-color-adjust:none;background:Highlight}
   .alloc i{forced-color-adjust:none}
-  .sales-colour .sw .dot{forced-color-adjust:none;border:2px solid CanvasText}
+  .sales-colour .sw .sw-dot{forced-color-adjust:none;border:2px solid CanvasText}
   .sales-colour .sw button[aria-pressed=true]{border:3px solid Highlight}
   .sales-colour .sw .sw-bonus{border:1px solid CanvasText}
   .ord-row:is(.offer,.ready,.urgent){border-inline-start:4px solid Highlight}
