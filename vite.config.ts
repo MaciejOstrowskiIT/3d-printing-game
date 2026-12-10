@@ -5,6 +5,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pagesPwa } from './pwa/build';
+import { pagesCspPlugin } from './scripts/csp';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
@@ -16,7 +17,8 @@ function buildId() {
 export default defineConfig(({ command, mode }) => {
   const pages = command === 'build' && mode === 'production';
   return {
-    plugins: [preact(), pages ? pagesPwa() : viteSingleFile()],
+    // Pages (live and staging) get a meta CSP; portal and QA single-file builds get none (see scripts/csp.ts).
+    plugins: [preact(), ...(pages ? [pagesPwa(), pagesCspPlugin()] : [viteSingleFile()])],
     resolve: pages ? { alias: {
       './localeDictionaries': fileURLToPath(new URL('./src/ui/localeDictionaries.pages.ts', import.meta.url)),
       './PlayerDialogs': fileURLToPath(new URL('./src/ui/components/PlayerDialogs.pages.tsx', import.meta.url)),
