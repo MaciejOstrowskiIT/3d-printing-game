@@ -7,17 +7,17 @@ import { has } from '../../../core/state';
 import { MODEL } from '../../../content/models';
 import { act, game, useS } from '../../store';
 import { useShown } from '../../uiClock';
-import { colorName, dur, fmt, li, money, t } from '../../i18n';
+import { colorName, fmt, li, money, t } from '../../i18n';
 import { CardHead, Tile } from '../common';
 import { PriceEditor } from '../PriceEditor';
 import { salesPick } from './salesPick';
 import { TrendArrow, useDemandTrend } from './salesTrends';
 
 function ColorPicker() {
-  const v = useS(s => ({ col: s.col, trend: s.trend, trendT: s.trendT, on: trendOn(s), inT: inTrend(s) }));
+  const v = useS(s => ({ col: s.col, trend: s.trend, on: trendOn(s), inT: inTrend(s) }));
   return (
     <div class="colors">
-      <div class="crow"><b>{t('colL', colorName(v.col))}</b><span>{v.on ? t('trendIn', colorName(v.trend), dur(v.trendT)) : ''}</span></div>
+      <div class="crow"><b>{t('colL', colorName(v.col))}</b><span>{v.on ? t('trendIn', colorName(v.trend)) : ''}</span></div>
       <div class="sw">
         {COLORS.map((c, i) => (
           <button key={i} style={{ background: c.c }} aria-pressed={i === v.col} aria-label={c.n[li()]} title={c.n[li()]}

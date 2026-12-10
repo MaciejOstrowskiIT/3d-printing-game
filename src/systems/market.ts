@@ -4,6 +4,10 @@ import { log, pick, rnd, sfx, type Ctx } from '../core/ctx';
 import { trendOn } from '../core/formulas';
 import type { GameState } from '../core/state';
 
+/** Seconds until the trending colour changes: uniform over BAL.trendEvery from the seeded context RNG, so the player
+ *  cannot time it (the UI never shows it, #517) while saves and the balance sim stay deterministic. */
+export const pickTrendCooldown = (ctx: Ctx) => pick(ctx, BAL.trendEvery);
+
 /** Filament price jumps every ~10 s and drifts back to base. The trending colour changes every few minutes. */
 export function marketSystem(s: GameState, dt: number, ctx: Ctx) {
   if (s.ph !== 1) return;
@@ -23,7 +27,7 @@ export function marketSystem(s: GameState, dt: number, ctx: Ctx) {
       // Any colour except the current trend, without a retry loop (a fixed rng would spin forever).
       const n = (s.trend + 1 + Math.floor(ctx.rng() * (COLORS.length - 1))) % COLORS.length;
       s.trend = n;
-      s.trendT = pick(ctx, BAL.trendEvery);
+      s.trendT = pickTrendCooldown(ctx);
       log(s, ctx, 'trend', '&' + n);
       if (s.col !== n) sfx(ctx, 'alert');
     }
