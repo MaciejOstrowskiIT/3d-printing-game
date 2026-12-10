@@ -115,31 +115,15 @@ for (const lang of ['pl', 'en'] as const) {
         await page.addInitScript(l => {
           localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: l, mute: true }));
         }, lang);
-        await page.goto('/#debug');
+        await page.goto(variant === 'consent' ? '/?mockstats#debug' : '/#debug');
         await expect(page.locator('.title-screen')).toBeVisible();
 
         if (variant === 'tut-offer') {
           await expect(page.locator('.tut-offer')).toBeVisible();
         } else {
-          // QA builds have no Umami host configured, so render the exact ConsentNotice structure
-          // in place of .tut-offer to measure the real first-launch consent layout.
-          const txt = CONSENT_TEXTS[lang];
-          await page.evaluate(t => {
-            const offer = document.querySelector('.tut-offer');
-            const section = document.createElement('section');
-            section.className = 'consent';
-            section.setAttribute('role', 'region');
-            section.innerHTML =
-              `<h2>${t.consentTitle}</h2>` +
-              `<p>${t.consentText}</p>` +
-              `<div class="consent-actions">` +
-              `<button type="button" class="consent-btn">${t.consentAllow}</button>` +
-              `<button type="button" class="consent-btn">${t.consentDeny}</button>` +
-              `</div>` +
-              `<p class="hint">${t.consentLater}</p>`;
-            offer?.replaceWith(section);
-          }, txt);
-          await expect(page.locator('.consent')).toBeVisible();
+          const notice = page.getByRole('region', { name: CONSENT_TEXTS[lang].consentTitle, exact: true });
+          await expect(notice).toBeVisible();
+          await expect(page.locator('.tut-offer')).toHaveCount(0);
         }
         await waitForLayout(page);
 
