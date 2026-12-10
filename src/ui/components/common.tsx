@@ -88,8 +88,13 @@ export const Item = ({ name, sub, children, className, tabIndex }: {
  *  repainting the page every frame (meters move several times a second). */
 export function Meter({ pct, tone, style }: { pct: number; tone?: 'or' | 'bad'; style?: Record<string, string> }) {
   // The fill moves on the display clock; its 0.25 s slide covers the time between two refreshes.
-  const shown = useShown(pct);
-  return <div class={'meter' + (tone ? ' ' + tone : '')} style={style}><i style={{ transform: `scaleX(${Math.max(0, Math.min(100, shown || 0)) / 100})` }} /></div>;
+  const shown = Math.max(0, Math.min(100, useShown(pct) || 0));
+  // The slide is linear and as long as the display interval, so a steady fill moves without pauses. A fill that
+  // restarts (a print finished, a new one began) jumps back at once instead of sliding backwards across the bar.
+  const last = useRef(shown);
+  const restart = shown < last.current - 1;
+  last.current = shown;
+  return <div class={'meter' + (tone ? ' ' + tone : '')} style={style}><i style={{ transform: `scaleX(${shown / 100})`, ...(restart ? { transition: 'none' } : {}) }} /></div>;
 }
 
 export const CardHead = ({ title, aside }: { title: string; aside?: ComponentChildren }) => (
