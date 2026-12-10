@@ -1,6 +1,6 @@
 import { BAL } from '../content/balance';
 import { MODEL, type PrintModel } from '../content/models';
-import { FDM, PRINTER_TYPES, typeOf, type PrinterType } from '../content/printerTypes';
+import { EXTRA_PRINTER_TYPES, FDM, PRINTER_TYPES, typeOf, type PrinterType } from '../content/printerTypes';
 import { eff, gpu, model, rate1, rateBase, typeSpeed } from '../core/formulas';
 import type { GameState } from '../core/state';
 
@@ -11,6 +11,18 @@ import type { GameState } from '../core/state';
 
 /** Extra printers can be dedicated to other models once there are at least two printers and two FDM designs. */
 export const splitUnlocked = (s: GameState) => s.ph === 1 && s.auto >= 2 && s.mdls.filter(id => MODEL[id] && typeOf(MODEL[id]) === FDM).length >= 2;
+
+/** Printers a breakdown can hit: the garage printer, the automatic ones, the farm printers in effect and every printer
+ *  of the other types. The breakdown share (`s.brk`) is a share of this fleet. */
+export const fleetSize = (s: GameState) =>
+  Math.max(1, Math.round(BAL.basePrinters + s.auto + s.farm * BAL.farmPrinters * eff(s)) + EXTRA_PRINTER_TYPES.reduce((n, type) => n + (s.printers?.[type.id] ?? 0), 0));
+
+/** How many printers a breakdown has stopped right now (0 without one), for the readouts. */
+export const printersDown = (s: GameState) => {
+  if (s.brk <= 0) return 0;
+  const fleet = fleetSize(s);
+  return Math.min(fleet, Math.max(1, Math.round(s.brk * fleet)));
+};
 
 /** Printers a type's allocation is shared from: the auto printers for FDM, the bought pool for other types. */
 export const poolSize = (s: GameState, type: PrinterType) => type === FDM ? s.auto : s.printers?.[type.id] ?? 0;

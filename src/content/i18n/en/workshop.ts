@@ -106,7 +106,7 @@ export const workshopTexts = {
   timeLeft: 'Time left',
   oProg: 'Filled {0} of {1}, pays {2}.',
   oHint: 'New figurines go to the order first, then to sales.',
-  bDesc: '{0}% of capacity is down: {1}.',
+  bDesc: '{0} of {1} printers are down ({2}% of capacity): {3}.',
   bAuto: 'The camera spotted it, fixing in {0} s.',
   priceApply: 'Set',
   priceInvalid: 'Enter a price of at least $0.01 with up to two decimal places.',
