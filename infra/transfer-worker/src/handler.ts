@@ -3,7 +3,10 @@
  *  The worker does not trust or interpret the save beyond a shape check; the game validates it on import.
  *  Setup: infra/transfer-worker/README.md. */
 
+import { originAllowed, readBody } from '../../shared/src/http';
 import { CODE_TTL_S, normalizeCode, randomCode } from '../../../src/platform/transferCode';
+
+export { originAllowed };
 
 /** The subset of a KV namespace the worker uses. */
 export interface Store {
@@ -25,18 +28,6 @@ export interface Env {
 /** A late-game save is about 23 KB of JSON; leave plenty of room for growth. */
 export const MAX_BODY = 256 * 1024;
 const PUT_ATTEMPTS = 5;
-
-export function originAllowed(origin: string | null, list?: string): boolean {
-  const rules = (list ?? '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!rules.length) return true;
-  if (!origin) return false;
-  let host: string;
-  try { host = new URL(origin).hostname; } catch { return false; }
-  return rules.some(r => {
-    if (r.startsWith('*.')) return host.endsWith(r.slice(1));
-    try { return new URL(r).origin === new URL(origin).origin; } catch { return r === host; }
-  });
-}
 
 /** Only the shape the game's own import checks first: an object with a numeric `total` and a `done` array. */
 export function looksLikeSave(raw: unknown): boolean {
@@ -76,10 +67,9 @@ export async function handle(req: Request, env: Env, now = Date.now, code = () =
   }
 
   if (!(await allowed(env.UPLOAD_LIMITER, req))) return reply(429);
-  const declared = Number(req.headers.get('Content-Length'));
-  if (declared > MAX_BODY) return reply(413);
-  const text = await req.text();
-  if (text.length > MAX_BODY) return reply(413);
+  // Checks Content-Length first, then counts the streamed bytes and stops reading past MAX_BODY.
+  const text = await readBody(req, MAX_BODY);
+  if (text === null) return reply(413);
   let raw: unknown = null;
   try { raw = JSON.parse(text); } catch { /* falls through to 400 */ }
   if (!looksLikeSave(raw)) return reply(400);
