@@ -97,3 +97,15 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Narrow desktop widths with inline tab badges (#482): tighter tabs so the HUD never widens the page (821 px, 130% text). */
+@media (min-width: 821px) and (max-width: 960px) {
+  .hud {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .hud .tab {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
