@@ -45,9 +45,10 @@
 .mt-foot .stepper button{width:auto;background:var(--card)}
 .mt-foot .pv b{display:block;font:700 1.375rem "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .mt-foot .pv small{font-size:0.6875rem;color:var(--mute)}
-.mt-main{display:flex;align-items:baseline;gap:8px;min-height:44px;padding:0 4px}
-.mt-main b{font-size:1.5rem}
-.mt-main small{color:var(--mute);font-size:0.75rem}
+/* The main model's count reads like the stepper of the other tiles: number on top, label centred below it. */
+.mt-main{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:0 4px;text-align:center}
+.mt-main b{display:block;font:700 1.375rem "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;line-height:1.1}
+.mt-main small{color:var(--mute);font-size:0.6875rem;line-height:1.25}
 .mt-mk{min-height:36px;font-size:0.8125rem;padding:4px 8px;background:transparent}
 .mt-rate{color:var(--mute);font-size:0.75rem;text-align:center;min-height:1.3em}
 .mt-type{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:0.6875rem;font-weight:600;line-height:1.4;font-style:normal;vertical-align:2px;color:var(--ink);background:color-mix(in srgb,var(--tone) 18%,transparent)}

@@ -111,9 +111,13 @@ export function ProductionLine() {
           const have = owned.includes(m.id), main = m.id === v.cur, n = v.printers[m.id] ?? 0;
           const type = typeOf(m), fdm = type === FDM;
           const secs = m.seconds * v.slow / type.speed;
+          const canPick = have && v.sales;
           return (
-            <div key={m.id} class={'mtile' + (main ? ' main' : '') + (have ? '' : ' locked')} style={{ '--tone': tone(m.id) }}>
-              <button class="mt-head" disabled={!have || !v.sales} aria-haspopup={have && v.sales ? 'dialog' : undefined}
+            <div key={m.id} class={'mtile' + (main ? ' main' : '') + (have ? '' : ' locked')} style={{ '--tone': tone(m.id) }}
+              onClick={canPick ? e => {
+                if (e.target instanceof Element && !e.target.closest('button')) openSales(m.id);
+              } : undefined}>
+              <button class="mt-head" disabled={!canPick} aria-haspopup={canPick ? 'dialog' : undefined}
                 onClick={() => openSales(m.id)} title={m.desc[li()]}>
                 <Shape m={m} size={34} />
                 <span><b>{m.name[li()]}{!fdm && <em class="mt-type">{type.tag[li()]}</em>}</b><small>{t('mdlTime', fmt(secs, secs < 1 ? 1 : 0))}{have ? ' · ' + t('modelPieces', fmt(d.stock[m.id] ?? 0)) : ''}</small></span>

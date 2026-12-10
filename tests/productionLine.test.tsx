@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
+import { fireEvent, within } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { createState, type GameState } from '../src/core/state';
+import { dialog, game } from '../src/ui/store';
+import { salesPick } from '../src/ui/components/workshop/salesPick';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -29,5 +32,25 @@ describe('Production line tiles', () => {
     const tile = [...c.querySelectorAll('.mtile')].find(t => t.textContent?.includes('Keychain'))!;
     const bar = tile.querySelector<HTMLElement>('.meter i')!;
     expect(parseFloat(bar.style.transform.replace('scaleX(', ''))).toBeGreaterThan(0);
+  });
+
+  it('opens Sales for a model from anywhere on its tile, but not from the tile’s own controls', () => {
+    const c = renderHealthyApp(split({ keychain: 2 }), 'en');
+    const tiles = within(c.querySelector<HTMLElement>('.mtiles')!);
+    const bust = tiles.getByRole('button', { name: /^Bust\b/ });
+    const keychain = tiles.getByRole('button', { name: /^Keychain\b/ });
+    const controls = within(keychain.closest<HTMLElement>('.mtile')!);
+
+    fireEvent.click(controls.getByRole('button', { name: 'Fewer printers: Keychain' }));
+    expect(game.s.fleet.keychain).toBe(1);
+    fireEvent.click(controls.getByRole('button', { name: 'More printers: Keychain' }));
+    expect(game.s.fleet.keychain).toBe(2);
+    fireEvent.click(controls.getByRole('button', { name: 'Make main' }));
+    expect(game.s.mdl).toBe('keychain');
+    expect(dialog.value).not.toBe('sales');
+
+    fireEvent.click(bust.closest('.mtile')!.querySelector('.mbar i')!);
+    expect(dialog.value).toBe('sales');
+    expect(salesPick.value).toBe('bust');
   });
 });
