@@ -108,17 +108,17 @@ export function Hud() {
     const buy = buyGroup?.querySelector<HTMLButtonElement>('button:not(:disabled)');
     (buy ?? buyGroup ?? panel.current).focus();
   }, [pop]);
-  // Keep mobile sheet max-height strictly below the live .hud bar on scroll, resize, or UI scale changes.
+  // Use the gap below the HUD when it fits a close button and some content.
   const scale = uiScale.value;
   useLayoutEffect(() => {
-    const el = panel.current;
-    if (!pop || !el) return;
+    const el = panel.current, bar = hud.current;
+    if (!pop || !el || !bar) return;
     let frame = 0;
     const update = () => {
       frame = 0;
-      const bar = hud.current;
-      if (!bar || !isMobileSheet()) {
+      if (!isMobileSheet()) {
         el.style.removeProperty('--pop-max-h');
+        el.removeAttribute('data-short-gap');
         return;
       }
       const sheetBottom = el.getBoundingClientRect().bottom;
@@ -127,12 +127,16 @@ export function Hud() {
       const hudBottom = Math.max(0, bar.getBoundingClientRect().bottom);
       const maxH = Math.max(0, Math.floor((sheetBottom - hudBottom - 8 * z) / z));
       el.style.setProperty('--pop-max-h', maxH + 'px');
+      el.toggleAttribute('data-short-gap', maxH < 96);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    observer?.observe(bar);
     document.addEventListener('scroll', schedule, { passive: true, capture: true });
     window.addEventListener('resize', schedule);
     return () => {
+      observer?.disconnect();
       document.removeEventListener('scroll', schedule, true);
       window.removeEventListener('resize', schedule);
       if (frame) cancelAnimationFrame(frame);
@@ -173,7 +177,9 @@ export function Hud() {
           style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (e.pointerType === 'mouse') control.hideSoon(); }}
           onFocusOut={e => { const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
           <button class="pop-x" aria-label={t('popClose')} onClick={close}>×</button>
-          {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel close={close} /> : <FilamentPanel />}
+          <div class="hud-pop-scroll">
+            {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel close={close} /> : <FilamentPanel />}
+          </div>
         </div>
       )}
     </nav>

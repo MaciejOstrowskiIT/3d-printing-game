@@ -61,5 +61,6 @@
      strip hud/toastAnchor.ts moves the toast under it (--toast-top) so it never covers the tiles (e2e/debug/toast-position.spec). The bar's backdrop filter would be its containing block, so it is dropped
      while a toast shows, as for the panels (03-hud-cards.css). */
   .hud:has(>.note-toasts){-webkit-backdrop-filter:none;backdrop-filter:none}
-  .note-toasts{position:fixed;top:var(--toast-top,116px)}
+  .note-toasts{position:fixed;top:var(--toast-top,116px);max-height:var(--toast-max-h,none);align-content:start;overflow-y:auto;overscroll-behavior:contain}
+  .note-toasts[data-no-room]{visibility:hidden}
 }
