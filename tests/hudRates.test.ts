@@ -54,7 +54,7 @@ describe('HUD income rate', () => {
   it('keeps the sample during a pause and excludes catch-up receipts from the live window', () => {
     const g = createGame({ state: { ...createState(), fil: 0, price: 1 } });
     bookCash(g.s, 'bonus', 12);
-    putPieces(g.s, 'fig', 4);
+    putPieces(g.s, 'fig', 4, 0);
     const time = g.s.financeTime;
     g.catchUp(0);
     expect(g.s.financeTime).toBe(time);
@@ -74,8 +74,8 @@ describe('HUD net stock rate', () => {
     s.auto = 5;
     s.mdls.push('keychain');
     s.fleet.keychain = 2;
-    putPieces(s, 'fig', 10);
-    putPieces(s, 'keychain', 10);
+    putPieces(s, 'fig', 10, 0);
+    putPieces(s, 'keychain', 10, 0);
     const fig = MODEL.fig, keychain = MODEL.keychain;
     const printed = 60 * rateOn(s, fig.id) / fig.seconds + 60 * rateOn(s, keychain.id) / keychain.seconds;
     const sold = 60 * demand(s, fig, stockPrice(s, fig.id)) / fig.seconds
@@ -87,7 +87,7 @@ describe('HUD net stock rate', () => {
     const s = createState();
     s.price = 1;
     expect(stockNetPerMinute(s)).toBe(0);
-    putPieces(s, 'fig', 10);
+    putPieces(s, 'fig', 10, 0);
     expect(stockNetPerMinute(s)).toBeLessThan(0);
     s.price = 100;
     expect(stockNetPerMinute(s)).toBeGreaterThan(0);
