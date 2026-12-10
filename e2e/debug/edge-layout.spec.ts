@@ -72,7 +72,7 @@ test.describe('phone edge layouts', () => {
 
   test('the complete spool price fits at 320px with both scales raised', async ({ page }) => {
     await openGame(page, 320, 667, 120, 130);
-    await page.evaluate(save => window.__drk!.load(save), { ...printerSceneSave, spoolG: 1000, spool: 60, spoolT: 9999 });
+    await page.evaluate(save => window.__drk!.load(JSON.stringify(save)), { ...printerSceneSave, spoolG: 1000, spool: 60, spoolT: 9999 });
     const label = page.locator('.pt-feed > .buy > span').first();
     await expect(label).toHaveText(/^Kup 1 kg · .+zł$/);
     await page.evaluate(() => document.fonts.ready);
@@ -96,7 +96,7 @@ test.describe('phone edge layouts', () => {
 
   test('the onboarding hint can be dismissed below the sticky HUD at 640×300', async ({ page }) => {
     await openGame(page, 640, 300, 120);
-    await page.evaluate(save => window.__drk!.load(save), {
+    await page.evaluate(save => window.__drk!.load(JSON.stringify(save)), {
       ...createState(), goal: 1, total: 15, inv: 5, zl: 500, brkT: 9999, ordT: 9999,
       hints: { active: 'sell', seen: ['print', 'sell'], retired: false },
     });
