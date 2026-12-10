@@ -53,4 +53,49 @@ describe('Production line tiles', () => {
     expect(dialog.value).toBe('sales');
     expect(salesPick.value).toBe('bust');
   });
+
+  it.each([
+    { type: 'FDM', name: 'Keychain', id: 'keychain', other: 'bust', state: { ...split({ bust: 15 }), auto: 140 } },
+    { type: 'resin', name: 'Tabletop miniature', id: 'miniature', other: 'diceTower', state: {
+      ...split({ diceTower: 15 }), total: 150_000, printers: { resin: 140 },
+      mdls: ['fig', 'keychain', 'bust', 'miniature', 'diceTower'],
+    } },
+  ])('moves printers by modifier and clamps to the $type pool or model count', ({ name, id, other, state }) => {
+    const c = renderHealthyApp(state, 'en');
+    const tiles = within(c.querySelector<HTMLElement>('.mtiles')!);
+    const more = tiles.getByRole('button', { name: `More printers: ${name}` });
+    const less = tiles.getByRole('button', { name: `Fewer printers: ${name}` });
+
+    fireEvent.click(more, { ctrlKey: true });
+    expect(game.s.fleet[id]).toBe(10);
+    fireEvent.click(more, { metaKey: true });
+    expect(game.s.fleet[id]).toBe(20);
+    fireEvent.click(more, { shiftKey: true });
+    expect(game.s.fleet[id]).toBe(120);
+    fireEvent.click(more, { shiftKey: true });
+    expect(game.s.fleet[id]).toBe(125);
+    expect(more.hasAttribute('disabled')).toBe(true);
+
+    fireEvent.click(less, { ctrlKey: true });
+    expect(game.s.fleet[id]).toBe(115);
+    fireEvent.click(less, { shiftKey: true });
+    expect(game.s.fleet[id]).toBe(15);
+    fireEvent.click(less, { shiftKey: true });
+    expect(game.s.fleet[id]).toBeUndefined();
+    expect(less.hasAttribute('disabled')).toBe(true);
+    expect(game.s.fleet[other]).toBe(15);
+  });
+
+  it('keeps owned models in catalog order ahead of designs to buy when changing the main model', () => {
+    const c = renderHealthyApp({ ...split({}), mdls: ['bust', 'fig'] }, 'en');
+    const tiles = c.querySelector<HTMLElement>('.mtiles')!;
+    const order = () => [...tiles.querySelectorAll('.mt-head b')].map(name => name.textContent);
+    expect(order()).toEqual(['Figurine', 'Bust', 'Keychain']);
+
+    fireEvent.click(within(tiles).getByRole('button', { name: 'Make main' }));
+
+    expect(game.s.mdl).toBe('bust');
+    expect(order()).toEqual(['Figurine', 'Bust', 'Keychain']);
+    expect(tiles.querySelector('.mtile.main .mt-head b')?.textContent).toBe('Bust');
+  });
 });

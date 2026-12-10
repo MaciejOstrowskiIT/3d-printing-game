@@ -12,6 +12,7 @@ export const lineTexts = {
   lineMainFarms: 'main · remaining printers and farms',
   lineLess: 'Fewer printers: {0}',
   lineMore: 'More printers: {0}',
+  lineStepperShortcuts: 'Ctrl/Cmd-click to move 10 printers, Shift-click to move 100.',
   lineMakeMain: 'Make main',
   lineFilter: 'Filter models by printer type',
   lineFilterAll: 'All',
