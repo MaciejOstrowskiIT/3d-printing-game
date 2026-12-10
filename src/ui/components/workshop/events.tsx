@@ -3,6 +3,7 @@ import { BAL } from '../../../content/balance';
 import { gpu, material } from '../../../core/formulas';
 import { has, type GameState } from '../../../core/state';
 import { canAfford } from '../../../systems/marketEvents';
+import { fleetSize, printersDown } from '../../../systems/fleet';
 import { CLIENT } from '../../../content/clients';
 import { MARKET_EVENT } from '../../../content/events';
 import { STORY_MSG } from '../../../content/story';
@@ -106,7 +107,7 @@ export function filamentNotice(s: GameState) {
 export function Events({ panel = false }: { panel?: boolean }) {
   const maintenance = useS(s => panel && s.ph === 1 && s.farmOn);
   const orders = useS(s => panel && notifications(s).some(n => n.kind === 'order' || n.kind === 'daily'));
-  const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
+  const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, down: printersDown(s), of: fleetSize(s), c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
   const market = useS(s => s.ph === 1 && (!!s.mev || (panel && (s.mfx.length > 0 || calendarOn(s.today).length > 0))));
   const msg = useS(s => !!s.msg);
   const clientNote = useS(s => !!s.clientNote);
@@ -119,7 +120,7 @@ export function Events({ panel = false }: { panel?: boolean }) {
         <div class={`ev${brk ? ' bad' : ''}${maintenance ? ' maintenance' : ''}`} data-note-destination="repair" tabIndex={-1}>
           <div class="evt">
             <b>{t(brk ? 'brkTitle' : 'maintenanceTitle')}</b>
-            <p>{brk ? t('bDesc', Math.round(brk.brk * 100), dict().causes[brk.c]) : t('maintenanceReady')}
+            <p>{brk ? t('bDesc', brk.down, brk.of, Math.round(brk.brk * 100), dict().causes[brk.c]) : t('maintenanceReady')}
               {brk?.cam ? ' ' + t('bAuto', Math.ceil(Math.max(0, brk.fixT))) : ''}
             </p>
           </div>

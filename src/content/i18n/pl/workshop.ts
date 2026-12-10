@@ -106,7 +106,7 @@ export const workshopTexts = {
   timeLeft: 'Pozostały czas',
   oProg: 'Zrealizowano {0} z {1}, zapłata {2}.',
   oHint: 'Nowe figurki trafiają najpierw do zamówienia, potem do sprzedaży.',
-  bDesc: 'Stoi {0}% mocy produkcyjnej: {1}.',
+  bDesc: 'Stoi {0} z {1} drukarek ({2}% mocy): {3}.',
   bAuto: 'Kamera wykryła problem, naprawa za {0} s.',
   priceApply: 'Ustaw',
   priceInvalid: 'Wpisz cenę od 0,01 zł z maksymalnie dwoma miejscami po przecinku.',

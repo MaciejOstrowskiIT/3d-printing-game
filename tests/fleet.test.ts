@@ -4,7 +4,7 @@ import { MODEL } from '../src/content/models';
 import { createGame } from '../src/core/game';
 import { gpu } from '../src/core/formulas';
 import { exportSave, importSave, migrate } from '../src/core/save';
-import { fleetFilamentPerSecond, printProgress, printersOn } from '../src/systems/fleet';
+import { fleetFilamentPerSecond, fleetSize, printProgress, printersDown, printersOn } from '../src/systems/fleet';
 import { piecesInStock } from '../src/systems/inventory';
 import { productionSystem } from '../src/systems/production';
 
@@ -109,5 +109,25 @@ describe('split automatic printers', () => {
     expect(game.s.modelStock.fig.printed).toBe(1);
     expect(game.s.modelStock.keychain.printed).toBe(2);
     expect(game.s.fil).toBeCloseTo(0);
+  });
+});
+
+describe('printers stopped by a breakdown', () => {
+  it('counts the whole fleet and converts the breakdown share to printers', () => {
+    const { s } = workshop();
+    s.auto = 9;
+    s.printers = { industrial: 2 };
+    expect(fleetSize(s)).toBe(BAL.basePrinters + 9 + 2);
+    expect(printersDown(s)).toBe(0);
+    s.brk = 0.25;
+    expect(printersDown(s)).toBe(Math.round(0.25 * fleetSize(s)));
+  });
+
+  it('always names at least one printer and never more than the fleet', () => {
+    const { s } = workshop();
+    s.brk = 0.01;
+    expect(printersDown(s)).toBe(1);
+    s.brk = 1;
+    expect(printersDown(s)).toBe(fleetSize(s));
   });
 });
