@@ -69,20 +69,24 @@ test.describe('phone', () => {
     const toast = page.locator('.note-toast', { hasText: /breakdown/i });
     await expect(toast).toBeVisible();
     // Scroll 12 px a frame from the top to the end and read the toast's top every frame.
-    const tops = await page.evaluate(() => new Promise<number[]>(done => {
+    const frames = await page.evaluate(() => new Promise<{ t: number; top: number }[]>(done => {
       const app = document.querySelector<HTMLElement>('.app')!;
       const toast = document.querySelector('.note-toasts')!;
-      const seen: number[] = [];
-      const step = () => {
-        seen.push(toast.getBoundingClientRect().top);
+      const seen: { t: number; top: number }[] = [];
+      const step = (t: number) => {
+        seen.push({ t, top: toast.getBoundingClientRect().top });
         if (app.scrollTop + app.clientHeight >= app.scrollHeight - 1 || seen.length > 200) return done(seen);
         app.scrollTop += 12;
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
     }));
-    expect(tops.length).toBeGreaterThan(10);
-    expect(Math.max(...tops) - Math.min(...tops), 'toast top range while scrolling').toBeLessThanOrEqual(0.5);
+    expect(frames.length).toBeGreaterThan(10);
+    // The stack may only be placed again once the scroll has paused (120 ms, a slow frame on CI): never between two
+    // frames of a running scroll.
+    const moves = frames.slice(1).map((f, i) => ({ dt: f.t - frames[i].t, dy: Math.abs(f.top - frames[i].top) }))
+      .filter(m => m.dy > 0.5 && m.dt < 120);
+    expect(moves, 'toast moved while the page was scrolling').toEqual([]);
   });
 
   // A toast that arrives while the page is still is shown and can be tapped, on every tab, with one toast or three.

@@ -32,6 +32,10 @@ export function restingTop(fixedTop: number, hud: Box, stackHeight: number): num
   return hudCoversToast(hud, { top: fixedTop, bottom: fixedTop + stackHeight }) ? Math.round(hud.bottom + GAP) : fixedTop;
 }
 
+/** Time of the last scroll seen, kept across effect runs: a toast arriving mid-scroll must not settle the stack then. */
+let lastScroll = -Infinity;
+const scrollQuietFor = () => performance.now() - lastScroll;
+
 export function useToastAnchor(count: number) {
   const scale = uiScale.value;
   useLayoutEffect(() => {
@@ -41,7 +45,7 @@ export function useToastAnchor(count: number) {
     const dock = document.querySelector('.dock');
     if (!hud || !toasts || !dock) return;
     const scroller = hud.closest('.app') ?? document.documentElement;
-    let frame = 0, timer = 0, scrolling = false;
+    let frame = 0, timer = 0;
     const set = (name: string, value: string) => { if (toasts.style.getPropertyValue(name) !== value) toasts.style.setProperty(name, value); };
     // While a scroll runs: no movement, only hide the stack while the HUD passes over it.
     const cover = () => {
@@ -50,6 +54,7 @@ export function useToastAnchor(count: number) {
     // At rest (scroll ended, layout changed, a toast arrived): place the stack and show it.
     const settle = () => {
       frame = 0;
+      if (scrollQuietFor() < SCROLL_SETTLE_MS) return schedule(); // a scroll started after this frame was asked for
       const dockRect = dock.getBoundingClientRect();
       if (!dockRect.height) return;
       const printRect = dock.querySelector('.pbtn')?.getBoundingClientRect();
@@ -66,15 +71,20 @@ export function useToastAnchor(count: number) {
       toasts.toggleAttribute('data-no-room', maxHeight === 0);
       toasts.removeAttribute('data-under-hud');
     };
-    // A layout change during a scroll waits for the scroll to end, so nothing moves while the page moves.
-    const schedule = () => { if (!frame && !scrolling) frame = requestAnimationFrame(settle); };
-    const onScroll = () => {
-      scrolling = true;
-      cover();
+    // Anything that would place the stack during a scroll (layout change, new toast) waits for the scroll to end,
+    // so nothing moves while the page moves.
+    const schedule = () => {
       clearTimeout(timer);
-      timer = window.setTimeout(() => { scrolling = false; schedule(); }, SCROLL_SETTLE_MS);
+      const wait = SCROLL_SETTLE_MS - scrollQuietFor();
+      if (wait > 0) timer = window.setTimeout(schedule, wait);
+      else if (!frame) frame = requestAnimationFrame(settle);
     };
-    settle();
+    const onScroll = () => {
+      lastScroll = performance.now();
+      cover();
+      schedule();
+    };
+    if (scrollQuietFor() < SCROLL_SETTLE_MS) { cover(); schedule(); } else settle();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(hud);
     observer?.observe(dock);
