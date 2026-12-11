@@ -12,6 +12,9 @@ const CONSENT_TEXTS = { pl: consentPl, en: consentEn } as const;
 
 async function waitForLayout(page: Page) {
   await page.evaluate(async () => {
+    // Load every declared face, not only those in use: a panel that opens later (Funds) would otherwise start loading
+    // its font after fonts.ready has resolved, and a fresh browser (fully parallel runs) would measure the fallback.
+    await Promise.all([...document.fonts].map(face => face.load().catch(() => undefined)));
     await document.fonts.ready;
     await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
   });
