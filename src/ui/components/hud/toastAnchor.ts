@@ -18,7 +18,7 @@ export function toastMaxHeight(dockTop: number, top: number): number {
 }
 
 /** While the HUD scrolls up through the strip where the toast sits, the toast would cover its tiles: it is hidden
- *  (faded out in place) instead of being moved. Screen coordinates, any unit as long as both use the same. */
+ *  in place instead of being moved. Screen coordinates, any unit as long as both use the same. */
 export function hudCoversToast(hud: { top: number; bottom: number }, toast: { top: number; bottom: number }, gap = GAP): boolean {
   return hud.top < toast.bottom + gap && hud.bottom > toast.top;
 }
