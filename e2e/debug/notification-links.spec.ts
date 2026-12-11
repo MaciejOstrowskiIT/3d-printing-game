@@ -3,6 +3,10 @@ import { expect, type Page } from '@playwright/test';
 import workshop from '../../promo/states/workshop.json' with { type: 'json' };
 import { expectHealthy, openNotifications, test } from '../helpers';
 
+/** 44 px tap targets; layout can land a hair under it (43.99997 px) through sub-pixel rounding. */
+const TAP = 44;
+const SUBPIXEL = 0.01;
+
 const ORDER = { n: 10, got: 0, time: 100, left: 100, offer: 0, acc: false, c: 0, pay: 120 };
 
 async function showOrderToast(page: Page, locale: 'en-US' | 'pl-PL') {
@@ -47,7 +51,7 @@ test.describe('phone notification links', () => {
             };
           });
 
-          expect(metrics.toastHeight).toBeGreaterThanOrEqual(44);
+          expect(metrics.toastHeight).toBeGreaterThanOrEqual(TAP - SUBPIXEL);
           expect(metrics.toastBottom).toBeLessThanOrEqual(metrics.dockTop);
           expect(metrics.goTruncated).toBe(false);
           expect(metrics.goInsideToast).toBe(true);
@@ -85,9 +89,9 @@ test.describe('phone notification links', () => {
               gap: c.left - g.right,
             };
           });
-          expect(rowMetrics.goHeight).toBeGreaterThanOrEqual(44);
-          expect(rowMetrics.clearWidth).toBeGreaterThanOrEqual(44);
-          expect(rowMetrics.clearHeight).toBeGreaterThanOrEqual(44);
+          expect(rowMetrics.goHeight).toBeGreaterThanOrEqual(TAP - SUBPIXEL);
+          expect(rowMetrics.clearWidth).toBeGreaterThanOrEqual(TAP - SUBPIXEL);
+          expect(rowMetrics.clearHeight).toBeGreaterThanOrEqual(TAP - SUBPIXEL);
           expect(rowMetrics.gap).toBeGreaterThanOrEqual(0);
 
           await expectHealthy(page);
