@@ -14,7 +14,9 @@ export const useResearchUnlocked = () => useS(researchUnlocked);
 
 /** Pending items in Research (buyable nodes + free points) and the Workshop alert flag. */
 export function useBadges() {
-  const research = useS(s => TREE.filter(n => nodeStatus(s, n) === 'ready').length + Math.max(0, freePts(s)));
+  // Nothing to count while Research is locked: the phone dock shows the tab disabled, and a count there looked like
+  // unlocks the player could not reach yet.
+  const research = useS(s => researchUnlocked(s) ? TREE.filter(n => nodeStatus(s, n) === 'ready').length + Math.max(0, freePts(s)) : 0);
   const workshop = useS(s => s.tab !== 'w' && s.ph === 1 && ((!!s.ord && !s.ord.acc) || (s.brk > 0 && !(has(s, 'kamera') && s.amOn.kamera))));
   return { research, workshop, fresh: newContent.value };
 }
