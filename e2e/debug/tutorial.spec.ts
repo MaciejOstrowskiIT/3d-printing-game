@@ -27,6 +27,27 @@ for (const [name, size] of [
       if (info.project.use.hasTouch) await target.tap({ timeout: 10_000 });
       else await target.click({ timeout: 10_000 });
     };
+    // A HUD panel opened with the mouse closes by itself ~200 ms after the pointer leaves it. Escape with nothing open
+    // skips the tutorial, so never send Escape to a panel that may already be gone: close it with its own button, and
+    // keep the pointer on a panel that must stay open for an Escape check.
+    const panel = page.locator('.hud-pop');
+    const closePanel = async () => {
+      if (!(await panel.count())) return;
+      const close = panel.getByRole('button', { name: /^(Close panel|Zamknij panel)$/ });
+      if (await close.isVisible()) await close.click({ timeout: 2000 }).catch(() => undefined);
+      else if (!info.project.use.hasTouch) {
+        // No close button (a desktop hover panel): hold it open with the pointer, then Escape is safe.
+        await panel.hover({ timeout: 2000 }).catch(() => undefined);
+        if (await panel.count()) await page.keyboard.press('Escape');
+      }
+      await expect(panel).toHaveCount(0);
+    };
+    /** Makes sure the funds panel is open and stays open (pointer on it), so the next Escape has a panel to close. */
+    const holdFundsPanel = async () => {
+      if (!(await panel.isVisible())) await tap('[data-pop=funds]');
+      if (!info.project.use.hasTouch) await panel.hover();
+      await expect(panel).toBeVisible();
+    };
     const buySpool = async () => {
       await tap('[data-pop=fil]');
       await expect(page.locator('.tut-spot')).toHaveClass(/\bbuy\b/);
@@ -49,14 +70,16 @@ for (const [name, size] of [
     await tap('[data-pop=funds]');
     await expect(page.locator('.hud-pop')).toBeVisible();
     await step('research');
+    await holdFundsPanel();
     await page.keyboard.press('Escape');            // closes the panel first, not the tutorial
+    await expect(page.locator('.hud-pop')).toHaveCount(0);
     await expect(card).toBeVisible();
     await tap('[data-tut=research]');
     await tap('#n-profil.ready');
     await step('out');
     await buySpool();
     await step('menu');
-    if (await page.locator('.hud-pop').count()) await page.keyboard.press('Escape'); // Escape with nothing open would skip the tutorial
+    await closePanel();
     await tap(size.width < 500 ? '.dock .menu-btn' : '[data-pop=notif]');
     await expect(page.locator('.tut-card h2')).toHaveText(/basics|podstawy/, { timeout: 10_000 });
     if (await page.locator('.hud-pop, dialog[open]').count()) await page.keyboard.press('Escape');
