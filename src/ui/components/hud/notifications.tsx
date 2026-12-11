@@ -11,7 +11,6 @@ import { Events } from '../workshop/events';
 import { popHandlers, type PopControl } from './chip';
 import { openHudPanel } from './goTo';
 import { HudIcon } from './icons';
-import { useToastAnchor } from './toastAnchor';
 import { uiZoomFactor } from '../../uiScale';
 
 function openNote(note: Note) {
@@ -181,7 +180,6 @@ export function NoteToasts({ hidden }: { hidden: boolean }) {
   const list = noteToasts.value;
   const lastKey = useRef(0);
   const [announcement, setAnnouncement] = useState({ n: 0, text: '' });
-  useToastAnchor(hidden ? 0 : list.length);
   useEffect(() => {
     const fresh = list.filter(n => n.key > lastKey.current);
     if (!fresh.length) return;

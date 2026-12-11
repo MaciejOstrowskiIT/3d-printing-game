@@ -55,13 +55,14 @@
   .hud-notif .chip.notif{position:relative;min-width:44px;height:1.75rem;padding:0 12px;border-radius:999px;flex-direction:row;justify-content:center}
   .hud-notif .chip.notif::after{content:'';position:absolute;inset:-8px 0}
   .hud-notif .chip.notif small{display:none}
-  /* The bar only reaches the top of the screen once the page scrolls, so a toast hung under it popped up mid-screen
-     (#316). It is fixed where the stuck bar ends instead (hud/toastAnchor.ts: --toast-top, 116 px), or right under the
-     bar when the bar covers that spot. It never moves while the page scrolls (#540): during a scroll it is only hidden
-     while the bar passes over it ([data-under-hud]) and is placed again once the scroll stops
-     (e2e/debug/toast-position.spec). The bar's backdrop filter would be its containing block, so it is dropped while a
-     toast shows, as for the panels (03-hud-cards.css). */
+  /* Phone toasts are a banner at the very top of the screen, always in the same place (#316, #540): they never move or
+     hide with the scroll and cover the top of the screen, the stuck HUD included, for the few seconds a toast lives.
+     Inside the HUD (z-index 5) they sit above the bar and its tiles, and below the scrim and sheet of an open HUD
+     panel (35-hud-sheet-backdrop.css). The bar's backdrop filter would be the containing block of the fixed stack, so
+     it is dropped while a toast shows, as for the panels (03-hud-cards.css). The stack stops 140 px above the bottom
+     (the dock and the raised Print button, as for the HUD sheets) and scrolls inside if it is taller. */
   .hud:has(>.note-toasts){-webkit-backdrop-filter:none;backdrop-filter:none}
-  .note-toasts{position:fixed;top:var(--toast-top,116px);max-height:var(--toast-max-h,none);align-content:start;overflow-y:auto;overscroll-behavior:contain}
-  .note-toasts:is([data-no-room],[data-under-hud]){visibility:hidden}
+  .note-toasts{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;width:auto;max-width:480px;margin-inline:auto;transform:none;align-content:start;overflow-y:auto;overscroll-behavior:contain;
+    max-height:calc(100vh / var(--ui-scale, 1) - 148px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height:calc(100dvh / var(--ui-scale, 1) - 148px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 }
