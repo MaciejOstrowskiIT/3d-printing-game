@@ -2,30 +2,11 @@
    adapt the narrow desktop shell (821–1080px), and flow portrait tablet cards in 2 columns (640–820px). */
 
 @media (min-width: 821px) {
-  /* Prevent HUD tabs from shrinking below their natural width; let resource chips scroll when space is tight. */
+  /* Let resource chips scroll horizontally when space is tight on narrow desktop/tablet widths. */
   .hud .chips {
     flex: 1 1 0;
     min-width: 0;
     overflow-x: auto;
-  }
-  .hud-tabs {
-    flex: 0 0 auto;
-  }
-  .hud .tabs {
-    flex: none;
-  }
-  .hud .tab {
-    flex: none;
-    white-space: nowrap;
-  }
-  .hud .tab:has(> .dot) {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .hud .tab > .dot {
-    position: static;
-    flex: none;
   }
 }
 
@@ -41,9 +22,6 @@
   .hud {
     padding: 8px 14px;
     gap: 8px;
-  }
-  .hud .tab {
-    padding: 4px 11px;
   }
   .content {
     padding: 14px 16px 24px;
@@ -98,14 +76,10 @@
   }
 }
 
-/* Narrow desktop widths with inline tab badges (#482): tighter tabs so the HUD never widens the page (821 px, 130% text). */
+/* Narrow desktop widths (#482): tighter HUD gutters so the bar never widens the page (821 px, 130% text). */
 @media (min-width: 821px) and (max-width: 960px) {
   .hud {
     gap: 6px;
     padding-inline: 10px;
-  }
-  .hud .tab {
-    padding-inline: 8px;
-    gap: 4px;
   }
 }

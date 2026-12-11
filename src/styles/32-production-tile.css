@@ -1,0 +1,26 @@
+.mtile:has(> .mt-head:enabled) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .mtile:has(> .mt-head:enabled):hover {
+    background-color: var(--accS);
+  }
+}
+
+.mtile:has(> .mt-head:enabled):active:not(:has(button:not(.mt-head):active)) {
+  background-color: var(--card);
+  border-color: var(--acc);
+}
+
+/* Keyboard focus keeps the header button's own ring (the a11y spec checks the focused element). */
+.mtile:has(> .mt-head:focus-visible) {
+  border-color: var(--acc);
+}
+
+@media (max-width: 820px) {
+  .mtile > button:not(.mt-head) {
+    min-height: 44px;
+  }
+}

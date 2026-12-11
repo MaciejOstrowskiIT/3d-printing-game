@@ -19,7 +19,7 @@ export const sideTexts = {
   capPrinter: 'Drukarka 3D',
   capS: '{0} · drony: {1}, fabryki: {2}',
   colL: 'Filament: {0}',
-  trendIn: 'modny: {0} · {1}',
+  trendIn: 'modny: {0}',
   trendYes: 'Trafiasz w modę: +30% klientów.',
   trendNo: 'Modny jest teraz {0}. Przełącz kolor, żeby zyskać 30% klientów.',
   kbd: 'Spacja',

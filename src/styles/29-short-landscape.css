@@ -48,15 +48,13 @@
   .side .settings button { min-height: 44px; }
 
   /* HUD: tighter padding and typography while preserving >=44px tab targets. */
-  .hud { padding: 6px 14px; gap: 8px; }
+  .hud { padding: 5px 14px; gap: 8px; }
   .hud .chips { gap: 5px; }
   .hud .chip { padding: 2px 8px; border-radius: 8px; line-height: 1.15; }
   .hud .chip small { font-size: 0.75rem; }
   .hud .chip b { font-size: 1rem; }
   .hud .chip.big b { font-size: 1.1875rem; }
   .hud .chip-meter { margin-top: 2px; height: 3px; }
-  .hud .tabs { padding: 2px; border-radius: 10px; }
-  .hud .tab { min-height: 44px; padding: 4px 12px; }
 
   /* Main content, cards and headers. */
   .content { padding: 10px 14px 20px; }

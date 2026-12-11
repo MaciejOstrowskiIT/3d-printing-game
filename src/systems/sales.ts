@@ -1,9 +1,18 @@
 import { bookCash } from './workshopStats';
 import { MODEL, MODELS } from '../content/models';
 import type { Ctx } from '../core/ctx';
-import { demand, realizedPrice } from '../core/formulas';
+import { demand, rate1, realizedPrice } from '../core/formulas';
 import type { GameState } from '../core/state';
+import { rateOn } from './fleet';
 import { modelStock, piecesInStock, setStockPrice, stockPrice, takePieces } from './inventory';
+
+/** Models/min going into stock, the sum of the Production tiles' rates. Not net of sales: with demand above
+ *  production the stock flips between 0 and 1 piece every tick, and a net figure would flip with it. */
+export function stockPrintedPerMinute(s: GameState): number {
+  if (s.ph !== 1) return 0;
+  const totalRate = rate1(s);
+  return s.mdls.reduce((sum, id) => sum + 60 * rateOn(s, id, totalRate) / MODEL[id].seconds, 0);
+}
 
 export function salesSystem(s: GameState, dt: number, ctx?: Ctx) {
   if (s.pen > 0) s.pen -= dt;
