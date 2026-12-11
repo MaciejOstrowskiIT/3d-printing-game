@@ -3,133 +3,96 @@ import workshop from '../../promo/states/workshop.json' with { type: 'json' };
 import { loadStage } from '../fixtures';
 import { expectHealthy, test } from '../helpers';
 
-// #316: on a phone the HUD only reaches the top of the screen once the page scrolls, and toasts used to pop up in the
-// middle of the screen. Notification toasts belong at the top, achievement toasts right above the dock.
+// Phone notification toasts are a banner at the top of the screen, always in the same place (#316, #540): they never
+// move or hide while the page scrolls, and a stack of them stays clear of the dock and the Print button.
+// Achievement toasts sit right above the dock.
 
 const box = (l: Locator) => l.evaluate(e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
-const height = (page: Page) => page.evaluate(() => innerHeight);
+const dockTop = (page: Page) => page.locator('.dock > *').evaluateAll(els => Math.min(...els.map(e => e.getBoundingClientRect().top)));
 
-const scrollPhone = (page: Page, y: number | 'end') => page.evaluate(v => {
-  const app = document.querySelector<HTMLElement>('.app');
-  if (app && /auto|scroll/.test(getComputedStyle(app).overflowY)) {
-    app.scrollTop = v === 'end' ? app.scrollHeight : Math.max(0, v);
-    return;
-  }
-  scrollTo(0, v === 'end' ? document.documentElement.scrollHeight : Math.max(0, v));
-}, y);
+const scrollPhone = (page: Page, to: 'top' | 'middle' | 'end') => page.evaluate(v => {
+  const app = document.querySelector<HTMLElement>('.app')!;
+  const max = app.scrollHeight - app.clientHeight;
+  app.scrollTop = v === 'top' ? 0 : v === 'middle' ? max / 2 : max;
+}, to);
 
-// A breakdown that happens after the save loaded is news, so it gets a toast.
-async function showBreakdownToast(page: Page, scroll: 'top' | 'end') {
+async function openWorkshop(page: Page) {
   await page.goto('/#debug');
   await page.waitForFunction(() => Boolean(window.__drk));
   await page.evaluate(s => window.__drk!.load(s), JSON.stringify(workshop));
-  if (scroll === 'end') await scrollPhone(page, 'end');
+}
+
+// A breakdown that happens after the save loaded is news, so it gets a toast; more come from the debug hook.
+async function showToasts(page: Page, count: number) {
   await page.evaluate(s => window.__drk!.load(s), JSON.stringify({ ...workshop, brk: 1, fails: workshop.fails + 1 }));
+  await expect(page.locator('.note-toast', { hasText: /breakdown/i })).toBeVisible();
+  await page.evaluate(n => {
+    for (let i = 1; i < n; i++) window.__drk!.pushNote!({ icon: '🔔', title: 'Test', body: `Toast #540 ${i}`, target: 'orders' });
+  }, count);
+  // The game keeps running, so a real notification may join the stack of three: count every toast.
+  await expect.poll(() => page.locator('.note-toast').count()).toBeGreaterThanOrEqual(count);
 }
 
 test.describe('phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'Toast placement is checked on the phone');
-  test.use({ viewport: { width: 393, height: 665 } });
 
-  for (const scrolled of [false, true]) {
-    test(`a notification toast shows at the top of the screen${scrolled ? ' under the stuck HUD' : ' before the page scrolls'}`, async ({ page }) => {
-      await showBreakdownToast(page, scrolled ? 'end' : 'top');
-      const toast = page.locator('.note-toast', { hasText: /breakdown/i });
-      await expect(toast).toBeVisible();
-      const t = await box(toast);
-      expect(t.bottom, 'toast in the top quarter of the screen').toBeLessThan((await height(page)) / 3);
-      const hud = await box(page.locator('.hud'));
-      // Once the HUD is stuck at the top the toast hangs below it and leaves the tiles readable.
-      if (hud.top <= 0) expect(t.top).toBeGreaterThanOrEqual(hud.bottom);
-      await expectHealthy(page);
-    });
+  for (const [width, height] of [[375, 667], [390, 844]] as const) {
+    for (const count of [1, 3]) {
+      test(`${count} toast(s) stay at the top in the same place at rest and while scrolled at ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await openWorkshop(page);
+        await showToasts(page, count);
+        const stack = page.locator('.note-toasts');
+        const first = await box(stack);
+        expect(first.top, 'a banner at the very top of the screen').toBeLessThanOrEqual(12);
+        for (const at of ['top', 'middle', 'end', 'top'] as const) {
+          await scrollPhone(page, at);
+          await page.waitForTimeout(150);
+          await expect(stack, `shown with the page scrolled to the ${at}`).toBeVisible();
+          await expect(page.locator('.note-toast').first()).toBeInViewport({ ratio: 1 });
+          const t = await box(stack);
+          expect(t.top, `same place with the page scrolled to the ${at}`).toBeCloseTo(first.top, 0);
+          expect(t.bottom, 'clear of the dock and the Print button').toBeLessThanOrEqual(await dockTop(page));
+        }
+        // All of them fit without scrolling inside the stack.
+        expect(await stack.evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+        await expectHealthy(page);
+      });
+    }
   }
 
-  // #540: the toast used to be moved under the HUD from scroll events, a frame behind the scroll, and jumped between two
-  // spots. Once the page is still, wherever the scroll stopped, the toast shows and leaves the HUD tiles readable.
-  test('a notification toast shows clear of the HUD wherever the scroll stops', async ({ page }) => {
-    await showBreakdownToast(page, 'top');
-    const toast = page.locator('.note-toast', { hasText: /breakdown/i });
-    await expect(toast).toBeVisible();
-    const stack = page.locator('.note-toasts');
-    const hudTop = await page.evaluate(() => document.querySelector('.hud')!.getBoundingClientRect().top);
-    // From the HUD sitting low on the screen, up to where it sticks at the top.
-    for (const y of [0, hudTop - 300, hudTop - 200, hudTop - 150, hudTop - 100, hudTop - 50, hudTop, hudTop + 100]) {
-      await scrollPhone(page, y);
-      await expect(toast, `toast shown at rest at scroll ${Math.round(y)}`).toBeVisible();
-      await expect.poll(async () => {
-        const t = await box(stack), hud = await box(page.locator('.hud'));
-        return Math.min(t.bottom, hud.bottom) - Math.max(t.top, hud.top);
-      }, { message: `toast overlaps the HUD at scroll ${Math.round(y)}` }).toBeLessThanOrEqual(0);
-    }
-  });
-
   test('a notification toast does not move during a smooth scroll', async ({ page }) => {
-    await showBreakdownToast(page, 'top');
-    const toast = page.locator('.note-toast', { hasText: /breakdown/i });
-    await expect(toast).toBeVisible();
-    // Scroll 12 px a frame from the top to the end and read the toast's top every frame.
-    const frames = await page.evaluate(() => new Promise<{ t: number; top: number }[]>(done => {
+    await page.setViewportSize({ width: 393, height: 665 });
+    await openWorkshop(page);
+    await showToasts(page, 1);
+    // Scroll 12 px a frame from the top to the end and read the stack's top every frame.
+    const tops = await page.evaluate(() => new Promise<number[]>(done => {
       const app = document.querySelector<HTMLElement>('.app')!;
-      const toast = document.querySelector('.note-toasts')!;
-      const seen: { t: number; top: number }[] = [];
-      const step = (t: number) => {
-        seen.push({ t, top: toast.getBoundingClientRect().top });
+      const stack = document.querySelector('.note-toasts')!;
+      const seen: number[] = [];
+      const step = () => {
+        seen.push(stack.getBoundingClientRect().top);
         if (app.scrollTop + app.clientHeight >= app.scrollHeight - 1 || seen.length > 200) return done(seen);
         app.scrollTop += 12;
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
     }));
-    expect(frames.length).toBeGreaterThan(10);
-    // The stack may only be placed again once the scroll has paused (120 ms, a slow frame on CI): never between two
-    // frames of a running scroll.
-    const moves = frames.slice(1).map((f, i) => ({ dt: f.t - frames[i].t, dy: Math.abs(f.top - frames[i].top) }))
-      .filter(m => m.dy > 0.5 && m.dt < 120);
-    expect(moves, 'toast moved while the page was scrolling').toEqual([]);
+    expect(tops.length).toBeGreaterThan(10);
+    expect(Math.max(...tops) - Math.min(...tops), 'toast top range while scrolling').toBeLessThanOrEqual(0.5);
   });
 
-  // A toast that arrives while the page is still is shown and can be tapped, on every tab, with one toast or three.
-  for (const [width, h] of [[375, 667], [390, 844]] as const) {
-    for (const tab of ['w', 'r', 'a'] as const) {
-      for (const n of [1, 3]) {
-        test(`${n} toast(s) arriving at rest on tab ${tab} at ${width}x${h} are visible and tappable`, async ({ page }) => {
-          await page.setViewportSize({ width, height: h });
-          await page.goto('/#debug');
-          await page.waitForFunction(() => Boolean(window.__drk));
-          await loadStage(page, tab === 'r' ? 'research' : 'workshop');
-          await page.evaluate(t => { const d = window.__drk!; d.load({ ...d.state(), tab: t }); }, tab);
-          // Toasts the load itself raises come a render later; clear them first so only the test's toasts show.
-          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-          await page.evaluate(count => {
-            const d = window.__drk!;
-            d.clearNotes!();
-            for (let i = 0; i < count; i++) d.pushNote!({ icon: '🔔', title: 'Test', body: `Toast #540 ${i + 1}` });
-          }, n);
-          // The game keeps running, so a real notification may join (or push one of these out of) the stack of three:
-          // what counts is how many toasts show, not whose they are.
-          const toasts = page.locator('.note-toast');
-          await expect.poll(() => toasts.count()).toBeGreaterThanOrEqual(n);
-          await expect(page.locator('.note-toasts')).not.toHaveAttribute('data-under-hud', '');
-          await expect(toasts.first()).toBeVisible();
-          const stack = await box(page.locator('.note-toasts')), hud = await box(page.locator('.hud'));
-          expect(Math.min(stack.bottom, hud.bottom) - Math.max(stack.top, hud.top), 'toast stack clear of the HUD').toBeLessThanOrEqual(0);
-          await toasts.first().locator('.note-toast-open').click({ trial: true });
-        });
-      }
-    }
-  }
-
   test('an achievement toast shows right above the dock and the Print button', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 665 });
     await page.goto('/#debug');
     // Loading the research save unlocks a few achievements, so their toast shows.
     await loadStage(page, 'research');
     const toast = page.locator('.toast').first();
     await expect(toast).toBeVisible();
     const t = await box(toast);
-    const dockTop = Math.min(...await page.locator('.dock > *').evaluateAll(els => els.map(e => e.getBoundingClientRect().top)));
-    expect(t.bottom, 'clear of the dock and the Print button').toBeLessThanOrEqual(dockTop);
-    expect(t.bottom, 'right above the dock, not mid-screen').toBeGreaterThan(dockTop - 24);
+    const dock = await dockTop(page);
+    expect(t.bottom, 'clear of the dock and the Print button').toBeLessThanOrEqual(dock);
+    expect(t.bottom, 'right above the dock, not mid-screen').toBeGreaterThan(dock - 24);
     await expectHealthy(page);
   });
 });
