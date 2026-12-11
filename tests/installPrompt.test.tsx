@@ -10,6 +10,7 @@ import {
 } from '../src/platform/installPrompt';
 import { tutorialBase } from '../src/systems/tutorial';
 import { InstallOffer } from '../src/ui/components/side/install';
+import { TitleInstallHint } from '../src/ui/components/TitleInstallHint';
 import { prefs } from '../src/ui/i18n';
 import { platform } from '../src/ui/platform';
 import { game, tutorial, ui } from '../src/ui/store';
@@ -231,5 +232,100 @@ describe('PWA InstallOffer', () => {
 
     const explicitFalse = render(<InstallOffer enabled={false} />);
     expect(explicitFalse.container.innerHTML).toBe('');
+  });
+});
+
+describe('PWA TitleInstallHint', () => {
+  const HINT = 'Install the game: works offline, starts in one tap';
+
+  it('shows the pitch with the in-game offer and prompts on click', async () => {
+    startInstallPrompt();
+    const { prompt } = fireBeforeInstallPrompt('accepted');
+    const game = render(<InstallOffer enabled />);
+    expect(game.container.textContent).toContain('Enjoying the game?');
+    game.unmount();
+
+    const title = render(<TitleInstallHint enabled />);
+    fireEvent.click(title.getByRole('button', { name: HINT }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(title.container.innerHTML).toBe(''));
+  });
+
+  it('tracks shown once per prompt across the title hint and the in-game offer', async () => {
+    const trackSpy = vi.spyOn(platform, 'track');
+    startInstallPrompt();
+    fireBeforeInstallPrompt();
+    render(<TitleInstallHint enabled />);
+    render(<InstallOffer enabled />);
+    await waitFor(() => expect(trackSpy).toHaveBeenCalledWith('pwa_install_prompt', expect.objectContaining({ state: 'shown' })));
+    expect(trackSpy.mock.calls.filter(c => c[0] === 'pwa_install_prompt').length).toBe(1);
+  });
+
+  it('is hidden in the same cases as the in-game offer', () => {
+    const hidden = () => {
+      const both = [render(<TitleInstallHint enabled />), render(<InstallOffer enabled />)];
+      for (const r of both) { expect(r.container.innerHTML).toBe(''); r.unmount(); }
+    };
+    startInstallPrompt();
+    // No prompt captured and not iOS Safari.
+    hidden();
+    fireBeforeInstallPrompt();
+    // Portal builds.
+    for (const r of [render(<TitleInstallHint />), render(<TitleInstallHint enabled={false} />)]) {
+      expect(r.container.innerHTML).toBe('');
+      r.unmount();
+    }
+    // Before the first goal.
+    ui(s => { s.goal = 0; });
+    hidden();
+    ui(s => { s.goal = 1; });
+    // Standalone.
+    setStandalone(true);
+    hidden();
+    setStandalone(false);
+    // After install.
+    window.dispatchEvent(new Event('appinstalled'));
+    hidden();
+  });
+
+  it('shares the dismissal with the in-game offer', async () => {
+    startInstallPrompt();
+    fireBeforeInstallPrompt();
+    const title = render(<TitleInstallHint enabled />);
+    fireEvent.click(title.getByRole('button', { name: 'Dismiss install offer' }));
+    await waitFor(() => expect(title.container.innerHTML).toBe(''));
+    expect(localStorage.getItem(INSTALL_DISMISSED_KEY)).toBe('1');
+    const game = render(<InstallOffer enabled />);
+    expect(game.container.innerHTML).toBe('');
+    game.unmount();
+    title.unmount();
+
+    // And the other way round, persisted across sessions.
+    localStorage.clear();
+    resetInstallPromptForTests();
+    startInstallPrompt();
+    fireBeforeInstallPrompt();
+    const offer = render(<InstallOffer enabled />);
+    fireEvent.click(offer.getByRole('button', { name: 'Dismiss install offer' }));
+    offer.unmount();
+    resetInstallPromptForTests();
+    startInstallPrompt();
+    fireBeforeInstallPrompt();
+    expect(render(<TitleInstallHint enabled />).container.innerHTML).toBe('');
+  });
+
+  it('unfolds the Add to Home Screen steps on iOS Safari (PL and EN)', async () => {
+    setUserAgent(IOS_SAFARI_UA);
+    startInstallPrompt();
+    const en = render(<TitleInstallHint enabled />);
+    expect(en.container.textContent).not.toContain('Share → Add to Home Screen');
+    fireEvent.click(en.getByRole('button', { name: HINT }));
+    await waitFor(() => expect(en.container.textContent).toContain('Share → Add to Home Screen'));
+    en.unmount();
+
+    prefs.value = { lang: 'pl', mute: true };
+    const pl = render(<TitleInstallHint enabled />);
+    fireEvent.click(pl.getByRole('button', { name: 'Zainstaluj grę: działa offline, startuje jednym kliknięciem' }));
+    await waitFor(() => expect(pl.container.textContent).toContain('Udostępnij → Dodaj do ekranu początkowego'));
   });
 });

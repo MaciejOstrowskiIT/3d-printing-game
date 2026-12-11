@@ -9,6 +9,7 @@ import { consent, statsAvailable } from '../consent';
 import { dialog, game, retryUnreadableSave, startGame, startTutorial, unreadableSave, useS } from '../store';
 import { ConsentNotice } from './ConsentNotice';
 import { Settings } from './side/settings';
+import { TitleInstallHint } from './TitleInstallHint';
 
 /** Title screen: animated printer, continue / new game / load save, settings and bug reporting. */
 export function Title() {
@@ -62,6 +63,7 @@ export function Title() {
             <button class="ghost" onClick={() => startTutorial()}>{resume ? t('tutContinue') : t('tutOpen')}</button>
             <button class="ghost" onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>
           </div>
+          {__PAGES_PWA__ && <TitleInstallHint />}
           <Settings class="settings title-settings" />
         </div>
       </div>
