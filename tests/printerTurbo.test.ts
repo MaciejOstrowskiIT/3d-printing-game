@@ -175,7 +175,8 @@ describe('printer scenes', () => {
     report(true);
     report(true);
     expect(frames).toHaveLength(1);
-    run(0.1);
+    // Advance past the initial nozzle approach so the printer is extruding and turning the spool.
+    run(0.35);
     const before = angle();
     report(false);
     expect(frames).toHaveLength(0);

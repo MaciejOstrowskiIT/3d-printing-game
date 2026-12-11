@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { steadyGate } from '../src/ui/frameCap';
 import {
-  decay, glide, glideAt, HEAD_SPEED, headTarget, LAYERS_MAX, LAYERS_MIN, layerSpeed, SPOOL_MAX, spoolSpeed, stepPrint,
+  APPROACH_EPS, decay, EASE_APPROACH, EASE_LAYER, EASE_PARK, glide, glideAt, HEAD_SPEED, headStateAt, headTarget,
+  LAYERS_MAX, LAYERS_MIN, layerSpeed, PARK_DELAY, SPOOL_MAX, spoolSpeed, stepHeadPrint, stepPrint,
   type PrintPos,
 } from '../src/ui/scene/printerMotion';
 
@@ -133,6 +134,121 @@ describe('printer motion: head', () => {
     for (let i = 0; i < 4; i++) glide(a, 50, false, 0.05, 5);
     for (let i = 0; i < 12; i++) glide(b, 50, false, 1 / 60, 5);
     expect(a.off).toBeCloseTo(b.off, 9);
+  });
+});
+
+describe('printer motion: approach and parking', () => {
+  const pos = (work = 12): PrintPos => ({ layer: 0, x: 0, work });
+
+  it('holds layer progress until the head approaches within APPROACH_EPS, then starts printing', () => {
+    const p = pos(12);
+    const h = headStateAt(210, 49);
+    const dt = 1 / 60;
+    let elapsed = 0;
+    let firstExtrude = -1;
+
+    for (let i = 0; i < 40; i++) {
+      const prevLayer = p.layer, prevX = p.x;
+      const beforeDist = Math.max(Math.abs(h.x.off), Math.abs(h.y.off));
+      const res = stepHeadPrint(p, h, WIDTHS, dt, constant(3), false);
+      elapsed += dt;
+      if (!res.extruding) {
+        expect(p.layer).toBe(prevLayer);
+        expect(p.x).toBe(prevX);
+        expect(res.extrudeDt).toBe(0);
+        // Before arrival, offset was still above threshold (or it just started approaching).
+        if (i > 0) expect(beforeDist).toBeGreaterThan(APPROACH_EPS);
+      } else if (firstExtrude < 0) {
+        firstExtrude = elapsed;
+        expect(Math.max(Math.abs(h.x.off), Math.abs(h.y.off))).toBeLessThanOrEqual(APPROACH_EPS);
+        expect(p.x).toBeGreaterThan(0);
+      }
+    }
+
+    // Approach from parked takes ~0.2-0.3 s (faster than parking ease).
+    expect(EASE_APPROACH).toBeGreaterThan(EASE_PARK);
+    expect(firstExtrude).toBeGreaterThanOrEqual(0.18);
+    expect(firstExtrude).toBeLessThanOrEqual(0.32);
+    expect(p.layer + p.x).toBeGreaterThan(0);
+  });
+
+  it('produces the same approach and print progress at 30 fps and 120 fps', () => {
+    const run = (fps: number, seconds: number) => {
+      const p = pos(20);
+      const h = headStateAt(210, 49);
+      const steps = Math.round(fps * seconds);
+      const dt = seconds / steps;
+      const speed = (w: number) => layerSpeed(10, 0, w);
+      let last = stepHeadPrint(p, h, WIDTHS, 0, speed, false);
+      for (let i = 0; i < steps; i++) last = stepHeadPrint(p, h, WIDTHS, dt, speed, false);
+      return { p, h, last };
+    };
+
+    for (const total of [0.15, 0.35, 0.7]) {
+      const a = run(30, total);
+      const b = run(120, total);
+      expect(a.p.layer).toBe(b.p.layer);
+      expect(a.p.x).toBeCloseTo(b.p.x, 9);
+      expect(a.h.approaching).toBe(b.h.approaching);
+      // Before any layer-boundary jump, head coordinates also match to machine precision.
+      if (a.p.layer === 0) {
+        expect(a.last.hx).toBeCloseTo(b.last.hx, 9);
+        expect(a.last.hy).toBeCloseTo(b.last.hy, 9);
+      }
+    }
+  });
+
+  it('waits PARK_DELAY before parking between clicks, then approaches on resume', () => {
+    const p: PrintPos = { layer: 2, x: 0, work: 0 };
+    const [sx, sy] = headTarget(WIDTHS, 2, 0, true);
+    const h = headStateAt(sx, sy);
+    h.parked = false;
+    h.layer = 2;
+    h.idle = 0;
+
+    // Brief pause shorter than PARK_DELAY: stays over the bed and resumes immediately.
+    stepHeadPrint(p, h, WIDTHS, PARK_DELAY * 0.6, constant(3), false);
+    expect(h.parked).toBe(false);
+    p.work = 1;
+    const quick = stepHeadPrint(p, h, WIDTHS, 1 / 60, constant(3), false);
+    expect(quick.extruding).toBe(true);
+    expect(p.x).toBeGreaterThan(0);
+
+    // Longer idle (> PARK_DELAY): head parks, and the next click must approach first.
+    p.work = 0;
+    p.layer = 3;
+    p.x = 0;
+    for (let i = 0; i < 60; i++) stepHeadPrint(p, h, WIDTHS, 1 / 30, constant(3), false);
+    expect(h.parked).toBe(true);
+    expect(h.ease).toBe(EASE_PARK);
+
+    p.work = 2;
+    const first = stepHeadPrint(p, h, WIDTHS, 1 / 60, constant(3), false);
+    expect(first.extruding).toBe(false);
+    expect(h.approaching).toBe(true);
+    expect(h.ease).toBe(EASE_APPROACH);
+    expect(p.x).toBe(0);
+  });
+
+  it('keeps steady layer-to-layer ease unchanged and parks immediately on eject', () => {
+    const p: PrintPos = { layer: 0, x: 0.9, work: 12 };
+    const [sx, sy] = headTarget(WIDTHS, 0, 0.9, true);
+    const h = headStateAt(sx, sy);
+    h.parked = false;
+    h.layer = 0;
+    h.idle = 0;
+
+    // Crosses from layer 0 to layer 1 without pausing to approach.
+    const nextLayer = stepHeadPrint(p, h, WIDTHS, 0.1, constant(4), false);
+    expect(p.layer).toBe(1);
+    expect(nextLayer.extruding).toBe(true);
+    expect(h.approaching).toBe(false);
+    expect(h.ease).toBe(EASE_LAYER);
+
+    // Ejecting parks immediately without waiting for PARK_DELAY.
+    stepHeadPrint(p, h, WIDTHS, 0.05, constant(4), true);
+    expect(h.parked).toBe(true);
+    expect(h.ease).toBe(EASE_PARK);
   });
 });
 
