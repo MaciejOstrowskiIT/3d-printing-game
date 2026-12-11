@@ -247,3 +247,13 @@
     min-block-size: 34px;
   }
 }
+
+/* Keep the floating onboarding hint inside the left column on two-column desktop boards
+   so it never intercepts clicks on cards in the Workshop right column (#516). */
+@media (min-width: 1020px) {
+  .onboarding-hint {
+    right: auto;
+    margin: 0;
+    max-width: min(440px, calc((100vw - 340px - 56px) / 2));
+  }
+}

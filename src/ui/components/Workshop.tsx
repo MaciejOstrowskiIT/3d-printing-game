@@ -62,8 +62,8 @@ export function Workshop() {
         <div class="workshop-tools v-p">
           <div class="workshop-stack">
             <Investments />
-            {research && <ResearchPreview />}
             <Materials />
+            {research && <ResearchPreview />}
           </div>
           {v.support && <WorkshopSupport farm={v.farm} />}
         </div>
