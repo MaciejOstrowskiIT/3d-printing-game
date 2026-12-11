@@ -8,7 +8,8 @@
    the panel body so the close button remains reachable. */
 @media (max-width: 820px) {
   .hud > .hud-pop.hud-pop {
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    /* The raised Print button reaches 85 px above the screen's bottom edge: 88 leaves a 3 px gap (84 overlapped it by 1 px). */
+    bottom: calc(88px + env(safe-area-inset-bottom));
     max-height: min(var(--pop-max-h, 70vh), calc(70vh / var(--ui-scale, 1)));
     max-height: min(var(--pop-max-h, 70dvh), calc(70dvh / var(--ui-scale, 1)));
   }

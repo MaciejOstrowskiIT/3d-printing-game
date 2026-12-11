@@ -10,7 +10,8 @@ const renderBudget = { workshop: 850, space: 500 };
 // seen on CI where the same build measures ~1.3 ms locally at 6x). 12 ms still catches a real per-tick cost regression.
 const tickBudgetMs = 12;
 
-test.describe('mobile performance', () => {
+// @perf: timing budgets need the runner to itself, so CI runs this spec in its own job with one worker (deploy.yml).
+test.describe('mobile performance', { tag: '@perf' }, () => {
   // Both QA projects share Chromium. Use the mobile project with the requested iPhone SE dimensions.
   test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || !isMobile, 'CDP on mobile Chromium only');
   test.use({ viewport: { width: 375, height: 667 } });

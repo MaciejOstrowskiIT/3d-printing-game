@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { seededRng } from '../../src/core/ctx';
 import { createState } from '../../src/core/state';
 import { loadStage } from '../fixtures';
-import { expectHealthy, openSales, test } from '../helpers';
+import { expectHealthy, openSales, test, MIN_TAP } from '../helpers';
 
 const SHORT_LANDSCAPE = [
   ['Pad 7 (1067×620)', { width: 1067, height: 620 }],
@@ -83,14 +83,14 @@ for (const lang of ['pl', 'en'] as const) {
       expect(m.salesBottom, 'Sales dialog fits inside the viewport').toBeLessThanOrEqual(m.vh + 1);
 
       // Touch targets stay >= 44px on short landscape tablets.
-      expect(m.pbtnH, 'Print button >= 44px').toBeGreaterThanOrEqual(44);
-      expect(m.tabH, 'HUD tabs >= 44px').toBeGreaterThanOrEqual(44);
-      expect(m.swatchH, 'colour swatch height >= 44px').toBeGreaterThanOrEqual(44);
-      expect(m.swatchW, 'colour swatch width >= 44px').toBeGreaterThanOrEqual(44);
-      expect(m.priceBtnH, 'price adjustment buttons >= 44px').toBeGreaterThanOrEqual(44);
-      expect(m.priceInputH, 'price input >= 44px').toBeGreaterThanOrEqual(44);
-      expect(m.priceApplyH, 'price Apply button >= 44px').toBeGreaterThanOrEqual(44);
-      expect(m.settingsH, 'sidebar settings buttons >= 44px').toBeGreaterThanOrEqual(44);
+      expect(m.pbtnH, 'Print button >= 44px').toBeGreaterThanOrEqual(MIN_TAP);
+      expect(m.tabH, 'HUD tabs >= 44px').toBeGreaterThanOrEqual(MIN_TAP);
+      expect(m.swatchH, 'colour swatch height >= 44px').toBeGreaterThanOrEqual(MIN_TAP);
+      expect(m.swatchW, 'colour swatch width >= 44px').toBeGreaterThanOrEqual(MIN_TAP);
+      expect(m.priceBtnH, 'price adjustment buttons >= 44px').toBeGreaterThanOrEqual(MIN_TAP);
+      expect(m.priceInputH, 'price input >= 44px').toBeGreaterThanOrEqual(MIN_TAP);
+      expect(m.priceApplyH, 'price Apply button >= 44px').toBeGreaterThanOrEqual(MIN_TAP);
+      expect(m.settingsH, 'sidebar settings buttons >= 44px').toBeGreaterThanOrEqual(MIN_TAP);
 
       await expectHealthy(page);
     });

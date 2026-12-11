@@ -4,7 +4,7 @@ import { BAL } from '../../src/content/balance';
 import { exportSave } from '../../src/core/save';
 import { createState } from '../../src/core/state';
 import { loadStage, openAwaySummary, type Stage } from '../fixtures';
-import { openSales, test } from '../helpers';
+import { openSales, test, MIN_TAP } from '../helpers';
 
 /** WCAG 2.2 A and AA rules. Best-practice rules (landmark nesting and the like) are left out on purpose. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -248,7 +248,7 @@ test.describe('display overrides', () => {
     });
     expect(saveMetrics.scrollOverflow).toBeLessThanOrEqual(1);
     expect(saveMetrics.docOverflow).toBeLessThanOrEqual(1);
-    expect(saveMetrics.minHeight).toBeGreaterThanOrEqual(44);
+    expect(saveMetrics.minHeight).toBeGreaterThanOrEqual(MIN_TAP);
     expect(saveMetrics.outsideBox).toBe(false);
 
     // Import an alternate save to open SaveConflictDialog and verify cards stack cleanly on 360 px.

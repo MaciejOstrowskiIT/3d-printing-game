@@ -19,7 +19,8 @@ for (const { lang, locale, dict, textIndex } of languages) {
   test.describe(lang, () => {
     test.use({ locale });
 
-    test('plays the game to the ending and starts a new production line', async ({ page }, testInfo) => {
+    // @journey: ~45 s each, run in their own CI jobs (deploy.yml) so the regular shards stay short.
+    test('plays the game to the ending and starts a new production line', { tag: '@journey' }, async ({ page }, testInfo) => {
       test.setTimeout(90_000);
       // Set the game RNG before its store is created and keep calendar modifiers repeatable.
       await page.addInitScript({ content: `Math.random = (${seededRng.toString()})(1);` });

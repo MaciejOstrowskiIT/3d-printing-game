@@ -101,7 +101,8 @@ for (const { locale, accept, hint } of [
       expect(await box(page)).toEqual(before);
 
       await page.locator('.hud-notif .chip').click();
-      await expect(page.locator('.hud-pop.pop-notif .ev.story')).toBeVisible();
+      // The game keeps running, so another client's note may have arrived meanwhile: any story note will do.
+      await expect(page.locator('.hud-pop.pop-notif .ev.story').first()).toBeVisible();
     });
   });
 }

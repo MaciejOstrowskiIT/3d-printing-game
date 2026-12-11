@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { createState } from '../../src/core/state';
 import { loadStage } from '../fixtures';
-import { expectHealthy, test } from '../helpers';
+import { expectHealthy, test, MIN_TAP } from '../helpers';
 
 async function waitForLayout(page: Page) {
   await page.evaluate(async () => {
@@ -77,7 +77,7 @@ test.describe('attached HUD tab strip (#500)', () => {
 
       for (const tab of initial.tabs) {
         expect(tab.hasIcon, `icon on ${tab.id}`).toBe(true);
-        expect(tab.height, `touch target height on ${tab.id}`).toBeGreaterThanOrEqual(44);
+        expect(tab.height, `touch target height on ${tab.id}`).toBeGreaterThanOrEqual(MIN_TAP);
         expect(tab.scrollOverflow, `no truncation on ${tab.id}`).toBeLessThanOrEqual(1);
       }
 
