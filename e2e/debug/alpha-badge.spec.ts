@@ -7,8 +7,6 @@ const VIEWPORTS = [
   [834, 1194], [1024, 768], [1180, 700], [1280, 800], [1920, 1080], [3840, 2160],
 ] as const;
 
-
-
 type Box = { l: number; t: number; r: number; b: number };
 
 function overlap(a: Box, b: Box) {

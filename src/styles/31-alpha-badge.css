@@ -3,7 +3,7 @@
    screens) and scrolls away with the page. The title's h1 keeps clear of it. Phones keep the rules from
    13-extras.css / 18-orders.css. */
 @media (min-width: 821px) {
-  .app { position: relative; --side-w: 340px; }
+  .app { position: relative; }
   .app > .alpha-badge {
     position: absolute;
     top: 20px;
@@ -15,7 +15,6 @@
   .side .brand h1 { padding-inline-end: 56px; }
 }
 @media (orientation: landscape) and (min-width: 821px) and (max-height: 760px) {
-  .app { --side-w: 316px; }
   .app > .alpha-badge { top: 14px; left: calc(var(--side-w) - 24px); }
   .app > .alpha-badge.debug { top: 10px; }
 }
