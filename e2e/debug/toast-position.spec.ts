@@ -106,8 +106,10 @@ test.describe('phone', () => {
             d.clearNotes!();
             for (let i = 0; i < count; i++) d.pushNote!({ icon: '🔔', title: 'Test', body: `Toast #540 ${i + 1}` });
           }, n);
-          const toasts = page.locator('.note-toast', { hasText: 'Toast #540' });
-          await expect(toasts).toHaveCount(n);
+          // The game keeps running, so a real notification may join (or push one of these out of) the stack of three:
+          // what counts is how many toasts show, not whose they are.
+          const toasts = page.locator('.note-toast');
+          await expect.poll(() => toasts.count()).toBeGreaterThanOrEqual(n);
           await expect(page.locator('.note-toasts')).not.toHaveAttribute('data-under-hud', '');
           await expect(toasts.first()).toBeVisible();
           const stack = await box(page.locator('.note-toasts')), hud = await box(page.locator('.hud'));
