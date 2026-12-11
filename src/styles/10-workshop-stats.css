@@ -63,15 +63,11 @@
 .workshop-production .item>.buy,.workshop-sales .item>.buy{flex:0 0 auto;min-width:7.375rem}
 .workshop-production:has(>.ch:only-child){display:none}
 .workshop-sales .colors{padding:8px 10px}
-.workshop-sales .colors .sw{gap:6px}
-.workshop-sales .colors .sw button{width:32px;height:32px;min-height:32px}
-@media(max-width:820px){.workshop-sales .colors .sw button{width:44px;height:44px;min-height:44px}}
 .workshop-sales .colors .hint{min-block-size:2lh}
 .tile .sales-trend-label{display:flex;align-items:baseline;gap:4px}
 .sales-trend{display:inline-block;font:700 0.75rem/1 Barlow,sans-serif;flex:none}
 .sales-trend.up{color:var(--acc)}
 .sales-trend.down{color:var(--bad)}
-.sales-auto-price .sales-trend{margin-inline-start:4px}
 .sales-notes{margin-top:8px}
 .sales-notes p{margin:0}
 /* Reserve the same room for wrapping sales advice even when there is no advice to show. */

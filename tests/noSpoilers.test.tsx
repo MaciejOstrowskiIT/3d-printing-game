@@ -100,9 +100,9 @@ describe.each(['en', 'pl'] as const)('no countdowns to the next thing (%s)', lan
 
   it('does not say when the colour trend changes', () => {
     const c = renderHealthyApp(shop(), lang);
-    fireEvent.click(c.querySelector<HTMLElement>('.workshop-sales-button')!);
-    const colours = c.querySelector('.sales-dialog[open] .colors')!;
-    expect(colours.querySelector('.crow')?.textContent).toContain(lang === 'en' ? 'trending: red' : 'modny: ');
+    fireEvent.click(c.querySelector<HTMLElement>('.workshop-sales-button[data-tut=sales]')!);
+    const colours = c.querySelector('.sales-dialog[open] .sales-colour')!;
+    expect(colours.querySelector('.sw .hot .sw-name')?.textContent).toBe(lang === 'en' ? 'red' : 'czerwony');
     expect(colours.textContent).not.toMatch(durations);
   });
 

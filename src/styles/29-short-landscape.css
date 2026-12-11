@@ -72,8 +72,6 @@
 
   /* Sales dialog: compact vertical spacing with >=44px swatches and price buttons. */
   .workshop-sales .colors { margin-top: 6px; padding: 6px 8px; }
-  .workshop-sales .colors .sw { margin-top: 5px; gap: 6px; }
-  .workshop-sales .colors .sw button { width: 44px; height: 44px; min-height: 44px; }
   .workshop-sales .colors .hint { margin-top: 4px; }
   .price-editor { margin-top: 6px; gap: 4px; }
   .price-form { gap: 2px 6px; }
@@ -81,7 +79,6 @@
   .price-adjustments { gap: 4px; }
   .price-side button { min-height: 44px; }
   .sales-notes { margin-top: 6px; }
-  .sales-auto-price { margin-top: 6px; }
 
   /* Returning-player title screen on short landscape screens. */
   .title-screen:not(:has(.title-first)) { padding: 14px 16px; }

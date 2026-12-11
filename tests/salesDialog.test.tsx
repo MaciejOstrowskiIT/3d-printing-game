@@ -3,7 +3,9 @@ import { fireEvent, waitFor } from '@testing-library/preact';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { MODEL } from '../src/content/models';
 import { createState, type GameState } from '../src/core/state';
+import { stockPrice } from '../src/systems/inventory';
 import { activeFilter, filterModels, modelFilter, typeChips } from '../src/ui/components/workshop/modelFilter';
+import { bestPrice, marketOf } from '../src/ui/components/workshop/salesForecast';
 import { openSales, salesPick } from '../src/ui/components/workshop/salesPick';
 import { dialog, game } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
@@ -129,7 +131,7 @@ describe('Sales dialog', () => {
     expect(document.activeElement).toBe(close);
     // One model per dialog: no per-model picker inside.
     expect(dlg.querySelector('.seg')).toBeNull();
-    expect(dlg.querySelector('.price-form input, .sales-auto-price')).not.toBeNull();
+    expect(dlg.querySelector('.price-form input')).not.toBeNull();
 
     fireEvent(dlg, new Event('cancel', { cancelable: true }));
     await waitFor(() => expect(dlg.hasAttribute('open')).toBe(false));
@@ -173,6 +175,84 @@ describe('Sales dialog', () => {
     renderHealthyApp(shop(), 'en');
     openSales('keychain');
     expect(dialog.value).toBeNull();
+  });
+
+  it('shows the price trade-off and sets the best price from its quick button', async () => {
+    const c = renderHealthyApp(shop(), 'en');
+    fireEvent.click(tile(c, 'Figurine'));
+    const dlg = salesDialog(c);
+    await waitFor(() => expect(dlg.hasAttribute('open')).toBe(true));
+    expect([...dlg.querySelectorAll('.price-forecast dt')].map(d => d.textContent))
+      .toEqual(['Steady sales, pcs/min', 'Income /min', 'At best price /min']);
+    const presets = () => [...dlg.querySelectorAll<HTMLButtonElement>('.price-presets button')];
+    expect(dlg.querySelector('.price-presets')?.getAttribute('aria-label')).toBe('Quick prices');
+    expect(presets().map(b => b.querySelector('b')?.textContent)).toEqual(['Cheap', 'Best', 'Premium']);
+    const slider = dlg.querySelector<HTMLInputElement>('.price-slider input[type=range]')!;
+    expect(slider.getAttribute('aria-label')).toBe('Price, from half to double the best price');
+    expect(slider.disabled).toBe(false);
+    // No Manual / Auto switch before dynamic pricing is researched.
+    expect(dlg.querySelector('.price-mode')).toBeNull();
+
+    const best = bestPrice(marketOf(game.s, 'fig'))!;
+    fireEvent.click(presets()[1]);
+    expect(stockPrice(game.s, 'fig') * MODEL.fig.seconds).toBeCloseTo(best, 8);
+    await waitFor(() => expect(presets()[1].getAttribute('aria-pressed')).toBe('true'));
+    expect(slider.value).toBe('0');
+    expect(dlg.querySelector('.price-forecast .at-best')).not.toBeNull();
+  });
+
+  it('shows auto pricing as a mode: the controls stay in place but only the switch works', async () => {
+    const c = renderHealthyApp(shop({ done: ['autocena'], amOn: { autocena: true } }), 'en');
+    fireEvent.click(tile(c, 'Figurine'));
+    const dlg = salesDialog(c);
+    await waitFor(() => expect(dlg.hasAttribute('open')).toBe(true));
+    const mode = dlg.querySelector('.price-mode')!;
+    expect(mode.getAttribute('aria-label')).toBe('Pricing');
+    const [manual, auto] = [...mode.querySelectorAll('button')];
+    expect(auto.getAttribute('aria-pressed')).toBe('true');
+    expect(dlg.querySelector<HTMLInputElement>('.price-form input')!.disabled).toBe(true);
+    expect([...dlg.querySelectorAll<HTMLButtonElement>('.price-presets button, .price-side button')].every(b => b.disabled)).toBe(true);
+    expect(dlg.querySelector('.sales-notes .hint')?.textContent).toMatch(/^Auto pricing sets the price/);
+
+    fireEvent.click(manual);
+    expect(game.s.amOn.autocena).toBe(false);
+    await waitFor(() => expect(dlg.querySelector<HTMLInputElement>('.price-form input')!.disabled).toBe(false));
+    expect(manual.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('names every filament colour and marks the one in use and the trending one with its bonus', async () => {
+    const c = renderHealthyApp(shop({ col: 0, trend: 2, trendT: 120 }), 'en');
+    fireEvent.click(tile(c, 'Figurine'));
+    const dlg = salesDialog(c);
+    await waitFor(() => expect(dlg.hasAttribute('open')).toBe(true));
+    const swatches = () => [...dlg.querySelectorAll<HTMLButtonElement>('.sw button')];
+    expect(swatches().map(b => b.querySelector('.sw-name')?.textContent))
+      .toEqual(['white', 'black', 'red', 'blue', 'green', 'silk gold']);
+    expect(swatches().map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+    expect(swatches()[2].classList.contains('hot')).toBe(true);
+    expect(swatches()[2].querySelector('.sw-bonus')?.textContent).toBe('+30% trending colour, more buyers');
+    expect(swatches().filter(b => b.querySelector('.sw-bonus'))).toHaveLength(1);
+    // The dot has its own class, not the shared notification .dot that is placed absolutely in the corner (#514).
+    expect(swatches().every(b => b.querySelector('.sw-dot') && !b.querySelector('.dot'))).toBe(true);
+    expect(swatches()[0].querySelector('.sw-dot')?.textContent).toBe('✓');
+    const hint = () => dlg.querySelector('.sales-colour .hint')!;
+    expect(hint().textContent).toBe('red is in fashion now: switch to it for 30% more buyers on every model.');
+
+    fireEvent.click(swatches()[2]);
+    expect(game.s.col).toBe(2);
+    await waitFor(() => expect(hint().textContent).toBe('On trend: 30% more buyers for every model.'));
+    expect(hint().classList.contains('good')).toBe(true);
+    // No spoilers: nothing in the colour block says how long the trend lasts.
+    expect(dlg.querySelector('.sales-colour')?.textContent).not.toMatch(/\d+\s*(s|min|h)\b|changes in/);
+  });
+
+  it('says colour is only the look before colour trends start', async () => {
+    const c = renderHealthyApp(shop({ goal: 1, total: 10, mdls: ['fig'] }), 'en');
+    openSales();
+    const dlg = salesDialog(c);
+    await waitFor(() => expect(dlg.hasAttribute('open')).toBe(true));
+    expect(dlg.querySelector('.sw-bonus')).toBeNull();
+    expect(dlg.querySelector('.sales-colour .hint')?.textContent).toMatch(/^For now colour only changes the look\./);
   });
 
   it('uses Polish texts', async () => {

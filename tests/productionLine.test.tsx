@@ -2,6 +2,7 @@
 import { fireEvent, within } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { createState, type GameState } from '../src/core/state';
+import { salesPick } from '../src/ui/components/workshop/salesPick';
 import { dialog, game } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
@@ -53,6 +54,8 @@ describe('Production line tiles', () => {
     expect(dialog.value).toBeNull();
 
     fireEvent.click(bust.closest('.mtile')!.querySelector<HTMLElement>('.mbar i')!);
+    expect(dialog.value).toBe('sales');
+    expect(salesPick.value).toBe('bust');
     expect(c.querySelector('.sales-dialog[open] h2')?.textContent).toBe('Sales: Bust');
   });
 
