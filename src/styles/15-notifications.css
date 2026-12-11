@@ -56,10 +56,11 @@
   .hud-notif .chip.notif::after{content:'';position:absolute;inset:-8px 0}
   .hud-notif .chip.notif small{display:none}
   /* The bar only reaches the top of the screen once the page scrolls, so a toast hung under it popped up mid-screen
-     (#316). It is fixed where the stuck bar ends instead (hud/toastAnchor.ts: 116 px, lower only if the bar is taller),
-     so it never moves while the page scrolls (#540). While the bar scrolls up through that strip the toast is hidden in
-     place ([data-under-hud]) rather than covering the tiles (e2e/debug/toast-position.spec). The bar's backdrop filter
-     would be its containing block, so it is dropped while a toast shows, as for the panels (03-hud-cards.css). */
+     (#316). It is fixed where the stuck bar ends instead (hud/toastAnchor.ts: --toast-top, 116 px), or right under the
+     bar when the bar covers that spot. It never moves while the page scrolls (#540): during a scroll it is only hidden
+     while the bar passes over it ([data-under-hud]) and is placed again once the scroll stops
+     (e2e/debug/toast-position.spec). The bar's backdrop filter would be its containing block, so it is dropped while a
+     toast shows, as for the panels (03-hud-cards.css). */
   .hud:has(>.note-toasts){-webkit-backdrop-filter:none;backdrop-filter:none}
   .note-toasts{position:fixed;top:var(--toast-top,116px);max-height:var(--toast-max-h,none);align-content:start;overflow-y:auto;overscroll-behavior:contain}
   .note-toasts:is([data-no-room],[data-under-hud]){visibility:hidden}

@@ -1,13 +1,18 @@
 import { useLayoutEffect } from 'preact/hooks';
 import { uiScale, uiZoomFactor } from '../../uiScale';
 
-/** Phone toasts sit at a fixed spot near the top of the screen (#316): just under where the sticky HUD bar ends once it
- *  is stuck (109 px on every stage, so 116), never lower than that. The spot depends only on the layout, never on the
- *  scroll, so the toast does not move while the page scrolls (#540): repositioning it from scroll events lagged the
- *  compositor's scroll and made it jump between two anchors. */
+/** Phone toasts sit near the top of the screen (#316): at a fixed spot just under where the sticky HUD bar ends once it
+ *  is stuck (109 px on every stage, so 116). If the HUD covers that spot, the stack goes under the HUD instead.
+ *  The toast never moves while the page scrolls (#540): repositioning it from scroll events lagged the browser's own
+ *  scrolling and made it jump. During a scroll it stays where it is and is hidden while the HUD passes over it; once
+ *  the scroll has stopped it is placed again (moving at most once) and shown, so it is never left hidden at rest. */
 const TOP = 116, GAP = 6;
+/** Quiet time after the last scroll event that counts as the end of the scroll (momentum included). */
+export const SCROLL_SETTLE_MS = 120;
 
-/** Where the toast stack starts: under the stuck HUD bar (its height measured from the top of the scroll area). */
+type Box = { top: number; bottom: number };
+
+/** The fixed spot: under the stuck HUD bar (its height measured from the top of the scroll area). */
 export function toastTop(stuckHudBottom: number): number {
   return Math.max(TOP, Math.round(stuckHudBottom + GAP));
 }
@@ -17,10 +22,14 @@ export function toastMaxHeight(dockTop: number, top: number): number {
   return Math.max(0, Math.floor(dockTop - top - GAP));
 }
 
-/** While the HUD scrolls up through the strip where the toast sits, the toast would cover its tiles: it is hidden
- *  in place instead of being moved. Screen coordinates, any unit as long as both use the same. */
-export function hudCoversToast(hud: { top: number; bottom: number }, toast: { top: number; bottom: number }, gap = GAP): boolean {
+/** The HUD covers a toast (or is closer than the gap under it). Any unit, as long as both boxes use the same. */
+export function hudCoversToast(hud: Box, toast: Box, gap = GAP): boolean {
   return hud.top < toast.bottom + gap && hud.bottom > toast.top;
+}
+
+/** Where the stack rests once the page is still: the fixed spot, or right under the HUD when the HUD covers it. */
+export function restingTop(fixedTop: number, hud: Box, stackHeight: number): number {
+  return hudCoversToast(hud, { top: fixedTop, bottom: fixedTop + stackHeight }) ? Math.round(hud.bottom + GAP) : fixedTop;
 }
 
 export function useToastAnchor(count: number) {
@@ -32,40 +41,51 @@ export function useToastAnchor(count: number) {
     const dock = document.querySelector('.dock');
     if (!hud || !toasts || !dock) return;
     const scroller = hud.closest('.app') ?? document.documentElement;
-    let frame = 0;
-    // Only on a scroll: a read of two rects and an attribute toggle, no movement, so it can run right in the event.
+    let frame = 0, timer = 0, scrolling = false;
+    const set = (name: string, value: string) => { if (toasts.style.getPropertyValue(name) !== value) toasts.style.setProperty(name, value); };
+    // While a scroll runs: no movement, only hide the stack while the HUD passes over it.
     const cover = () => {
-      const z = uiZoomFactor();
-      toasts.toggleAttribute('data-under-hud', hudCoversToast(hud.getBoundingClientRect(), toasts.getBoundingClientRect(), GAP * z));
+      toasts.toggleAttribute('data-under-hud', hudCoversToast(hud.getBoundingClientRect(), toasts.getBoundingClientRect(), GAP * uiZoomFactor()));
     };
-    // Only when the layout changes (size of the HUD, dock, stack or window), never on a scroll.
-    const layout = () => {
+    // At rest (scroll ended, layout changed, a toast arrived): place the stack and show it.
+    const settle = () => {
       frame = 0;
       const dockRect = dock.getBoundingClientRect();
       if (!dockRect.height) return;
       const printRect = dock.querySelector('.pbtn')?.getBoundingClientRect();
       const dockTop = printRect?.height ? Math.min(dockRect.top, printRect.top) : dockRect.top;
       const z = uiZoomFactor();
-      const areaTop = Math.max(0, scroller.getBoundingClientRect().top);
-      const top = toastTop((areaTop + hud.getBoundingClientRect().height) / z);
+      const rect = hud.getBoundingClientRect();
+      const hudBox = { top: rect.top / z, bottom: rect.bottom / z };
+      const fixed = toastTop((Math.max(0, scroller.getBoundingClientRect().top) + rect.height) / z);
+      const height = Math.min(toasts.scrollHeight, toastMaxHeight(dockTop / z, fixed));
+      const top = restingTop(fixed, hudBox, height);
       const maxHeight = toastMaxHeight(dockTop / z, top);
-      toasts.style.setProperty('--toast-top', top + 'px');
-      toasts.style.setProperty('--toast-max-h', maxHeight + 'px');
+      set('--toast-top', top + 'px');
+      set('--toast-max-h', maxHeight + 'px');
       toasts.toggleAttribute('data-no-room', maxHeight === 0);
-      cover();
+      toasts.removeAttribute('data-under-hud');
     };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(layout); };
-    layout();
+    // A layout change during a scroll waits for the scroll to end, so nothing moves while the page moves.
+    const schedule = () => { if (!frame && !scrolling) frame = requestAnimationFrame(settle); };
+    const onScroll = () => {
+      scrolling = true;
+      cover();
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { scrolling = false; schedule(); }, SCROLL_SETTLE_MS);
+    };
+    settle();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(hud);
     observer?.observe(dock);
     observer?.observe(toasts);
-    document.addEventListener('scroll', cover, { passive: true, capture: true });
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     addEventListener('resize', schedule);
     return () => {
       observer?.disconnect();
-      document.removeEventListener('scroll', cover, true);
+      document.removeEventListener('scroll', onScroll, true);
       removeEventListener('resize', schedule);
+      clearTimeout(timer);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [count, scale]);

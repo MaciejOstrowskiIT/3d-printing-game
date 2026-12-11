@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hudCoversToast, toastMaxHeight, toastTop } from '../src/ui/components/hud/toastAnchor';
+import { hudCoversToast, restingTop, toastMaxHeight, toastTop } from '../src/ui/components/hud/toastAnchor';
 import { handleAppScrollKey, scrollPageToTop } from '../src/ui/scroll';
 
 describe('phone toast anchor (#316, #540)', () => {
@@ -15,7 +15,7 @@ describe('phone toast anchor (#316, #540)', () => {
     expect(toastMaxHeight(560, 116)).toBe(438);
     expect(toastMaxHeight(100, 116)).toBe(0);
   });
-  it('is hidden only while the HUD passes through the strip where the toast sits', () => {
+  it('is covered while the HUD passes through the strip where the toast sits', () => {
     const toast = { top: 116, bottom: 172 };
     expect(hudCoversToast({ top: 423, bottom: 532 }, toast)).toBe(false); // HUD low on the screen
     expect(hudCoversToast({ top: 0, bottom: 109 }, toast)).toBe(false); // HUD stuck at the top
@@ -23,6 +23,13 @@ describe('phone toast anchor (#316, #540)', () => {
     expect(hudCoversToast({ top: 40, bottom: 149 }, toast)).toBe(true);
     expect(hudCoversToast({ top: 175, bottom: 284 }, toast)).toBe(true); // within the gap under the toast
     expect(hudCoversToast({ top: 179, bottom: 288 }, toast)).toBe(false);
+  });
+  it('rests at the fixed spot, or right under the HUD when the HUD covers it, never hidden', () => {
+    expect(restingTop(116, { top: 423, bottom: 532 }, 56)).toBe(116);
+    expect(restingTop(116, { top: 0, bottom: 109 }, 56)).toBe(116);
+    expect(restingTop(116, { top: 150, bottom: 259 }, 56)).toBe(265);
+    expect(restingTop(116, { top: 220, bottom: 329 }, 56)).toBe(116);
+    expect(restingTop(116, { top: 220, bottom: 329 }, 200)).toBe(335); // a taller stack reaches the HUD
   });
 });
 
