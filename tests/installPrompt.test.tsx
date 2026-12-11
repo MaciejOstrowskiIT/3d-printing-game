@@ -8,8 +8,13 @@ import {
   startInstallPrompt,
   type BeforeInstallPromptEvent,
 } from '../src/platform/installPrompt';
+import { tutorialBase } from '../src/systems/tutorial';
 import { InstallOffer } from '../src/ui/components/side/install';
 import { prefs } from '../src/ui/i18n';
+import { platform } from '../src/ui/platform';
+import { game, tutorial, ui } from '../src/ui/store';
+
+const IOS_SAFARI_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 
 const origUserAgent = Object.getOwnPropertyDescriptor(navigator, 'userAgent');
 const origStandalone = Object.getOwnPropertyDescriptor(navigator, 'standalone');
@@ -44,6 +49,9 @@ function fireBeforeInstallPrompt(outcome: 'accepted' | 'dismissed' = 'accepted')
 beforeEach(() => {
   localStorage.clear();
   resetInstallPromptForTests();
+  tutorial.value = null;
+  game.reset();
+  ui(s => { s.goal = 1; });
   prefs.value = { lang: 'en', mute: true };
   setStandalone(false);
   setUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36');
@@ -51,7 +59,11 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   resetInstallPromptForTests();
+  tutorial.value = null;
+  game.reset();
+  ui(s => { s.goal = 0; });
   localStorage.clear();
   window.matchMedia = origMatchMedia;
   if (origUserAgent) Object.defineProperty(navigator, 'userAgent', origUserAgent);
@@ -154,6 +166,58 @@ describe('PWA InstallOffer', () => {
     Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
     const iosLegacyStandalone = render(<InstallOffer enabled />);
     expect(iosLegacyStandalone.container.innerHTML).toBe('');
+  });
+
+  it('hides both Chromium and iOS Safari offers during the tutorial without tracking shown', async () => {
+    tutorial.value = { step: 0, base: tutorialBase(game.s) };
+    const trackSpy = vi.spyOn(platform, 'track');
+    startInstallPrompt();
+    fireBeforeInstallPrompt();
+
+    const chromium = render(<InstallOffer enabled />);
+    expect(chromium.container.innerHTML).toBe('');
+    expect(trackSpy).not.toHaveBeenCalledWith('pwa_install_prompt', expect.objectContaining({ state: 'shown' }));
+
+    // Leaving the tutorial reveals the captured prompt without re-dispatching the event.
+    tutorial.value = null;
+    await chromium.findByRole('button', { name: 'Install the game' });
+    await waitFor(() => expect(trackSpy).toHaveBeenCalledWith('pwa_install_prompt', expect.objectContaining({ state: 'shown' })));
+    chromium.unmount();
+
+    resetInstallPromptForTests();
+    tutorial.value = { step: 0, base: tutorialBase(game.s) };
+    setUserAgent(IOS_SAFARI_UA);
+    startInstallPrompt();
+    const ios = render(<InstallOffer enabled />);
+    expect(ios.container.innerHTML).toBe('');
+  });
+
+  it('hides at goal 0 without tracking shown and appears when goal reaches 1 without re-dispatching', async () => {
+    ui(s => { s.goal = 0; });
+    const trackSpy = vi.spyOn(platform, 'track');
+    startInstallPrompt();
+    fireBeforeInstallPrompt();
+
+    const { container, findByRole, queryByRole } = render(<InstallOffer enabled />);
+    expect(container.innerHTML).toBe('');
+    expect(queryByRole('button', { name: 'Install the game' })).toBeNull();
+    expect(trackSpy).not.toHaveBeenCalledWith('pwa_install_prompt', expect.objectContaining({ state: 'shown' }));
+
+    ui(s => { s.goal = 1; });
+    await findByRole('button', { name: 'Install the game' });
+    await waitFor(() => expect(trackSpy).toHaveBeenCalledWith('pwa_install_prompt', expect.objectContaining({ state: 'shown' })));
+  });
+
+  it('hides the iOS Safari hint at goal 0 and shows it once goal reaches 1', async () => {
+    ui(s => { s.goal = 0; });
+    setUserAgent(IOS_SAFARI_UA);
+    startInstallPrompt();
+
+    const { container } = render(<InstallOffer enabled />);
+    expect(container.innerHTML).toBe('');
+
+    ui(s => { s.goal = 1; });
+    await waitFor(() => expect(container.textContent).toContain('Share → Add to Home Screen'));
   });
 
   it('renders nothing when __PAGES_PWA__ is false', () => {

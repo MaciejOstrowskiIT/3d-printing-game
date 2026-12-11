@@ -12,16 +12,19 @@ import {
 } from '../../../platform/installPrompt';
 import { track } from '../../analytics';
 import { prefs } from '../../i18n';
+import { tutorial, useS } from '../../store';
 
 /** Pages-only PWA install offer: native install button on Chromium, or a one-line Add to Home Screen hint on iOS Safari. */
 export function InstallOffer({ enabled = __PAGES_PWA__ }: { enabled?: boolean } = {}) {
+  const inTutorial = tutorial.value !== null;
+  const goal = useS(s => s.goal);
   const promptEvent = deferredInstallPrompt.value;
   const dismissed = installDismissed.value;
   const installed = appInstalled.value;
   const standalone = isStandaloneMode();
   const canPrompt = Boolean(promptEvent);
   const showIos = !canPrompt && isIosSafari();
-  const visible = enabled && !dismissed && !installed && !standalone && (canPrompt || showIos);
+  const visible = enabled && !inTutorial && goal >= 1 && !dismissed && !installed && !standalone && (canPrompt || showIos);
 
   const trackedPrompt = useRef<object | null>(null);
   useEffect(() => {
