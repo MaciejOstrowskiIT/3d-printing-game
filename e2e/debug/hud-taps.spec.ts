@@ -48,41 +48,81 @@ test.describe('phone', () => {
   test('a tap on the funds, stock and filament tiles opens the matching panel and a second tap closes it', async ({ page }) => {
     await start(page);
     await stickHud(page);
+    const scrim = page.locator('.hud-pop-scrim');
     for (const [label, id] of TILES) {
       const chip = tile(page, label);
       await chip.tap();
       const panel = page.locator('.hud-pop');
       await expect(panel).toHaveClass(new RegExp(`\\bpop-${id}\\b`));
       await expect(chip).toHaveAttribute('aria-expanded', 'true');
+      await expect(scrim).toBeVisible();
       await expectFullyVisible(page, panel);
-      await chip.tap();
+      // The modal scrim covers the HUD bar while a sheet is open, so tapping the tile again hits the scrim and closes it.
+      const cbox = (await chip.boundingBox())!;
+      await page.touchscreen.tap(cbox.x + cbox.width / 2, cbox.y + cbox.height / 2);
       await expect(panel).toHaveCount(0);
+      await expect(scrim).toHaveCount(0);
       await expect(chip).toHaveAttribute('aria-expanded', 'false');
     }
     await expectHealthy(page);
   });
 
-  test('a tap outside or on the close button closes a tile panel', async ({ page }) => {
+  test('a tap on the scrim or on the close button closes a tile panel without activating anything underneath', async ({ page }) => {
     await start(page);
     await stickHud(page);
     const panel = page.locator('.hud-pop');
+    const scrim = page.locator('.hud-pop-scrim');
     await tile(page, 'Filament').tap();
     await expect(panel).toHaveClass(/\bpop-fil\b/);
-    // Outside the panel and the tiles (every main tile opens something now, and total playtime is not in the bar).
-    // A point just above the panel, below the sticky bar: scrolling a page element to the middle of the screen would put it
-    // under the panel when the page layout changes.
+    await expect(scrim).toBeVisible();
+
+    // The scrim covers the full 375×667 viewport directly under the sheet.
+    const layers = await page.evaluate(() => {
+      const s = document.querySelector<HTMLElement>('.hud-pop-scrim')!;
+      const p = document.querySelector<HTMLElement>('.hud-pop')!;
+      const sr = s.getBoundingClientRect();
+      return {
+        top: sr.top,
+        left: sr.left,
+        width: sr.width,
+        height: sr.height,
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        scrimZ: Number(getComputedStyle(s).zIndex),
+        panelZ: Number(getComputedStyle(p).zIndex),
+      };
+    });
+    expect(layers.top).toBeLessThanOrEqual(0);
+    expect(layers.left).toBeLessThanOrEqual(0);
+    expect(layers.width).toBeGreaterThanOrEqual(layers.vw);
+    expect(layers.height).toBeGreaterThanOrEqual(layers.vh);
+    expect(layers.scrimZ).toBeLessThan(layers.panelZ);
+
+    // Tap directly over the dock Sales button: the scrim catches the tap, closes the sheet, and Sales stays closed.
+    const sales = (await page.locator('.dock [data-tut=sales]').boundingBox())!;
+    const hitClass = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className ?? '', {
+      x: sales.x + sales.width / 2,
+      y: sales.y + sales.height / 2,
+    });
+    expect(hitClass).toContain('hud-pop-scrim');
+    await page.touchscreen.tap(sales.x + sales.width / 2, sales.y + sales.height / 2);
+    await expect(panel).toHaveCount(0);
+    await expect(scrim).toHaveCount(0);
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+    // Also verify a tap above the sheet (over the workshop area) closes it without opening Sales.
+    await tile(page, 'Funds').tap();
+    await expect(panel).toHaveClass(/\bpop-funds\b/);
     const box = (await panel.boundingBox())!;
     await page.touchscreen.tap(box.x + box.width / 2, box.y - 24);
     await expect(panel).toHaveCount(0);
-    // The dismissing tap must not open Sales through a model tile's background; a real control under the tap (a tile's
-    // header button) still works, so close whatever it opened before the next check.
-    if (await page.locator('dialog[open]').count()) await page.keyboard.press('Escape');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
 
     await tile(page, 'Funds').tap();
     await expect(panel).toHaveClass(/\bpop-funds\b/);
     await panel.getByRole('button', { name: 'Close panel', exact: true }).tap();
     await expect(panel).toHaveCount(0);
+    await expect(scrim).toHaveCount(0);
   });
 
   test('the WebKit tap sequence (a touch press, then a click reported as a mouse) opens the panel', async ({ page }) => {
@@ -103,21 +143,27 @@ test.describe('phone', () => {
     await stickHud(page);
     const bell = page.locator('.hud-notif .chip.notif');
     const panel = page.locator('.hud-pop.pop-notif');
+    const scrim = page.locator('.hud-pop-scrim');
     await bell.tap();
     await expect(panel).toBeVisible();
+    await expect(scrim).toBeVisible();
     await expectFullyVisible(page, panel);
     await expect(panel.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
-    await bell.tap();
+    const bbox = (await bell.boundingBox())!;
+    await page.touchscreen.tap(bbox.x + bbox.width / 2, bbox.y + bbox.height / 2);
     await expect(panel).toHaveCount(0);
+    await expect(scrim).toHaveCount(0);
 
-    // Close button and a tap outside.
+    // Close button and a tap on the scrim outside the sheet.
     await bell.tap();
     await panel.getByRole('button', { name: 'Close panel', exact: true }).tap();
     await expect(panel).toHaveCount(0);
     await bell.tap();
     await expect(panel).toBeVisible();
-    await page.locator('.count').tap();
+    // Tap the scrim near the top of the viewport (immune to the notifications sheet growing upward as live events arrive).
+    await page.touchscreen.tap(16, 16);
     await expect(panel).toHaveCount(0);
+    await expect(scrim).toHaveCount(0);
     await expectHealthy(page);
   });
 
@@ -146,8 +192,10 @@ test.describe('desktop', () => {
     const panel = page.locator('.hud-pop');
     await funds.hover();
     await expect(panel).toHaveClass(/\bpop-funds\b/);
+    await expect(page.locator('.hud-pop-scrim')).toHaveCount(0);
     await funds.click();
     await expect(panel).toHaveClass(/\bpop-funds\b/);
+    await expect(page.locator('.hud-pop-scrim')).toHaveCount(0);
     await page.mouse.move(5, 700);
     await expect(panel).toHaveCount(0);
   });
