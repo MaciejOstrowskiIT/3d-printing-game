@@ -4,12 +4,15 @@ import { opsCap } from '../core/formulas';
 import type { GameState } from '../core/state';
 import { has } from '../core/state';
 
-/** The debug menu exists only when the page was opened with `?debug` in the link. Nothing changes for other players. */
-export const debugEnabled = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
+/** Pages (including staging), local development and QA offer the menu with `?debug`. */
+export const debugEnabled = (__PAGES_PWA__ || import.meta.env.DEV || import.meta.env.MODE === 'qa')
+  && typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
 
 /** Move the goal list to `index` (0..GOALS.length). Goals before it count as done; the unlocks that follow the goal appear. */
 export function jumpToGoal(s: GameState, index: number) {
   s.goal = Math.max(0, Math.min(GOALS.length, Math.floor(index)));
+  // Goal times are kept for goals passed; a jump back must drop the later ones, or the save no longer loads.
+  if (s.goalAt.length > s.goal) s.goalAt = s.goalAt.slice(0, s.goal);
 }
 
 /** Research every node of the Earth phase (or all of them, with the liftoff node: the game moves to space) without paying
@@ -38,6 +41,7 @@ export const GIFTS: DebugGift[] = [
 export const TEXT = {
   menu: 'Debug menu', title: 'Debug', close: 'Close',
   note: 'Changes are not saved: reload the page to get your real save back.',
+  noteStaging: 'Staging: changes are saved to the staging slot (if the state loads back), so a reload continues from here.',
   goal: 'Goal', jump: 'Jump', allDone: 'all done', now: (n: number) => `Now: goal ${n}.`,
   research: 'Research', earth: 'Unlock Earth', space: 'Unlock all + liftoff',
   resources: 'Resources', time: 'Time',

@@ -1,5 +1,5 @@
 import { bookCash, clearCurrentIncome } from '../systems/workshopStats';
-import { repayLoan, takeLoan } from '../systems/loan';
+import { recoverFilament, repayLoan, takeLoan } from '../systems/loan';
 import { sliceSystems } from './slices';
 import { setFleet } from '../systems/fleet';
 import { BAL } from '../content/balance';
@@ -70,7 +70,7 @@ export const SYSTEMS: System[] = [
 export type Action =
   | `rename-workshop:${string}`
   | 'calibrate' | 'dryer' | 'precision' | 'automat' | 'hint-dismiss'
-  | 'print' | 'spool' | 'auto' | 'farm' | 'panel' | 'mkt' | 'drone' | 'fab'
+  | 'print' | 'spool' | 'recover-filament' | 'auto' | 'farm' | 'panel' | 'mkt' | 'drone' | 'fab'
   | `spool:${string}`
   | 'pminus' | 'pplus' | `price:${string}:${PriceEdit}:${number}` | `loan:${number}` | 'repay' | 'oacc' | 'odec' | 'fix' | 'mevyes' | 'mevno' | 'tool'
   | 'proc1' | 'procmax' | 'mem1' | 'memmax' | 'rack' | 'boost' | 'adorder' | 'adrepair' | 'adfail' | 'prestige' | 'prestigeR' | 'offx2' | 'daily' | 'msgok' | 'cnotok' | 'qbuy' | 'qup'
@@ -168,6 +168,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       if (a === 'qbuy' || a === 'qup') { const ok = a === 'qbuy' ? buyQuantum(s, ctx) : upgradeQuantum(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'automat') return toggleAutoMaterial(s);
       if (a.startsWith('loan:')) { const ok = takeLoan(s, ctx, Number(a.slice(5))); if (ok) sfx(ctx, 'buy'); return ok; }
+      if (a === 'recover-filament') { const ok = recoverFilament(s); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a === 'repay') { const ok = repayLoan(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
       if (a.startsWith('day:')) return newDay(s, ctx, Number(a.slice(4)));
       if (a === 'rack') { const ok = buyRack(s, ctx); if (ok) sfx(ctx, 'buy'); return ok; }
@@ -194,13 +195,11 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       ctx.tally = tally;
       const revenueHistory: AwayRevenueInterval[] = [];
       let nextSample = s.ph === 1 && showSummary ? Math.ceil(elapsed / AWAY_REVENUE_INTERVALS) : Infinity;
-      let rem = elapsed, bonusRevenue = 0, idle = 0, sampledRevenue = 0;
+      let rem = elapsed, idle = 0, sampledRevenue = 0;
       let filamentOutAt = idleForFilament(s) ? 0 : null;
       while (rem > 0) {
-        const d = Math.min(1, rem), sold = s.sold, price = s.price;
+        const d = Math.min(1, rem);
         game.tick(d);
-        // Preserve the existing rewarded-ad amount while reporting the actual sales in the dialog.
-        bonusRevenue += (s.sold - sold) * (price + s.price) / 2;
         rem -= d;
         // Round sample boundaries up to simulation ticks so collecting them never changes the tick sizes.
         const end = elapsed - rem;
@@ -219,7 +218,7 @@ export function createGame(opts: { state?: GameState; rng?: () => number } = {})
       ctx.tally = undefined;
       const made = Math.floor(s.total - before.total);
       const sold = s.goal >= 1 ? s.sold - before.sold : 0;
-      grantOfflineBonus(s, elapsed, bonusRevenue, made);
+      grantOfflineBonus(s, elapsed, tally.revenue, made);
       if (!showSummary) return;
       const duration = '~' + Math.round(elapsed);
       const idleNote = idle >= BAL.offlineIdleNoteSeconds ? Math.round(idle) : undefined;

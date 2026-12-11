@@ -4,6 +4,7 @@ import { createGame } from '../src/core/game';
 import { demand, spoolPrice } from '../src/core/formulas';
 import { exportSave, importSave, migrate } from '../src/core/save';
 import { materialStock } from '../src/systems/materials';
+import extrasCss from '../src/styles/13-extras.css?raw';
 
 describe('print materials', () => {
   it('keeps historical filament as PLA and unlocks materials with progress', () => {
@@ -94,5 +95,9 @@ describe('print materials', () => {
     const game = createGame();
     expect(importSave(exportSave({ ...game.s, materialId: 'unknown' }))).toBeNull();
     expect(importSave(exportSave({ ...game.s, total: 150, materialStock: { petg: -1 } }))).toBeNull();
+  });
+
+  it('hides the keyboard-only bulk shortcut hint for coarse pointers without hover', () => {
+    expect(extrasCss).toMatch(/@media\s*\(hover:\s*none\)\s*and\s*\(pointer:\s*coarse\)\s*\{\s*\.material-shortcuts\s*\{\s*display:\s*none\s*;?\s*\}\s*\}/);
   });
 });

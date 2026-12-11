@@ -13,10 +13,12 @@ import { qualityTexts } from './pl/quality';
 import { researchTexts } from './pl/research';
 import { researchFilterTexts } from './pl/researchFilter';
 import { saveConflictTexts } from './pl/saveConflict';
+import { saveTransferTexts } from './pl/saveTransfer';
 import { sideTexts } from './pl/side';
 import { statsTexts } from './pl/stats';
 import { summaryTexts } from './pl/summary';
 import { tutorialTexts } from './pl/tutorial';
+import { uiScaleTexts } from './pl/uiScale';
 import { surveyTexts } from './pl/survey';
 import { workshopTexts } from './pl/workshop';
 import { workshopNameTexts } from './pl/workshopName';
@@ -39,10 +41,12 @@ export const pl = {
   ...researchTexts,
   ...researchFilterTexts,
   ...saveConflictTexts,
+  ...saveTransferTexts,
   ...sideTexts,
   ...statsTexts,
   ...summaryTexts,
   ...tutorialTexts,
+  ...uiScaleTexts,
   ...surveyTexts,
   ...workshopTexts,
   ...workshopNameTexts,

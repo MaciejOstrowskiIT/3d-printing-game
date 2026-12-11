@@ -19,7 +19,7 @@ describe('regular clients', () => {
     expect(CLIENTS.length).toBeGreaterThanOrEqual(5);
     expect(new Set(CLIENTS.map(c => c.id)).size).toBe(CLIENTS.length);
     for (const c of CLIENTS) {
-      for (const pair of [c.name, c.quote, ...c.series]) {
+      for (const pair of [c.name, c.orderName, ...c.series]) {
         expect(pair).toHaveLength(2);
         pair.forEach(s => expect(s.trim()).not.toBe(''));
       }

@@ -60,7 +60,19 @@ export const TREE: TreeNode[] = [
   { id: 'shaping', col: 0, row: 4, n: ['Input shaping', 'Input shaping'], d: ['Drukarki +50% szybciej.', 'Printers +50% faster.'], ops: 8500, req: ['hurt'], need: { label: ['12 drukarek', '12 printers'], value: s => s.auto, target: 12 }, fx: s => { s.spd *= 1.5; } },
   { id: 'farma', col: 0, row: 6, n: ['Projekt farmy drukarek', 'Printer farm design'], d: ['Odblokowuje farmy (60 drukarek) i zasilanie.', 'Unlocks farms (60 printers) and power.'], ops: 13500, zl: 5000, req: ['shaping'], need: { label: ['20 drukarek', '20 printers'], value: s => s.auto, target: 20 }, fx: s => { s.farmOn = true; } },
   { id: 'slicer', col: 0, row: 8, n: ['Slicer z AI', 'AI slicer'], d: ['Lepsze ścieżki: drukarki 2× szybsze.', 'Better paths: printers 2× faster.'], ops: 19500, req: ['farma'], need: { label: ['1 farma', '1 farm'], value: s => s.farm, target: 1 }, fx: s => { s.spd *= 2; } },
-  { id: 'replik', col: 0, row: 11, liftoff: true, n: ['Drukarka, która drukuje drukarki', 'A printer that prints printers'], d: ['Koniec pieniędzy. Lecisz w kosmos.', 'Money stops mattering. Into space.'], ops: 85000, zl: 3000000, req: ['slicer'], need: { label: ['8 farm', '8 farms'], value: s => s.farm, target: 8 }, fx: s => { s.ph = 2; s.fleet = {}; s.modelStock = {}; s.orderStock = {}; s.drones = 1; s.fabs = 1; s.tab = 'w'; s.ord = null; s.brk = 0; } },
+  { id: 'replik', col: 0, row: 11, liftoff: true, n: ['Drukarka, która drukuje drukarki', 'A printer that prints printers'], d: ['Koniec pieniędzy. Lecisz w kosmos.', 'Money stops mattering. Into space.'], ops: 85000, zl: 1500000, req: ['slicer'], need: { label: ['8 farm', '8 farms'], value: s => s.farm, target: 8 }, fx: s => {
+    s.ph = 2;
+    s.fleet = {};
+    s.modelStock = {};
+    s.orderStock = {};
+    s.curing = [];
+    s.drones = 1;
+    s.fabs = 1;
+    s.tab = 'w';
+    s.ord = null;
+    s.clientNote = null;
+    s.brk = 0;
+  } },
 
   { id: 'profil', col: 1, row: 1, n: ['Profil sprzedawcy', 'Seller profile'], d: ['Opinie i zdjęcia: popyt +30%.', 'Reviews and photos: demand +30%.'], ops: 300, need: { label: ['50 sprzedanych', '50 sold'], value: s => s.sold, target: 50 }, fx: s => { s.dem *= 1.3; } },
   { id: 'tiktok', col: 1, row: 2, n: ['Timelapse’y w sieci', 'Timelapse videos'], d: ['Filmiki z druku: popyt +50%.', 'Print videos: demand +50%.'], ops: 2600, req: ['profil'], need: { label: ['2 tys. figurek', '2K figurines'], value: s => s.total, target: 2000 }, fx: s => { s.dem *= 1.5; } },

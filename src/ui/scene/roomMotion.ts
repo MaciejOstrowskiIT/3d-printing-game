@@ -3,6 +3,7 @@
  *  restyle, lay out and repaint the page on every display frame (60+ a second), which on a phone cost more than the
  *  whole game. The motion matches the old keyframes; it is just sampled less often (ui/frameCap.ts). */
 import { frameGate } from '../frameCap';
+import { motionEffect } from '../i18n';
 
 const HEAD_S = 1.1, BLINK_S = 1.6;
 /** The old `steps(2,end)` blink between 1 and .25 opacity: four equal steps per period. */
@@ -50,7 +51,7 @@ export interface RoomMotion {
   /** Call after the scene markup was rebuilt. */
   rescan(): void;
   /** Only the active pools move, and all motion pauses off screen or with reduced motion. */
-  set(o: { activity: RoomActivity; onScreen: boolean; reduced: boolean }): void;
+  set(o: { activity: RoomActivity; onScreen: boolean }): void;
   destroy(): void;
 }
 
@@ -73,7 +74,7 @@ export function animateRoom(svg: SVGSVGElement): RoomMotion {
   let activity: RoomActivity = { fdm: false, resin: false, industrial: false, cure: false };
   let onScreen = true, reduced = false;
   // Each pool resumes where it paused, independently of the others.
-  let orbT = 0, last = performance.now(), raf = 0;
+  let orbT = 0, last = performance.now(), raf: number | undefined;
   const gate = frameGate();
   const num = (el: Element, k: string) => Number(el.getAttribute(k)) || 0;
   const poolOf = (el: Element) => pools.get(el.getAttribute('data-pool') as RoomPool) ?? pools.get('fdm')!;
@@ -110,9 +111,21 @@ export function animateRoom(svg: SVGSVGElement): RoomMotion {
       if (activity[pool] && (parts.heads.length || parts.lights.length)) active.push(parts);
     }
     if (onScreen && !reduced && (active.length || drones.length)) {
-      if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
-    } else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (raf === undefined) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    } else stop();
   };
+
+  const stop = () => {
+    if (raf === undefined) return;
+    cancelAnimationFrame(raf);
+    raf = undefined;
+  };
+  const dispose = motionEffect(value => {
+    if (value === reduced) return;
+    reduced = value;
+    redraw();
+    sync();
+  });
 
   return {
     rescan() {
@@ -126,11 +139,9 @@ export function animateRoom(svg: SVGSVGElement): RoomMotion {
       sync();
     },
     set(o) {
-      const changed = o.reduced !== reduced;
-      activity = o.activity; onScreen = o.onScreen; reduced = o.reduced;
-      if (changed) redraw();
+      activity = o.activity; onScreen = o.onScreen;
       sync();
     },
-    destroy() { cancelAnimationFrame(raf); raf = 0; },
+    destroy() { dispose(); stop(); },
   };
 }

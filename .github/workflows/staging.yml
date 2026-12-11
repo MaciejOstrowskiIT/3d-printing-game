@@ -1,0 +1,51 @@
+name: Staging
+
+# A push to the `staging` branch builds it and publishes the output to the deploy-only repo
+# MaciejOstrowskiIT/3d-printing-game-staging, which GitHub Pages serves at https://staging.printempire.eu/ (see AGENTS.md).
+# The source stays here; that repo only ever holds built files. Needs the secret STAGING_DEPLOY_KEY (a deploy key with
+# write access to the staging repo).
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: staging
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --outDir dist --emptyOutDir
+      - name: Publish to the staging repo
+        env:
+          STAGING_DEPLOY_KEY: ${{ secrets.STAGING_DEPLOY_KEY }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          test -n "$STAGING_DEPLOY_KEY" || { echo "STAGING_DEPLOY_KEY is not set"; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "$STAGING_DEPLOY_KEY" > ~/.ssh/staging_key
+          chmod 600 ~/.ssh/staging_key
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/staging_key -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 git@github.com:MaciejOstrowskiIT/3d-printing-game-staging.git out
+          find out -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R dist/. out/
+          echo staging.printempire.eu > out/CNAME
+          touch out/.nojekyll
+          cd out
+          git add -A
+          git diff --cached --quiet && { echo "Nothing changed"; exit 0; }
+          git -c user.name="staging-deploy" -c user.email="staging-deploy@users.noreply.github.com" commit -qm "Deploy staging ${SOURCE_SHA}"
+          git push

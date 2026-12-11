@@ -1,12 +1,43 @@
 import { describe, expect, it } from 'vitest';
+import { BAL } from '../src/content/balance';
 import { seededRng } from '../src/core/ctx';
 import { demand, rate1 } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
 import { canPrestige, patentsFor } from '../src/core/prestige';
+import { importSave, migrate, serialize } from '../src/core/save';
 import { createState } from '../src/core/state';
+import { adGateLeft } from '../src/systems/rewarded';
 import { playthrough } from './bot';
 
 const newGame = () => createGame({ rng: seededRng(5) });
+
+const keepLevels = [
+  { level: 1, projects: ['kamera', 'autobuy'] },
+  { level: 2, projects: ['kamera', 'autobuy', 'autocena', 'automkt'] },
+  { level: 3, projects: [
+    'kamera', 'autobuy', 'autocena', 'automkt', 'autodruk', 'autopkt',
+    'b2b', 'autooffer', 'autodaily', 'automodel', 'autobud',
+  ] },
+];
+
+describe('liftoff', () => {
+  it('clears curing jobs and the client note and leaves a loadable Space save', () => {
+    const g = newGame();
+    g.s.done.push('dysza', 'fw', 'hurt', 'shaping', 'farma', 'slicer');
+    g.s.farm = 8;
+    g.s.ops = 85_000;
+    g.s.zl = 3_000_000;
+    g.s.mdls.push('miniature');
+    g.s.curing.push({ id: 'miniature', w: 6, t: 1, p: 0, c: null });
+    g.s.clientNote = { id: 'gamer', step: 0 };
+
+    expect(g.act('t:replik')).toBe(true);
+    expect(g.s.ph).toBe(2);
+    expect(g.s.curing).toEqual([]);
+    expect(g.s.clientNote).toBeNull();
+    expect(importSave(serialize(g.s))).toMatchObject({ ph: 2, curing: [], clientNote: null });
+  });
+});
 
 describe('prestige', () => {
   it('pays out few patents at liftoff and many more at the end', () => {
@@ -60,13 +91,40 @@ describe('prestige', () => {
     expect(g.s.meta.patents).toBe(10 - 1 - 1 - 1 - 2);
   });
 
-  it('kept automation is unlocked at the start of a new line', () => {
+  it.each(keepLevels)('unlocks and enables Keep level $level projects on purchase', ({ level, projects }) => {
+    const g = newGame();
+    g.s.meta.patents = g.s.meta.earned = 19;
+    for (let i = 0; i < level; i++) expect(g.act('pat:keep')).toBe(true);
+    expect(g.s.meta.pat.keep).toBe(level);
+    expect([...g.s.done].sort()).toEqual([...projects].sort());
+    expect(g.s.amOn).toEqual(Object.fromEntries(projects.map(id => [id, true])));
+  });
+
+  it.each(keepLevels)('starts a new line with Keep level $level projects', ({ level, projects }) => {
     const g = newGame();
     Object.assign(g.s, { ph: 2, total: 1e9 });
-    g.s.meta.pat.keep = 2;
-    g.act('prestige');
-    expect(g.s.done).toEqual(expect.arrayContaining(['kamera', 'autobuy', 'autocena', 'automkt']));
-    expect(g.s.amOn.autobuy).toBe(true);
+    g.s.meta.pat.keep = level;
+    g.s.done.push('zarzad');
+    g.s.amOn.zarzad = true;
+    expect(g.act('prestige')).toBe(true);
+    expect([...g.s.done].sort()).toEqual([...projects].sort());
+    expect(g.s.amOn).toEqual(Object.fromEntries(projects.map(id => [id, true])));
+  });
+
+  it('retains global ad window and daily rescue cooldown without line-specific cooldowns', () => {
+    const g = newGame();
+    Object.assign(g.s, { ph: 2, total: 1e9, boostCd: 600 });
+    g.s.adWin = [BAL.adWindow - 600, BAL.adWindow - 60];
+    g.s.adCd = { dailyRescue: BAL.adDailyRescueCooldown - 100, rush: 420, repair: 300 };
+
+    expect(g.act('prestige')).toBe(true);
+    expect(g.s.adWin).toEqual([BAL.adWindow - 600, BAL.adWindow - 60]);
+    expect(adGateLeft(g.s)).toBeGreaterThan(0);
+    expect(g.s.adCd.dailyRescue).toBe(BAL.adDailyRescueCooldown - 100);
+    expect(g.s.adCd.repair).toBe(0);
+    expect(g.s.adCd.rush).toBeUndefined();
+    expect(g.s.boostCd).toBe(0);
+    expect(migrate(JSON.parse(serialize(g.s))).adWin).toEqual(g.s.adWin);
   });
 
   it('a second line with a typical set of patents is clearly faster', () => {

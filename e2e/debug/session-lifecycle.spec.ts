@@ -32,17 +32,18 @@ async function setHidden(page: Page, hidden: boolean) {
 }
 
 function trackIntervals() {
+  const browserWindow: Window = window;
   const active = new Set<number>();
-  const start = window.setInterval.bind(window);
-  const stop = window.clearInterval.bind(window);
+  const start = browserWindow.setInterval.bind(browserWindow);
+  const stop = browserWindow.clearInterval.bind(browserWindow);
   const publish = () => { document.documentElement.dataset.activeIntervals = String(active.size); };
-  window.setInterval = (...args) => {
+  browserWindow.setInterval = (...args) => {
     const id = start(...args);
     active.add(id);
     publish();
     return id;
   };
-  window.clearInterval = id => { active.delete(id ?? 0); publish(); stop(id); };
+  browserWindow.clearInterval = id => { active.delete(id ?? 0); publish(); stop(id); };
 }
 
 test.describe('session lifecycle', () => {

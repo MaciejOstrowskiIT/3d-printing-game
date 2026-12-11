@@ -107,9 +107,9 @@ describe('manual save transfer', () => {
   it('compares both saves, keeps the current game on dismissal, and loads only after a choice', async () => {
     dialog.value = 'save';
     render(<><SaveDialog /><SaveConflictDialog /></>);
-    const save = within(dom.getByRole('dialog', { name: 'Saved game' }));
+    const save = within(dom.getByRole('dialog', { name: 'Save & load' }));
     const code = exportSave(accountState);
-    fireEvent.input(save.getByRole('textbox', { name: 'Load a save' }), { target: { value: code } });
+    fireEvent.input(save.getByRole('textbox', { name: 'Import save' }), { target: { value: code } });
     fireEvent.click(save.getByRole('button', { name: 'Load' }));
     const compare = within(await dom.findByRole('dialog', { name: 'Compare saves' }));
     expect(compare.getAllByText('Last played')).toHaveLength(2);

@@ -10,6 +10,7 @@ import { act, game, ui, useDisplayS, useS } from '../../store';
 import { CardHead, Meter } from '../common';
 import { onTablistKey } from '../../tablist';
 import { useWide } from '../workshop/orders';
+import { uiScale, uiZoomFactor } from '../../uiScale';
 
 export function costText(n: TreeNode) {
   const c = n.ops ? [t('cOps', fmt(n.ops))] : [];
@@ -46,13 +47,13 @@ function Node({ n, hidden, col, row, mark, onFocusNode, onPin, onJump }: NodePro
   // Prerequisites that live in another branch are not always on screen (other page, narrow layout): name them here.
   const links = st === 'done' ? [] : [...(n.req ?? []).map(id => ({ id, alt: false })), ...(n.reqAny ?? []).map(id => ({ id, alt: true }))]
     .filter(l => NODE[l.id].col !== n.col);
-  const disabled = st !== 'ready' && st !== 'done';
+  const ready = st === 'ready';
   return (
     <div class={'ncell' + (hidden ? ' off' : '') + (mark ? ' ' + mark : '')} style={{ gridColumn: col + 1, gridRow: row }}
-      tabIndex={disabled ? 0 : undefined} aria-label={disabled ? n.n[li()] : undefined}
       onPointerEnter={e => { if (e.pointerType === 'mouse') onFocusNode(n.id); }} onPointerLeave={e => { if (e.pointerType === 'mouse') onFocusNode(null); }}
       onFocusIn={() => onFocusNode(n.id)} onFocusOut={() => onFocusNode(null)} onClick={e => { if ((e as unknown as PointerEvent).pointerType !== 'mouse') onPin(n.id); }}>
-      <button id={'n-' + n.id} class={'node ' + st + (prog?.memoryShort ? ' mem-short' : '')} disabled={disabled} onClick={() => act(`t:${n.id}`)}>
+      <button type="button" id={'n-' + n.id} class={'node ' + st + (prog?.memoryShort ? ' mem-short' : '')}
+        aria-disabled={ready ? undefined : 'true'} onClick={ready ? () => act(`t:${n.id}`) : undefined}>
         <b>{n.n[li()]}</b><small>{n.d[li()]}</small>
         <em class="rq">{requirement}</em>
         <em class="cs">{st === 'done' ? t('done') : costText(n)}</em>
@@ -85,16 +86,17 @@ function useTreeLines(treeRef: { current: HTMLDivElement | null }, svgRef: { cur
   const draw = () => {
     const tree = treeRef.current, svg = svgRef.current;
     if (!tree || !svg || !tree.offsetParent) return;
+    const z = uiZoomFactor();
     const tr = tree.getBoundingClientRect();
-    svg.setAttribute('width', String(tr.width));
-    svg.setAttribute('height', String(tr.height));
+    svg.setAttribute('width', String(tr.width / z));
+    svg.setAttribute('height', String(tr.height / z));
     let h = '';
     for (const n of TREE) for (const r of [...(n.req ?? []), ...(n.reqAny ?? [])]) {
       if (n.col === 3 && r === 'replik') continue;
       const A = tree.querySelector<HTMLElement>('#n-' + r), B = tree.querySelector<HTMLElement>('#n-' + n.id);
       if (!A?.offsetParent || !B?.offsetParent) continue;
       const a = A.getBoundingClientRect(), b = B.getBoundingClientRect();
-      const x1 = a.left + a.width / 2 - tr.left, y1 = a.bottom - tr.top, x2 = b.left + b.width / 2 - tr.left, y2 = b.top - tr.top, m = (y1 + y2) / 2;
+      const x1 = (a.left + a.width / 2 - tr.left) / z, y1 = (a.bottom - tr.top) / z, x2 = (b.left + b.width / 2 - tr.left) / z, y2 = (b.top - tr.top) / z, m = (y1 + y2) / 2;
       h += `<path class="${(A.classList.contains('done') ? 'on' : '') + (n.reqAny?.includes(r) ? ' alt' : '') + (path?.has(n.id) && path.has(r) ? ' hl' : '')}" d="M${x1} ${y1} C${x1} ${m} ${x2} ${m} ${x2} ${y2}"/>`;
     }
     svg.innerHTML = h;
@@ -111,6 +113,21 @@ type TreeFilter = 'now' | 'all' | 'done';
 /** Phones show the tree search from this many visible nodes on. */
 const SEARCH_FROM = 15;
 const FILTERS: [TreeFilter, 'trfNow' | 'trfAll' | 'trfDone'][] = [['now', 'trfNow'], ['all', 'trfAll'], ['done', 'trfDone']];
+// Match the single-branch rules in 05-responsive.css and 31-tablet-layout.css.
+const SINGLE_BRANCH = '(max-width: 820px), (min-width: 821px) and (max-width: 959px)';
+
+function useSingleBranch() {
+  const [single, setSingle] = useState(() => typeof matchMedia === 'function' && matchMedia(SINGLE_BRANCH).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const list = matchMedia(SINGLE_BRANCH);
+    const update = () => setSingle(list.matches);
+    update();
+    list.addEventListener?.('change', update);
+    return () => list.removeEventListener?.('change', update);
+  }, []);
+  return single;
+}
 
 /** Does a node pass the filter ("now" = can buy now, "done" = unlocked) and the search (name or effect, current language)? */
 export function treeMatch(status: string, n: TreeNode, filter: TreeFilter, query: string, lang: 0 | 1) {
@@ -146,12 +163,31 @@ function ReadyLine({ readyTotal, onGo }: { readyTotal: number; onGo: (id: string
 
 export function Tree() {
   const isWide = useWide();
+  const singleBranch = useSingleBranch();
   // Phones start on what can be bought now, or on everything while nothing can be bought yet (early game), so the
   // tab never opens on an empty list (#318). Wide screens show everything, as before.
   const [filterPick, setFilter] = useState<TreeFilter | null>(null);
   const [phoneDefault] = useState<TreeFilter>(() => (TREE.some(n => nodeShown(game.s, n) && nodeStatus(game.s, n) === 'ready') ? 'now' : 'all'));
   const filter = filterPick ?? (isWide ? 'all' : phoneDefault);
   const [query, setQuery] = useState('');
+  const [openPop, setOpenPop] = useState<'help' | 'filter' | null>(null);
+  const helpBtn = useRef<HTMLButtonElement>(null), filterBtn = useRef<HTMLButtonElement>(null);
+  const closePop = (restoreFocus = false) => {
+    const opener = openPop === 'help' ? helpBtn.current : openPop === 'filter' ? filterBtn.current : null;
+    setOpenPop(null);
+    if (restoreFocus) opener?.focus();
+  };
+  useEffect(() => {
+    if (isWide) setOpenPop(null);
+  }, [isWide]);
+  useLayoutEffect(() => {
+    if (!openPop) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') closePop(true); };
+    const away = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('.tree-pop, .tree-head-acts')) closePop(false); };
+    document.addEventListener('keydown', key);
+    document.addEventListener('pointerdown', away);
+    return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); };
+  }, [openPop]);
   const selectedBranch = useS(s => s.br);
   const doneKey = useS(s => s.done.join(','));
   const ready = useS(s => BRANCHES.map((_, c) => TREE.filter(n => n.col === c && nodeStatus(s, n) === 'ready').length).join(','));
@@ -162,23 +198,28 @@ export function Tree() {
   const pages = TREE_PAGES.map((cols, i) => ({ i, cols: cols.filter(c => allVisible.some(n => n.col === c)) })).filter(p => p.cols.length);
   const page = pages.find(p => p.cols.includes(selectedBranch)) ?? pages[0];
   const branches = page?.cols ?? [];
-  // On opening the phone tree, use the first page with ready research if the current page has none.
+  const allBranches = pages.flatMap(p => p.cols);
+  // On opening the phone tree, use the first branch with ready research if the current page has none.
   useLayoutEffect(() => {
     if (isWide || filter !== 'now' || branches.some(c => counts[c] > 0)) return;
-    const firstReadyBranch = pages.flatMap(p => p.cols).find(c => counts[c] > 0);
+    const firstReadyBranch = allBranches.find(c => counts[c] > 0);
     if (firstReadyBranch !== undefined) ui(s => { s.br = firstReadyBranch; });
   }, []);
-  const pageNodes = allVisible.filter(n => branches.includes(n.col));
+  const activeBranches = isWide ? branches : allBranches;
+  const scopeNodes = isWide ? allVisible.filter(n => branches.includes(n.col)) : allVisible;
   const lang = li();
   const matches = (n: TreeNode) => treeMatch(nodeStatus(game.s, n), n, filter, query, lang);
-  const visibleNodes = pageNodes.filter(matches);
-  const matchCount = (c: number) => visibleNodes.filter(n => n.col === c).length;
-  const br = branches.includes(selectedBranch) ? selectedBranch : branches[0];
-  // The open branch has no match (the default filter, or a search): open the first branch that has one.
-  const firstWithMatch = branches.find(c => matchCount(c) > 0);
+  const allMatched = scopeNodes.filter(matches);
+  const visibleNodes = isWide ? allMatched : allMatched.filter(n => branches.includes(n.col));
+  const matchCount = (c: number) => allMatched.filter(n => n.col === c).length;
+  const br = activeBranches.includes(selectedBranch) ? selectedBranch : activeBranches[0];
+  const empty = singleBranch ? matchCount(br) === 0 : visibleNodes.length === 0;
+  // When the filter, search query, or unlocked set changes and the open branch has no match, jump to the first branch that has one.
+  // Do not depend on `br` so manually tapping an empty branch chip stays on that branch instead of snapping back.
+  const firstWithMatch = activeBranches.find(c => matchCount(c) > 0);
   useEffect(() => {
     if (firstWithMatch !== undefined && matchCount(br) === 0) ui(s => { s.br = firstWithMatch; });
-  }, [filter, query, firstWithMatch, br, doneKey]);
+  }, [filter, query, doneKey]);
   // Rows with nothing visible yet collapse, so the tree has no empty gaps (row 1 holds the branch headers).
   const rows = [...new Set(visibleNodes.map(n => n.row))].sort((a, b) => a - b);
   const treeRef = useRef<HTMLDivElement>(null), svgRef = useRef<SVGSVGElement>(null);
@@ -188,14 +229,14 @@ export function Tree() {
   const [jump, setJump] = useState<string | null>(null);
   const active = pin ?? hover;
   const path = active ? pathOf(active) : null;
-  useTreeLines(treeRef, svgRef, doneKey + '|' + br + '|' + (page?.i ?? 0) + '|' + prefs.value.lang + '|' + (active ?? ''), path);
+  useTreeLines(treeRef, svgRef, doneKey + '|' + br + '|' + (page?.i ?? 0) + '|' + prefs.value.lang + '|' + uiScale.value + '|' + (active ?? ''), path);
   const jumpTo = (id: string) => { ui(s => { s.br = NODE[id].col; }); setPin(id); setJump(id); };
   useEffect(() => {
     if (!jump) return;
     const el = document.getElementById('n-' + jump) as HTMLButtonElement | null;
     if (!el?.offsetParent) return;
     el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    (el.disabled ? el.parentElement : el)?.focus({ preventScroll: true });
+    el.focus({ preventScroll: true });
     setJump(null);
   }, [jump, selectedBranch, doneKey]);
   const legend = (
@@ -207,23 +248,59 @@ export function Tree() {
       <span><i class="lg-alt" />{t('lgAlt')}</span>
     </div>
   );
+  const phoneFilterActive = query.trim().length > 0 || filter !== phoneDefault;
+  const showSearch = isWide || query.length > 0 || allVisible.length >= SEARCH_FROM;
+  const filterControls = (
+    <div class="tfilter">
+      <div class="seg" role="group" aria-label={t('trfLabel')}>
+        {FILTERS.map(([id, key]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(key)}</button>)}
+      </div>
+      {showSearch && <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
+        onInput={e => setQuery(e.currentTarget.value)} />}
+    </div>
+  );
   return (
-    <section class="card" data-note-destination="research" tabIndex={-1} style={{ marginTop: '14px' }}>
-      <CardHead title={t('tree')} />
-      {/* Phones (#317): the legend and the hint fold under one line, so the tree is not pushed down by six rows. */}
-      {isWide ? <>{legend}<p class="hint tree-hint">{t('tHint')}</p></> : (
-        <details class="tree-help">
-          <summary>{t('treeHelp')}</summary>
+    <section class="card tree-card" data-note-destination="research" tabIndex={-1} style={{ marginTop: '14px' }}>
+      <CardHead title={t('tree')} aside={isWide ? undefined : (
+        <div class="tree-head-acts">
+          <button ref={filterBtn} type="button" class={'tree-filter-btn' + (phoneFilterActive ? ' active' : '')}
+            aria-expanded={openPop === 'filter'} aria-controls="tree-filter-pop"
+            onClick={() => setOpenPop(p => (p === 'filter' ? null : 'filter'))}>
+            <span>{t('trfBtn')}</span>
+            {phoneFilterActive && <span class="tree-filter-dot" aria-hidden="true" />}
+          </button>
+          <button ref={helpBtn} type="button" class="tree-info-btn" aria-label={t('treeHelp')}
+            aria-expanded={openPop === 'help'} aria-controls="tree-help-pop"
+            onClick={() => setOpenPop(p => (p === 'help' ? null : 'help'))}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
+          </button>
+        </div>
+      )} />
+      {isWide && <>{legend}<p class="hint tree-hint">{t('tHint')}</p></>}
+      {!isWide && openPop === 'help' && (
+        <div id="tree-help-pop" class="tree-pop" role="region" aria-label={t('treeHelp')}>
           {legend}
           <p class="hint tree-hint">{t('tHintTouch')}</p>
-        </details>
+        </div>
+      )}
+      {!isWide && openPop === 'filter' && (
+        <div id="tree-filter-pop" class="tree-pop" role="region" aria-label={t('trfLabel')}>
+          {filterControls}
+        </div>
+      )}
+      {/* Keep an active search visible and clearable on phones even when the Filter popover is closed. */}
+      {!isWide && openPop !== 'filter' && query.length > 0 && (
+        <div class="tfilter tfilter-active-search">
+          <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
+            onInput={e => setQuery(e.currentTarget.value)} />
+        </div>
       )}
       {/* Always the same height (any of its texts), so the tree below never moves when something becomes ready. */}
       <ReadyLine readyTotal={readyTotal} onGo={id => {
         if (!treeMatch(nodeStatus(game.s, NODE[id]), NODE[id], filter, query, lang)) { setFilter('all'); setQuery(''); }
         jumpTo(id);
       }} />
-      {pages.length > 1 && (
+      {isWide && pages.length > 1 && (
         <div class="tpages" role="tablist" aria-label={t('tree')} onKeyDown={onTablistKey}>
           {pages.map(p => {
             const n = p.cols.reduce((a, c) => a + counts[c], 0);
@@ -235,20 +312,13 @@ export function Tree() {
           })}
         </div>
       )}
-      <div class="tfilter">
-        <div class="seg" role="group" aria-label={t('trfLabel')}>
-          {FILTERS.map(([id, key]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(key)}</button>)}
-        </div>
-        {/* Keep an active search visible after resizing to a phone. */}
-        {(isWide || query.length > 0 || allVisible.length >= SEARCH_FROM) && <input type="search" class="tsearch" value={query} placeholder={t('trfSearchHint')} aria-label={t('trfSearch')}
-          onInput={e => setQuery(e.currentTarget.value)} />}
-      </div>
+      {isWide && filterControls}
       <div class="brsel">
-        {branches.map(i => (
+        {(isWide ? branches : allBranches).map(i => (
           <button key={i} aria-pressed={i === br} onClick={() => ui(s => { s.br = i; })}>{BRANCHES[i][li()][0]}{counts[i] ? ` (${counts[i]})` : ''}</button>
         ))}
       </div>
-      {visibleNodes.length === 0 && <p class="hint tree-none">{t('trfNone')}</p>}
+      {empty && <p class="hint tree-none">{t('trfNone')}</p>}
       <div class="tscroll">
         <div class="tree" ref={treeRef} style={{ '--branch-count': branches.length }} onKeyDown={e => { if (e.key === 'Escape') setPin(null); }}>
           <svg ref={svgRef} />

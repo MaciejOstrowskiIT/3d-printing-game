@@ -27,9 +27,14 @@ export interface Platform {
 /** Shared localStorage helpers. Keys match the single-file version so players keep their progress. */
 export const GAME_KEY = 'drukarnia-v3';
 export const PREF_KEY = 'drukarnia-pref';
-export const storageGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-export const storageDelete = (k: string) => { try { localStorage.removeItem(k); } catch { /* private mode */ } };
-export const storageSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode or storage full */ } };
+/** True on the staging copy of the game (a preview of unmerged work): the staging.* host, or the old /staging/ path. Its
+ *  keys get a prefix so it never reads or overwrites a real save (the path copy shared an origin with the live game),
+ *  and it sends no statistics. */
+export const STAGING = typeof location !== 'undefined' && (/^staging\./.test(location.hostname ?? '') || /\/staging(\/|$)/.test(location.pathname));
+const key = (k: string) => (STAGING ? 'staging:' + k : k);
+export const storageGet = (k: string) => { try { return localStorage.getItem(key(k)); } catch { return null; } };
+export const storageDelete = (k: string) => { try { localStorage.removeItem(key(k)); } catch { /* private mode */ } };
+export const storageSet = (k: string, v: string) => { try { localStorage.setItem(key(k), v); } catch { /* private mode or storage full */ } };
 
 /** Injects an SDK script and resolves when it has loaded (or failed, so the game never hangs). */
 export function loadScript(src: string, timeoutMs = 8000): Promise<boolean> {

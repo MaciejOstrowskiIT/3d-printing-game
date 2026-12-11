@@ -32,6 +32,14 @@ assign yourself, and open the PR with `Closes #<issue>`.
   the file for their area, and for a new area add a new numbered file only. Two files with the same number are fine.
 - One feature per branch, branched from the latest `main`; rebase before opening the PR.
 
+## Staging (preview of unmerged work)
+`https://staging.printempire.eu/` serves the `staging` branch next to the live game. It is
+for proofs of concept the maintainer wants to look at before deciding. Staging PRs use **base `staging`**, not `main`
+(open them as drafts; they are never merged to `main` as they are, the real PR to `main` comes after the decision).
+A push to `staging` builds that branch and publishes the output to the deploy-only repo `3d-printing-game-staging` (workflow `staging.yml`, secret `STAGING_DEPLOY_KEY`), which Pages serves on the subdomain; it takes a minute or two. Do not edit that repo by hand.
+The staging copy has its own save slot (keys are prefixed `staging:`), sends no analytics and shows STAGING in the
+corner badge; use `?debug` to jump to a game stage. Keep `staging` up to date: merge `main` into it, never the other way.
+
 ## In flight
 There is no table in this file any more: it conflicted on every parallel PR. Open PRs are the source of truth.
 - Before you start: `gh pr list --state open` and skim the titles; for overlap, `gh pr diff <n> --name-only`.

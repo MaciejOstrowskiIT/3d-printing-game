@@ -1,0 +1,17 @@
+/* Standalone Weekly challenges card in the Workshop support column (workshop/weekly.tsx, #360). */
+.weekly-card .ch{flex-wrap:wrap;gap:6px 10px;align-items:center}
+.wk-bonus{font-size:0.78125rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--orS);color:var(--orT);font-variant-numeric:tabular-nums}
+.wk-bonus.done{background:var(--accS);color:var(--acc)}
+.wk-list{display:grid;gap:8px}
+.wk-row{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sub)}
+.wk-row.done{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:var(--accS)}
+.wk-ico{font-size:1.125rem;line-height:1.375rem;text-align:center}
+.wk-row.done .wk-ico{color:var(--acc);font-weight:700}
+.wk-main{display:grid;gap:4px;min-width:0}
+.wk-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wk-top b{font:700 1rem/1.2 "Barlow Condensed",sans-serif}
+.wk-reward{font-size:0.78125rem;font-weight:600;color:var(--orT);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wk-reward.done{color:var(--acc)}
+.wk-desc{margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;font-size:0.8125rem;line-height:1.35;color:var(--mute)}
+.wk-prog{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);white-space:nowrap}
+.wk-meter .meter{block-size:5px;margin:2px 0 0}

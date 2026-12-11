@@ -6,10 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only by default: build and e2e also run on pull requests. Only the deploy job gets the Pages permissions.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -34,15 +33,36 @@ jobs:
           VITE_UMAMI_ENDPOINT: ${{ vars.UMAMI_ENDPOINT }}
           # Bug report worker (infra/report-worker); empty falls back to an Umami event.
           VITE_REPORT_ENDPOINT: ${{ vars.REPORT_ENDPOINT }}
+          # Save transfer worker (infra/transfer-worker); empty hides the short transfer code.
+          VITE_TRANSFER_ENDPOINT: ${{ vars.TRANSFER_ENDPOINT }}
+      - name: Check the Pages JavaScript budget
+        run: node scripts/check-pages-bundle.mjs
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
+      # Rebuild dist without deployment env vars (no analytics consent prompt or live endpoints) and build QA once for
+      # all e2e shards, matching what each shard previously built. Typecheck and balance simulation already ran above.
+      - name: Build release and QA artifacts for e2e
+        if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
+        run: |
+          npx vite build
+          npm run build:qa
+      - name: Upload Playwright build artifacts
+        if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-builds
+          path: |
+            dist/
+            dist-qa/
+          if-no-files-found: error
+          retention-days: 1
 
   e2e:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
     # Playwright in Chromium: desktop and phone projects, the QA debug specs and the bot playthrough. The whole suite
-    # runs on every merge, split over parallel shards (same tests, shorter wall time). The deploy job waits for all shards.
+    # except the @layout stability checks (layout.yml) runs on every merge, split over parallel shards (same tests, shorter wall time). The deploy job waits for all shards.
     needs: build
     name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
@@ -58,6 +78,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Download Playwright build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-builds
       - name: Read the Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -73,7 +97,10 @@ jobs:
       - name: Install Chromium system dependencies
         if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
+      # The slow layout stability checks (@layout) run nightly in layout.yml instead of blocking the deploy.
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4 --grep-invert @layout
+        env:
+          PW_PREBUILT: '1'
       - name: Upload the Playwright report and traces
         if: failure()
         uses: actions/upload-artifact@v4
@@ -89,6 +116,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: [build, e2e]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

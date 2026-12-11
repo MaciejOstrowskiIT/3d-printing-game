@@ -9,7 +9,6 @@ import { log, sfx, type Ctx } from '../core/ctx';
 import { feedstock, gpu, model, rate1, spoolPrice, unitCost } from '../core/formulas';
 import { has, type GameState } from '../core/state';
 import { fillOrder } from './orders';
-import { stockedAlternative } from './filament';
 import { addMaterial, materialStock } from './materials';
 import { polishPremium } from './qualityPolish';
 
@@ -99,12 +98,4 @@ export function productionSystem(s: GameState, dt: number, ctx: Ctx) {
   for (const { m, rate } of groups) if (rate > 0) printWork(s, ctx, rate * dt * fraction, m);
 
   if (s.fil < g && !s.warn && s.total > 0) { s.warn = true; log(s, ctx, 'noFil'); sfx(ctx, 'alert', 'filament'); }
-
-  // Soft-lock guard: with no filament (not even another material in stock), no stock and no money,
-  // the supplier gives a spool on credit.
-  if (s.fil < g && s.inv < 1 && s.zl < spoolPrice(s) && s.zl > -spoolPrice(s) * 4 && s.total > 0 && !(s.ord && s.ord.acc) && !stockedAlternative(s)) {
-    bookCash(s, 'filament', spoolPrice(s));
-    s.fil += s.spoolG;
-    log(s, ctx, 'credit');
-  }
 }

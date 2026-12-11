@@ -64,14 +64,25 @@ export const crazyGamesPlatform: Platform = {
   savePrefs: json => store.set(PREF_KEY, json),
   get rewardedAvailable() { return !!sdk; },
   showRewardedAd() {
-    if (!sdk) return Promise.resolve(false);
+    const current = sdk;
+    if (!current) return Promise.resolve(false);
     return new Promise(resolve => {
-      const done = (ok: boolean) => { adState.playing = false; resolve(ok); };
-      safe(() => sdk!.ad.requestAd('rewarded', {
-        adStarted: () => { adState.playing = true; },
-        adFinished: () => done(true),
-        adError: () => done(false), // also fires when no ad was available
-      }));
+      let settled = false;
+      const done = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        adState.playing = false;
+        resolve(ok);
+      };
+      try {
+        current.ad.requestAd('rewarded', {
+          adStarted: () => { if (!settled) adState.playing = true; },
+          adFinished: () => done(true),
+          adError: () => done(false), // also fires when no ad was available
+        });
+      } catch {
+        done(false);
+      }
     });
   },
   track: event => { if (event === 'goal' || event === 'liftoff') safe(() => sdk?.game.happytime?.()); },

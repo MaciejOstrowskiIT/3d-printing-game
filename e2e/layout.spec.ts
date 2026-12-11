@@ -9,7 +9,7 @@ const MAX_CLS = 0.02;
 const MAX_VERTICAL_SHIFT = 2;
 const WATCHED = '.content .card, .content .buy, .hud, .hud .tabs, .dock, .side > .pbtn, .dock .pbtn';
 
-async function measureIdleLayout(page: Page) {
+async function measureIdleLayout(page: Page, seconds = IDLE_SECONDS) {
   return page.evaluate(async ({ seconds, watched }) => {
     type ShiftEntry = PerformanceEntry & {
       value: number;
@@ -95,7 +95,7 @@ async function measureIdleLayout(page: Page) {
     } finally {
       observer.disconnect();
     }
-  }, { seconds: IDLE_SECONDS, watched: WATCHED });
+  }, { seconds, watched: WATCHED });
 }
 
 function clsScore(shifts: { time: number; value: number }[]) {
@@ -114,8 +114,61 @@ function clsScore(shifts: { time: number; value: number }[]) {
 
 test.describe.configure({ mode: 'parallel' });
 
+test('Workshop tools fill the board before Sales unlocks', async ({ page, isMobile }) => {
+  const widths = isMobile ? [390] : [1170, 960, 1440, 1740];
+  const setWidth = (width: number) => page.setViewportSize({ width, height: 800 });
+  await setWidth(widths[0]);
+  await page.goto('/#debug');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+
+  const board = page.locator('.workshop-board');
+  const core = board.locator('.workshop-core');
+  const tools = board.locator('.workshop-tools');
+  const materials = tools.locator('.materials');
+  const sales = core.locator('.workshop-sales');
+  await expect(materials).toBeVisible();
+  await expect(sales).toHaveCount(0);
+  for (const width of widths) {
+    await setWidth(width);
+    const boardBox = (await board.boundingBox())!;
+    const materialsBox = (await materials.boundingBox())!;
+    expect(materialsBox.width).toBeCloseTo(boardBox.width);
+    if (!isMobile) expect(materialsBox.y).toBeCloseTo(boardBox.y);
+  }
+
+  await page.evaluate(() => {
+    const debug = window.__drk!;
+    debug.load({ ...debug.state(), goal: 1, total: 10 });
+  });
+  if (isMobile) {
+    const investments = tools.locator('.workshop-production');
+    await expect(investments).toBeVisible();
+    expect((await investments.boundingBox())!.y).toBeGreaterThan((await materials.boundingBox())!.y);
+    await page.locator('.dock').getByRole('button', { name: 'Sales', exact: true }).click();
+    await expect(sales).toBeVisible();
+    await expect(tools).toBeHidden();
+  } else {
+    await expect(sales).toBeVisible();
+    for (const width of widths) {
+      await setWidth(width);
+      const { x, y, width: coreWidth } = (await core.boundingBox())!;
+      const toolsBox = (await tools.boundingBox())!;
+      if (width < 1020) {
+        expect(toolsBox.x).toBeCloseTo(x);
+        expect(toolsBox.y).toBeGreaterThan(y);
+      } else {
+        expect(toolsBox.x).toBeGreaterThan(x + coreWidth);
+        expect(toolsBox.y).toBeCloseTo(y);
+        expect(coreWidth / toolsBox.width).toBeCloseTo(width === 1440 ? 2 : 1);
+      }
+    }
+  }
+});
+
 for (const stage of stages) {
-  test(`${stage} stays stable during 20 seconds of live play`, async ({ page, isMobile }, testInfo) => {
+  // Tagged @layout: about 20 s of live play per case, so the deploy skips it and .github/workflows/layout.yml runs it
+  // nightly and on demand.
+  test(`${stage} stays stable during 20 seconds of live play`, { tag: '@layout' }, async ({ page, isMobile }, testInfo) => {
     test.setTimeout(45_000);
     await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1280, height: 800 });
     await page.addInitScript({ content: `Math.random = (${seededRng.toString()})(1);` });
@@ -171,3 +224,146 @@ for (const stage of stages) {
     expect.soft([...overflows].slice(0, 8), 'Horizontal overflow (element and sample second)').toEqual([]);
   });
 }
+
+test('the station shows a breakdown and recovers without moving controls', { tag: '@layout' }, async ({ page, isMobile }) => {
+  const lang = isMobile ? 'pl' : 'en';
+  await page.setViewportSize(isMobile ? { width: 360, height: 800 } : { width: 1163, height: 728 });
+  await page.addInitScript(lang => {
+    localStorage.setItem('drukarnia-pref', JSON.stringify({ lang, textScale: 130, mute: true }));
+    Math.random = () => 0.5;
+  }, lang);
+  await page.goto('/#debug');
+  await expect(page.locator('.title-screen')).toBeVisible();
+  await page.waitForFunction(() => Boolean(window.__drk));
+  await page.evaluate(() => {
+    const debug = window.__drk!;
+    debug.advanceBot!(0);
+    // At 0.6 pieces/s before the fault, the main model would cross the progress-meter cutoff.
+    debug.load({
+      v: debug.state().v, goal: 6, auto: 3, total: 500, fil: 1e5,
+      mdls: ['fig', 'keychain'], fleet: { keychain: 1 }, brkT: 0.1, ordT: 100, mevT: 100,
+    });
+  });
+  const rate = page.locator('.station-rate strong');
+  await expect(rate).toBeVisible();
+
+  const result = await page.evaluate(async () => {
+    const debug = window.__drk!;
+    const painted = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await document.fonts.ready;
+    await painted();
+    const shifts: { time: number; value: number }[] = [];
+    const collect = (entries: PerformanceEntry[]) => {
+      for (const entry of entries as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+        if (!entry.hadRecentInput) shifts.push({ time: entry.startTime, value: entry.value });
+      }
+    };
+    const observer = new PerformanceObserver(list => collect(list.getEntries()));
+    observer.observe({ type: 'layout-shift' });
+    const sample = () => {
+      const { y, height } = document.querySelector('.station-readout')!.getBoundingClientRect();
+      return {
+        y, height,
+        hudY: document.querySelector('.hud')!.getBoundingClientRect().y,
+        rate: document.querySelector('.station-rate strong')!.textContent!,
+      };
+    };
+    const healthy = sample();
+    debug.step(0.25);
+    await painted();
+    const fault = document.querySelector('.station-state')!.textContent;
+    const toasts = [...document.querySelectorAll('.note-toast-text b')].map(toast => toast.textContent);
+    const broken = sample();
+    debug.act('fix');
+    await painted();
+    const repaired = sample();
+    collect(observer.takeRecords());
+    observer.disconnect();
+    return { healthy, broken, repaired, fault, toasts, shifts };
+  });
+
+  expect(result.fault).toBe(isMobile ? 'Awaria (−28%)' : 'Breakdown (−28%)');
+  expect(result.toasts).toContain(isMobile ? 'Tempo druku automatycznego −28%' : 'Automatic output −28%');
+  expect(parseFloat(result.broken.rate.replace(',', '.'))).toBeLessThan(parseFloat(result.healthy.rate.replace(',', '.')));
+  expect(result.broken).toEqual({ ...result.healthy, rate: result.broken.rate });
+  expect(result.repaired).toEqual(result.healthy);
+  expect(clsScore(result.shifts)).toBeLessThan(MAX_CLS);
+});
+
+test('completing a special order stays stable during live play', { tag: '@layout' }, async ({ page, isMobile }) => {
+  test.setTimeout(30_000);
+  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+  await page.addInitScript({ content: `Math.random = (${seededRng.toString()})(1);` });
+  await page.clock.setFixedTime(new Date('2026-02-03T12:00:00Z'));
+  await page.goto('/#debug');
+  await expect(page.locator('.title-screen')).toBeVisible();
+  await loadStage(page, 'workshop');
+  await page.evaluate(() => {
+    const s = window.__drk!.state();
+    window.__drk!.load({
+      ...s,
+      goal: Math.max(s.goal, 4),
+      auto: Math.max(s.auto, 20),
+      mdl: 'fig',
+      fleet: {},
+      fil: 1e6,
+      clients: {},
+      clientNote: null,
+      ord: { n: 20, got: 15, time: 90, left: 60, offer: 0, acc: true, c: 2, pay: 500 },
+    });
+  });
+  await expect(page.locator('.orders-card')).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  const heightBefore = await page.locator('.orders-card').evaluate(e => Math.round(e.getBoundingClientRect().height));
+
+  const { samples, shifts } = await measureIdleLayout(page, 5);
+  const cls = clsScore(shifts);
+  const baseline = new Map(samples[0].boxes.map(box => [box.id, box.y]));
+  const violations: { name: string; px: number; second: number }[] = [];
+  for (const [second, sample] of samples.entries()) {
+    for (const { id, name, y } of sample.boxes) {
+      if (!baseline.has(id)) baseline.set(id, y);
+      const px = Math.abs(y - baseline.get(id)!);
+      if (px > MAX_VERTICAL_SHIFT) violations.push({ name, px, second });
+    }
+  }
+  const note = await page.evaluate(() => window.__drk!.state().clientNote);
+  const heightAfter = await page.locator('.orders-card').evaluate(e => Math.round(e.getBoundingClientRect().height));
+
+  expect(note).not.toBeNull();
+  expect(heightAfter).toBe(heightBefore);
+  expect(cls, `CLS sources: ${[...new Set(shifts.flatMap(shift => shift.sources))].join(', ')}`).toBeLessThan(MAX_CLS);
+  expect(violations).toEqual([]);
+});
+
+test('360 px at 130% text scale stays stable without horizontal overflow', { tag: '@layout' }, async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Narrow phone viewport check');
+  test.setTimeout(30_000);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'en', textScale: 130, mute: true }));
+  });
+  await page.addInitScript({ content: `Math.random = (${seededRng.toString()})(1);` });
+  await page.clock.setFixedTime(new Date('2026-02-03T12:00:00Z'));
+  await page.goto('/#debug');
+  await expect(page.locator('.title-screen')).toBeVisible();
+  await loadStage(page, 'workshop');
+  await expect(page.locator('html')).toHaveAttribute('data-text-scale', '130');
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+
+  const { samples, shifts } = await measureIdleLayout(page, 5);
+  const cls = clsScore(shifts);
+  const overflows = new Map<string, number>();
+  for (const [second, sample] of samples.entries()) {
+    if (sample.scrollWidth > sample.clientWidth) overflows.set(`document ${sample.scrollWidth}px > ${sample.clientWidth}px`, second);
+    for (const element of sample.offenders) if (!overflows.has(element)) overflows.set(element, second);
+  }
+  expect(cls, `CLS sources: ${[...new Set(shifts.flatMap(shift => shift.sources))].join(', ')}`).toBeLessThan(MAX_CLS);
+  expect([...overflows], 'Horizontal overflow at 360 px / 130%').toEqual([]);
+});

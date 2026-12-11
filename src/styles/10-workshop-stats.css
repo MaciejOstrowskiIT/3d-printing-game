@@ -1,20 +1,20 @@
 /* Workshop results use the same colors and numerals as the production console. */
 .workshop-stats h2{margin:0}
-.stats-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0;background:transparent;border:0;text-align:left;font:700 22px "Barlow Condensed",Barlow,sans-serif}
+.stats-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0;background:transparent;border:0;text-align:left;font:700 1.375rem "Barlow Condensed",Barlow,sans-serif}
 .stats-summary{display:flex;align-items:center;justify-content:flex-end;gap:8px;text-align:right}
-.stats-summary small,.stats-totals small{color:var(--mute);font:600 13px Barlow,sans-serif}
+.stats-summary small,.stats-totals small{color:var(--mute);font:600 0.8125rem Barlow,sans-serif}
 .stats-summary i{font-style:normal;color:var(--mute)}
-.stats-money{font:700 22px "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stats-money{font:700 1.375rem "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .stats-money.gain{color:var(--acc)}.stats-money.loss{color:var(--bad)}
 .stats-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 .stats-totals > div{display:grid;gap:2px;padding:8px 10px;background:var(--sub);border:1px solid var(--line);border-radius:10px}
 .stats-empty{margin:10px 0 0;color:var(--mute)}
 .stats-range{display:flex;align-items:end;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
-.stats-range label{display:grid;gap:3px;flex:0 1 auto;min-width:0;color:var(--mute);font-size:13px}
-.stats-range select,.stats-range button{min-height:36px;font:600 14px Barlow,sans-serif}
+.stats-range label{display:grid;gap:3px;flex:0 1 auto;min-width:0;color:var(--mute);font-size:0.8125rem}
+.stats-range select,.stats-range button{min-height:36px;font:600 0.875rem Barlow,sans-serif}
 .stats-range select{max-width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .stats-range select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.stats-legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--mute);margin-bottom:5px;font-size:13px}
+.stats-legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--mute);margin-bottom:5px;font-size:0.8125rem}
 .stats-legend span::before{content:"";display:inline-block;width:15px;margin:0 5px 3px 0;border-top:2px solid var(--acc)}
 .stats-legend .stats-out-key::before{border-top:2px dashed var(--or)}
 .stats-chart{position:relative;overflow:hidden;height:128px;background:var(--sub);border:1px solid var(--line);border-radius:10px}
@@ -35,20 +35,20 @@
 .stats-marker.stats-out{border-radius:1px}
 .stats-points button[aria-pressed=true] .stats-marker{width:9px;height:9px;border:2px solid currentColor;background:var(--sub)}
 .stats-points button[aria-pressed=true] .stats-marker.stats-out{width:7px;height:7px}
-.stats-axis{display:flex;justify-content:space-between;margin-top:3px;font-size:12px;color:var(--mute)}
-.stats-detail{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:13px;color:var(--mute)}
+.stats-axis{display:flex;justify-content:space-between;margin-top:3px;font-size:0.75rem;color:var(--mute)}
+.stats-detail{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:0.8125rem;color:var(--mute)}
 .stats-models{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
-.stats-models caption{text-align:left;font:700 18px "Barlow Condensed",Barlow,sans-serif}
+.stats-models caption{text-align:left;font:700 1.125rem "Barlow Condensed",Barlow,sans-serif}
 .stats-models th,.stats-models td{padding:5px 0 5px 8px;text-align:right;border-bottom:1px solid var(--line)}
 .stats-models th:first-child{padding-left:0;text-align:left}
-.stats-models thead th{color:var(--mute);font-size:13px}
+.stats-models thead th{color:var(--mute);font-size:0.8125rem}
 @media(max-width:820px){
-  .stats-toggle{font-size:19px}
+  .stats-toggle{font-size:1.1875rem}
   .stats-summary{display:grid;column-gap:6px}
   .stats-summary small{grid-column:1;grid-row:1}
-  .stats-summary .stats-money{grid-column:1;grid-row:2;font-size:18px}
+  .stats-summary .stats-money{grid-column:1;grid-row:2;font-size:1.125rem}
   .stats-summary i{grid-column:2;grid-row:1/3}
-  .stats-totals .stats-money{font-size:19px}
+  .stats-totals .stats-money{font-size:1.1875rem}
   .stats-chart{height:100px}
   .stats-range select,.stats-range button{min-height:44px}
   /* The native iOS menulist stays short even with a minimum height. Keep the select native to interact with. */
@@ -58,14 +58,14 @@
     border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
 }
 
-.stats-margins small{display:block;color:var(--mute);font-size:12px;font-weight:500}
+.stats-margins small{display:block;color:var(--mute);font-size:0.75rem;font-weight:500}
 .stats-margins td{overflow-wrap:anywhere}
 .stats-margins .loss{color:var(--bad)}
-@media(max-width:420px){.stats-margins th,.stats-margins td{padding-left:4px;font-size:13px}}
+@media(max-width:420px){.stats-margins th,.stats-margins td{padding-left:4px;font-size:0.8125rem}}
 
 .workshop-production .ch span,.workshop-sales .ch span{flex:none;white-space:nowrap}
 .workshop-production .tile b,.workshop-sales .tile b,.stats-summary .stats-money{white-space:nowrap}
-.workshop-production .item>.buy,.workshop-sales .item>.buy{flex:0 0 118px}
+.workshop-production .item>.buy,.workshop-sales .item>.buy{flex:0 0 auto;min-width:7.375rem}
 .workshop-production:has(>.ch:only-child){display:none}
 .workshop-sales .colors{padding:8px 10px}
 .workshop-sales .colors .sw{gap:6px}
@@ -73,21 +73,21 @@
 @media(max-width:820px){.workshop-sales .colors .sw button{width:44px;height:44px;min-height:44px}}
 .workshop-sales .colors .hint{min-block-size:2lh}
 .tile .sales-trend-label{display:flex;align-items:baseline;gap:4px}
-.sales-trend{display:inline-block;font:700 12px/1 Barlow,sans-serif;flex:none}
+.sales-trend{display:inline-block;font:700 0.75rem/1 Barlow,sans-serif;flex:none}
 .sales-trend.up{color:var(--acc)}
 .sales-trend.down{color:var(--bad)}
 .sales-auto-price .sales-trend{margin-inline-start:4px}
 .sales-notes{margin-top:8px}
 .sales-notes p{margin:0}
 /* Reserve the same room for wrapping sales advice even when there is no advice to show. */
-.sales-flow{display:grid;font-size:13px;line-height:1.25;min-block-size:calc(3lh + 12px)}
+.sales-flow{display:grid;font-size:0.8125rem;line-height:1.25;min-block-size:calc(3lh + 12px)}
 .sales-flow>p{display:flex;align-items:center;padding:6px 8px;border-left:2px solid transparent;border-radius:4px;background:var(--sub);font-size:inherit}
 .sales-flow>.stock-growth{border-left-color:var(--or);background:var(--orS);color:var(--ink)}
 .sales-notes>.hint{min-block-size:2lh}
 @media(max-width:420px){
   .sales-notes>.hint{min-block-size:3lh}
-  .workshop-production .item>.buy,.workshop-sales .item>.buy{flex-basis:104px}
-  .workshop-production .tile b,.workshop-sales .tile b{font-size:clamp(14px,4.2vw,17px)}
+  .workshop-production .item>.buy,.workshop-sales .item>.buy{min-width:6.5rem}
+  .workshop-production .tile b,.workshop-sales .tile b{font-size:clamp(0.875rem,4.2vw,1.0625rem)}
 }
 
-.stats-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:700 22px "Barlow Condensed",Barlow,sans-serif;margin:0 0 8px}
+.stats-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:700 1.375rem "Barlow Condensed",Barlow,sans-serif;margin:0 0 8px}

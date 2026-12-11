@@ -1,0 +1,20 @@
+/** UI texts: short save transfer code in the Save dialog (issue #365). One key per line. */
+export const saveTransferTexts = {
+  stTitle: 'Przenieś na inne urządzenie',
+  stHint: 'Wygeneruj krótki kod i wpisz go na drugim urządzeniu w ciągu 30 minut. Potrzebny jest internet.',
+  stCreate: 'Wygeneruj kod',
+  stCreating: 'Generuję kod…',
+  stValid: 'Ważny do {0}',
+  stExpired: 'Kod wygasł. Wygeneruj nowy.',
+  stCopy: 'Kopiuj kod',
+  stEnter: 'Kod z innego urządzenia',
+  stPh: 'np. K7F-9QX',
+  stLoading: 'Wczytuję…',
+  stOffline: 'Brak połączenia. Spróbuj ponownie albo użyj kodu zapisu lub pliku poniżej.',
+  stNotFound: 'Nie ma takiego kodu albo już wygasł (kod działa 30 minut).',
+  stBadCode: 'Kod ma 6 znaków, np. K7F-9QX.',
+  stBusy: 'Za dużo prób. Odczekaj minutę.',
+  stFailed: 'Coś poszło nie tak. Spróbuj ponownie albo użyj kodu zapisu lub pliku poniżej.',
+  sCopyFail: 'Nie udało się skopiować. Zaznacz cały kod ręcznie albo pobierz plik.',
+  sTruncated: 'Ten kod jest niepełny, pewnie ucięty przy kopiowaniu. Skopiuj go jeszcze raz w całości albo użyj pliku.',
+};

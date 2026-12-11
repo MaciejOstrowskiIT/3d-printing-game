@@ -1,0 +1,12 @@
+/* Save dialog sections and short transfer code (issues #365, #369) */
+.save-transfer,.save-section{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.save-transfer h3,.save-section h3{margin-top:0}
+.transfer-code{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:8px 0}
+.transfer-code output{font:700 clamp(1.75rem,9vw,2.5rem)/1.1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--ink);user-select:all;max-width:100%;overflow-wrap:anywhere}
+.transfer-redeem{margin-top:12px}
+.transfer-redeem label{display:block;font-weight:600}
+.save-transfer .ctl,.save-section .ctl{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:8px}
+.save-transfer .ctl button,.save-section .ctl :is(button,.file-btn){min-height:44px}
+.save-section .ctl :is(button,.file-btn){flex:1 1 8.5rem}
+.transfer-redeem input{flex:1 1 9em;min-width:0;min-height:44px;font:600 1.25rem ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--sub);color:var(--ink)}
+.transfer-redeem input::placeholder{text-transform:none;letter-spacing:0;font-weight:400;font-size:0.9375rem}

@@ -58,7 +58,7 @@ function PrinterTypeCard({ type }: { type: PrinterType }) {
           : <BuyButton action={`printer:${type.id}`} cost={v.cost} have={v.zl} label={money(v.cost)} />}
       </Item>
       {v.owned > 0 && (
-        <Item name={feed.name[li()]} sub={v.use > 0 ? t('ptFeed', mass(v.grams), dur(Math.max(1, Math.round(v.grams / v.use)))) : t('ptFeedIdle', mass(v.grams))}>
+        <Item className="pt-feed" name={feed.name[li()]} sub={v.use > 0 && v.grams > 0 ? t('ptFeed', mass(v.grams), dur(Math.max(1, Math.round(v.grams / v.use)))) : t('ptFeedIdle', mass(v.grams))}>
           <BuyButton action={`spool:${feed.id}`} cost={v.spool} have={v.zl} label={t('materialBuy', mass(v.spoolG), money(v.spool))} />
         </Item>
       )}

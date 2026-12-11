@@ -2,7 +2,7 @@ import { botDecision } from '../../tests/bot';
 import type { Action } from '../core/game';
 import { migrate } from '../core/save';
 import type { GameState } from '../core/state';
-import { act, game, loadDebugState, pauseDebugLoop, stepDebugState } from './store';
+import { act, clearAllNotes, game, loadDebugState, pauseDebugLoop, pushNote, stepDebugState, type Note } from './store';
 
 const BOT_TICK_SECONDS = 0.25;
 const BOT_TICKS_PER_SECOND = 1 / BOT_TICK_SECONDS;
@@ -19,6 +19,8 @@ interface DebugHook {
   step(seconds: number): void;
   act(action: Action): boolean;
   state(): GameState;
+  pushNote?(note: Omit<Note, 'key' | 'at'>): void;
+  clearNotes?(): void;
   advanceBot?(seconds: number): BotCheckpoint;
 }
 
@@ -38,6 +40,8 @@ export function installDebugHook() {
     step: stepDebugState,
     act,
     state: () => structuredClone(game.s),
+    pushNote,
+    clearNotes: clearAllNotes,
   };
 
   if (import.meta.env.MODE === 'qa') {

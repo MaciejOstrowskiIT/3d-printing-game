@@ -111,6 +111,52 @@ describe('order of the day', () => {
     expect(g.act('daily')).toBe(false);
   });
 
+  it('preserves daily order state and streak across prestige on same-day and next-day turns', () => {
+    const g = run([DAY, DAY + 1], [DAY, DAY + 1]);
+    expect(g.s.dstreak).toBe(2);
+    expect(g.s.dbest).toBe(2);
+    Object.assign(g.s, { ph: 2, total: 1e9 });
+
+    expect(g.act('prestige')).toBe(true);
+    expect(g.s.today).toBe(DAY + 1);
+    expect(g.s.dday).toBe(DAY + 1);
+    expect(g.s.dstreak).toBe(2);
+    expect(g.s.dbest).toBe(2);
+    expect(g.s.dord?.done).toBe(true);
+
+    // Same day after unlocking orders: no duplicate order is issued.
+    g.s.goal = BAL.dailyFromGoal;
+    g.s.inv = 1e6;
+    expect(g.act(`day:${DAY + 1}`)).toBe(false);
+    expect(g.act('daily')).toBe(false);
+
+    // Next day: streak continues seamlessly.
+    expect(g.act(`day:${DAY + 2}`)).toBe(true);
+    expect(g.s.dstreak).toBe(2);
+    expect(g.act('daily')).toBe(true);
+    expect(g.s.dstreak).toBe(3);
+    expect(g.s.dbest).toBe(3);
+  });
+
+  it('gates an unshipped carried-over daily order until the new line unlocks orders', () => {
+    const g = run([DAY], []);
+    const carried = { ...g.s.dord! };
+    Object.assign(g.s, { ph: 2, total: 1e9 });
+
+    expect(g.act('prestige')).toBe(true);
+    g.s.inv = carried.n * 10;
+    expect(g.s.goal).toBeLessThan(BAL.dailyFromGoal);
+    expect(g.act('daily')).toBe(false);
+    expect(g.act(`day:${DAY}`)).toBe(false);
+
+    g.s.goal = BAL.dailyFromGoal;
+    expect(g.act(`day:${DAY}`)).toBe(false);
+    expect(g.act('daily')).toBe(true);
+    expect(g.s.dord?.done).toBe(true);
+    expect(g.s.dstreak).toBe(1);
+    expect(migrate(JSON.parse(JSON.stringify(g.s))).dord?.done).toBe(true);
+  });
+
   it('save validation', () => {
     const g = run([DAY], []);
     expect(validDailyState(g.s)).toBe(true);

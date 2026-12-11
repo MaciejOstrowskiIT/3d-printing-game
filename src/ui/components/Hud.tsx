@@ -6,9 +6,10 @@ import { piecesInStock } from '../../systems/inventory';
 import { gpu, opsCap } from '../../core/formulas';
 import { dur, fmt, li, mass, money, t } from '../i18n';
 import { NOTE_TARGETS } from '../noteTargets';
-import { powerPercent, weakPower } from '../notifications';
-import { currentSecondIncome } from '../../systems/workshopStats';
+import { weakPower } from '../notifications';
 import { hudOpenRequest, hudPop, useDisplayS, useS } from '../store';
+import { uiScale, uiZoomFactor } from '../uiScale';
+import { appScrollContainer } from '../scroll';
 import { WorkshopStats } from './WorkshopStats';
 import { Chip, PopControl, PopId } from './hud/chip';
 import { CountUp, GainFloats, countText } from './hud/countUp';
@@ -18,9 +19,12 @@ import { StockPanel } from './hud/panels';
 import { FilamentPanel } from './hud/filamentPanel';
 import { goToResearch } from './hud/goTo';
 import { PlaytimeChip } from './hud/playtime';
+import { useHudRates } from './hud/rates';
 import { Tabs, useResearchUnlocked } from './hud/tabs';
 import { onTablistKey } from '../tablist';
 import { ordersFocus } from './workshop/orders';
+
+const rateText = (n: number) => fmt(n, Number.isInteger(n) ? 0 : 1);
 
 export function Hud() {
   const v = useS(s => ({
@@ -31,9 +35,17 @@ export function Hud() {
   // Keep warnings and chip availability live. Counters only need the display clock.
   const d = useDisplayS(s => ({
     zl: s.zl, inv: s.ph === 2 ? Math.floor(s.inv) : MODELS.reduce((sum, m) => sum + piecesInStock(s, m.id), 0),
-    fil: mass(s.fil), earn: s.ph === 1 ? currentSecondIncome(s) : 0, run: s.ph === 1 ? filamentRunway(s) : Infinity,
-    en: powerPercent(s), ops: fmt(Math.floor(s.ops)), cap: fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
+    fil: mass(s.fil), run: s.ph === 1 ? filamentRunway(s) : Infinity,
+    ops: fmt(Math.floor(s.ops)), cap: fmt(opsCap(s)), mat: fmt(s.mat) + ' t',
   }));
+  const rates = useHudRates();
+  const incomeRate = (rates.income > 0 ? '+' : '') + t('moneyRate', money(rates.income));
+  const stockRate = Math.round(Math.abs(rates.stock) * 10) / 10;
+  const stockSign = stockRate === 0 ? '' : rates.stock > 0 ? '+' : '−';
+  const stockRateText = t('stockRate', stockSign + rateText(stockRate));
+  const supply = rateText(rates.power?.supply ?? 0);
+  const draw = rateText(rates.power?.draw ?? 0);
+  const powerFlowLabel = t('powerFlowLabel', supply, draw);
   const unlocked = useResearchUnlocked();
   const compute = <Chip show={unlocked} class="compute-chip" icon="compute" label={t('compute')}
     value={<><span>{d.ops}</span>{' '}<span>/ {d.cap}</span></>} onAct={goToResearch} actHint={t('hudGoResearch')} />;
@@ -48,13 +60,24 @@ export function Hud() {
     if (document.activeElement?.closest('.hud-pop')) opener.current?.focus();
     setPop(null);
   };
+  const isMobileSheet = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 820px)').matches);
   const show = (id: PopId, el: HTMLElement, focus = false) => {
     clearTimeout(timer.current);
     opener.current = el;
+    if (isMobileSheet() && hud.current) {
+      const app = appScrollContainer();
+      if (app) {
+        const z = uiZoomFactor();
+        const delta = (hud.current.getBoundingClientRect().top - app.getBoundingClientRect().top) / z;
+        if (delta > 1) app.scrollTop += delta;
+      }
+    }
     const bar = hud.current?.getBoundingClientRect(), chip = el.getBoundingClientRect();
     if (!bar) return;
-    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, bar.width - 16);
-    setPop({ id, left: Math.max(8, Math.min(chip.left - bar.left, bar.width - width - 8)), focus });
+    const z = uiZoomFactor();
+    const barW = bar.width / z;
+    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, barW - 16);
+    setPop({ id, left: Math.max(8, Math.min((chip.left - bar.left) / z, barW - width - 8)), focus });
   };
   const control: PopControl = {
     open: pop?.id ?? null, show,
@@ -95,29 +118,64 @@ export function Hud() {
     const buy = buyGroup?.querySelector<HTMLButtonElement>('button:not(:disabled)');
     (buy ?? buyGroup ?? panel.current).focus();
   }, [pop]);
+  // Use the gap below the HUD when it fits a close button and some content.
+  const scale = uiScale.value;
+  useLayoutEffect(() => {
+    const el = panel.current, bar = hud.current;
+    if (!pop || !el || !bar) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!isMobileSheet()) {
+        el.style.removeProperty('--pop-max-h');
+        el.removeAttribute('data-short-gap');
+        return;
+      }
+      const sheetBottom = el.getBoundingClientRect().bottom;
+      if (sheetBottom <= 0) return;
+      const z = uiZoomFactor();
+      const hudBottom = Math.max(0, bar.getBoundingClientRect().bottom);
+      const maxH = Math.max(0, Math.floor((sheetBottom - hudBottom - 8 * z) / z));
+      el.style.setProperty('--pop-max-h', maxH + 'px');
+      el.toggleAttribute('data-short-gap', maxH < 96);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    observer?.observe(bar);
+    document.addEventListener('scroll', schedule, { passive: true, capture: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [pop?.id, scale]);
   // Going to the Orders card (a panel entry was clicked): close the panel so it does not cover the card.
   const toOrders = ordersFocus.value;
   useEffect(() => { if (toOrders > 0 && pop?.id === 'notif') close(); }, [toOrders]);
   return (
     <>
     <nav class="hud" ref={hud} aria-label={t('hudNav')}>
-      {/* In space no chip opens a panel; the strip can still scroll sideways, so it takes the focus itself. */}
-      <div class="chips" tabIndex={v.sp ? 0 : undefined} role={v.sp ? 'group' : undefined} aria-label={v.sp ? t('hudNav') : undefined}>
+      <div class="chips">
         {/* Main tiles: one row of up to three on a phone. Secondary values sit in the slim line below them there;
             on a wide screen both groups flow in one row. */}
         <div class="chips-main">
-          <Chip show={!v.sp && v.g >= 1} big icon="funds" label={t('funds')} value={<CountUp value={d.zl} format={money} />} pop={control} popId="funds"
-            sub={<><span class="funds-rate">{(d.earn > 0 ? '+' : '') + t('moneyRate', money(d.earn))}</span><FundsSparkline /></>}><GainFloats /></Chip>
+          <Chip show={!v.sp && v.g >= 1} big class="funds-chip" icon="funds" label={t('funds')} value={<CountUp value={d.zl} format={money} />} pop={control} popId="funds"
+            sub={<><span class="funds-rate" title={incomeRate}>{incomeRate}</span><FundsSparkline /></>}><GainFloats /></Chip>
           <Chip show={!v.sp} icon="filament" label={t('filament')} value={d.fil} warn={v.filWarn} pop={control} popId="fil"
             sub={Number.isFinite(d.run) && !v.auto ? t('filLeft', dur(Math.round(d.run))) : v.auto ? t('filAuto') : undefined}
             meter={Number.isFinite(d.run) && !v.auto ? (100 * d.run) / 600 : undefined} />
-          <Chip show={v.g >= 1} icon="stock" label={t('stock')} value={<CountUp value={d.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock" />
+          <Chip show={v.g >= 1} class={v.sp ? undefined : 'stock-chip'} icon="stock" label={t('stock')} value={<CountUp value={d.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock"
+            sub={v.sp ? undefined : <span title={stockRateText}>{stockRateText}</span>} />
           <Chip show={v.sp} icon="matter" label={t('matter')} value={d.mat} />
           {v.sp && compute}
         </div>
         <div class="chips-more">
           {!v.sp && compute}
-          <Chip show={!v.sp && v.farmOn} icon="power" label={t('power')} value={fmt(d.en) + '%'} warn={v.weakPower}
+          <Chip show={!v.sp && v.farmOn} class="power-chip" icon="power" label={t('power')} value={fmt(rates.power?.percent ?? 100) + '%'} warn={v.weakPower}
+            sub={<><span aria-hidden="true" title={powerFlowLabel}>{t('powerFlow', supply, draw)}</span><span class="sr-only">{powerFlowLabel}</span></>}
             onAct={NOTE_TARGETS.power.go} actHint={NOTE_TARGETS.power.label[li()]} />
           <Chip show={v.real} icon="real" label={t('realBadge')} value={t('realBadgeV')} />
           <PlaytimeChip />
@@ -131,7 +189,9 @@ export function Hud() {
           style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (e.pointerType === 'mouse') control.hideSoon(); }}
           onFocusOut={e => { const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
           <button class="pop-x" aria-label={t('popClose')} onClick={close}>×</button>
-          {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel close={close} /> : <FilamentPanel />}
+          <div class="hud-pop-scroll">
+            {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel close={close} /> : <FilamentPanel />}
+          </div>
         </div>
       )}
     </nav>

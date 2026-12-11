@@ -2,19 +2,18 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BAL } from '../../../content/balance';
-import { CLIENT } from '../../../content/clients';
 import { MODEL } from '../../../content/models';
 import type { GameState } from '../../../core/state';
 import { clientOf, clientRep } from '../../../systems/clients';
 import { orderModels } from '../../../systems/orders';
+import { dailyUnlocked } from '../../../systems/dailyOrder';
 import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { count, clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
 import { notifications } from '../../notifications';
 import { platform } from '../../platform';
-import { act, game, mobileView, ui, useS } from '../../store';
+import { act, mobileView, ui, useS } from '../../store';
 import { Meter } from '../common';
 import { RewardedButton } from '../RewardedOffer';
-import { WeeklyChallenges } from './weekly';
 
 /** Special orders start at goal 3 (systems/orders.ts) and the order of the day at `BAL.dailyFromGoal`. */
 export const ordersShown = (s: GameState) => s.ph === 1 && s.goal >= Math.min(3, BAL.dailyFromGoal);
@@ -73,7 +72,7 @@ const IconButton = ({ icon, label, main, disabled, onClick }: { icon: string; la
  *  between offer, progress and empty never moves the page. `detail` is the second line on desktop, `short` the only
  *  summary in a narrow card. */
 function Row({ kind, state, icon, title, tag, detail, short, meter, side, children }: {
-  kind: string; state: string; icon: string; title: string; tag?: string; detail: string; short: ComponentChildren;
+  kind: string; state: string; icon: string; title: string; tag?: ComponentChildren; detail: string; short: ComponentChildren;
   meter?: number; side?: ComponentChildren; children?: ComponentChildren;
 }) {
   return (
@@ -91,24 +90,30 @@ function Row({ kind, state, icon, title, tag, detail, short, meter, side, childr
   );
 }
 
-/** Special order: an offer to accept or decline, the accepted order filling up, or the wait for the next client. */
+/** Special order: an offer to accept or decline, the accepted order filling up, or the wait for the next client. The wait
+ *  does not say when the next client calls (#517: no spoilers); an accepted order keeps its deadline. */
 function SpecialOrderRow() {
-  const o = useS(s => (s.ord ? { ...s.ord, rep: clientRep(s, clientOf(s.ord.c).id) } : null));
-  const next = useS(s => (s.ord ? 0 : Math.max(0, Math.ceil(s.ordT))));
+  const o = useS(s => (s.ord ? {
+    ...s.ord,
+    rep: clientRep(s, clientOf(s.ord.c).id),
+    models: [...orderModels(s, s.ord)],
+  } : null));
   if (!o) {
-    const detail = next > 0 ? t('ordersNextIn', clock(next)) : t('ordersWait');
+    const detail = t('ordersWait');
     return <Row kind="special" state="empty" icon="📦" title={t('ordersSpecial')} tag={t('ordersNext')} detail={detail}
-      short={<><b>{t('ordersNext')}</b>{next > 0 && <> · {clock(next)}</>}</>} />;
+      short={detail} />;
   }
-  const client = clientOf(o.c);
-  const title = t('oFrom', dict().clients[o.c] ?? client.name[li()]);
+  const title = t('oFrom', dict().clients[o.c]);
   const repTag = t('clientRep', o.rep, BAL.clientMaxRep);
-  const acceptedModels = orderModels(game.s, o).map(id => MODEL[id]?.name[li()] ?? id).join(', ');
+  const acceptedModels = o.models.map(id => MODEL[id]?.name[li()] ?? id).join(', ');
+  const modelsLine = <span class="ord-models" title={acceptedModels}>{t('ordersModelsShort', acceptedModels)}</span>;
   if (!o.acc) {
     const urgent = o.offer <= URGENT_SECONDS;
     return (
-      <Row kind="special" state={'offer' + (urgent ? ' urgent' : '')} icon="📦" title={title} tag={`${repTag} · ${t('ordersWaiting')}`}
-        detail={`${t('ordersOffer', count('figurines', o.n), fmt(o.time), money(o.pay))} (${acceptedModels})`} short={<b>{t('ordersShort', fmt(o.n), money(o.pay))}</b>}
+      <Row kind="special" state={'offer' + (urgent ? ' urgent' : '')} icon="📦" title={title}
+        tag={<><span class="ord-rep">{repTag}</span><span class="ord-status"> · {t('ordersWaiting')}</span></>}
+        detail={`${t('ordersOffer', count('figurines', o.n), fmt(o.time), money(o.pay))} (${acceptedModels})`}
+        short={<><b class="ord-sum">{t('ordersShort', fmt(o.n), fmt(o.time), money(o.pay))}</b>{modelsLine}</>}
         meter={(100 * o.offer) / BAL.orderOffer} side={<Countdown left={o.offer} total={BAL.orderOffer} />}>
         <IconButton main icon="✓" label={t('accept')} onClick={() => act('oacc')} />
         <IconButton icon="✕" label={t('decline')} onClick={() => act('odec')} />
@@ -116,29 +121,17 @@ function SpecialOrderRow() {
     );
   }
   return (
-    <Row kind="special" state="accepted" icon="📦" title={title} tag={`${repTag} · ${t('ordersInProgress')}`}
+    <Row kind="special" state="accepted" icon="📦" title={title}
+      tag={<><span class="ord-rep">{repTag}</span><span class="ord-status"> · {t('ordersInProgress')}</span></>}
       detail={`${t('oProg', fmt(o.got), fmt(o.n), money(o.pay))} (${acceptedModels}) ${t('oHint')}`}
-      short={<b>{t('ordersProgShort', fmt(o.got), fmt(o.n), money(o.pay))}</b>}
+      short={<><b class="ord-sum">{t('ordersProgShort', fmt(o.got), fmt(o.n), money(o.pay))}</b>{modelsLine}</>}
       meter={(100 * o.got) / o.n} side={<Countdown left={o.left} total={o.time} />} />
-  );
-}
-
-function ClientNote() {
-  const note = useS(s => s.clientNote);
-  const client = note ? CLIENT[note.id] : null;
-  const text = client && note ? client.series[note.step]?.[li()] : null;
-  if (!client || !text) return null;
-  return (
-    <div class="ev story" role="status">
-      <div class="evt"><b>✉️ {client.name[li()]}</b><p>{text}</p></div>
-      <div class="evb"><button onClick={() => act('cnotok')}>{t('clientNoteOk')}</button></div>
-    </div>
   );
 }
 
 /** Order of the day: ship from stock any time today (with the rewarded streak rescue when it is offered), or done. */
 function DailyOrderRow() {
-  const d = useS(s => (s.dord && s.dord.day === s.dday ? {
+  const d = useS(s => (dailyUnlocked(s) && s.dord && s.dord.day === s.dday ? {
     ...s.dord, inv: Math.floor(s.inv), streak: s.dstreak,
     rescue: platform.rewardedAvailable && dailyRescueOffered(s),
   } : null));
@@ -152,7 +145,7 @@ function DailyOrderRow() {
   const streak = d.streak + 1;
   return (
     <Row kind="daily" state={ready ? 'ready' : 'todo'} icon="📅" title={t('dTitle')} tag={t('dStreak', fmt(streak))}
-      detail={t('ordersDailyDesc', dict().clients[d.c] ?? '', count('figurines', d.n), money(d.pay))}
+      detail={t('ordersDailyDesc', dict().clients[d.c], count('figurines', d.n), money(d.pay))}
       short={<><b>{t('ordersStreakShort', fmt(streak))}</b> · {t('ordersProgShort', fmt(Math.min(d.inv, d.n)), fmt(d.n), money(d.pay))}</>}
       meter={Math.min(100, (100 * d.inv) / d.n)} side={<span class="ord-stock">{t('dNeed', fmt(Math.min(d.inv, d.n)), fmt(d.n))}</span>}>
       {rescue}
@@ -190,8 +183,6 @@ export function Orders() {
         <SpecialOrderRow />
         <DailyOrderRow />
       </div>
-      <WeeklyChallenges />
-      <ClientNote />
     </section>
   );
 }
@@ -223,7 +214,7 @@ export function OrdersLinks() {
   );
   return (
     <>
-      {v.order && entry('📦', t('oFrom', dict().clients[v.order.c] ?? clientOf(v.order.c).name[li()]), t(v.order.acc ? 'ordersInProgress' : 'ordersWaiting'))}
+      {v.order && entry('📦', t('oFrom', dict().clients[v.order.c]), t(v.order.acc ? 'ordersInProgress' : 'ordersWaiting'))}
       {v.daily && entry('📅', t('dTitle'), t(v.daily.done ? 'dRescue' : 'ordersToShip'))}
     </>
   );

@@ -2,7 +2,7 @@
 
 A browser incremental game in the spirit of Universal Paperclips, set in the world of 3D printing. You start with a single printer in a garage and end up turning an asteroid belt into figurines.
 
-**Play:** https://maciejostrowskiit.github.io/3d-printing-game/
+**Play:** https://printempire.eu/
 
 Roadmap and task board: [`ROADMAP.md`](ROADMAP.md).
 
@@ -14,7 +14,7 @@ npm run dev        # dev server with hot reload
 npm test           # unit tests + a bot that plays the whole game
 npm run treeaudit  # research tree audit -> docs/tree-audit.md (about a minute, plays the bot)
 npm run pacing     # pacing report -> docs/pacing.md: time per goal, purchase gaps, dead zones, money/s (plays the bot)
-npm run build      # dist/index.html: one self-contained file (GitHub Pages)
+npm run build      # dist/: HTML, hashed assets and a service worker for GitHub Pages
 npm run build:crazygames   # dist-crazygames/index.html with the CrazyGames SDK
 npm run build:poki         # dist-poki/index.html with the Poki SDK
 ```
@@ -43,7 +43,9 @@ It requires [CLS](https://web.dev/articles/cls) below 0.02 over 20 seconds of li
 limits vertical movement to 2 px using one-second samples, and checks for
 horizontal overflow. Run a single stage
 with `npm run e2e:layout -- -g factory`. Each case attaches its measurements to
-the Playwright result. The same tests also run in `npm run e2e`.
+the Playwright result. The same tests also run in a local `npm run e2e`. In CI they are tagged `@layout`
+and skipped before a deploy (each case plays 20 seconds); the **Layout stability** workflow runs them every
+night and on demand (Actions → Layout stability → Run workflow).
 
 The vertical position baseline resets only at goal or phase changes, research unlocks,
 or purchases of models, printers, farms, panels, drones and factories. Every reset
@@ -119,7 +121,7 @@ In code, call `track(name, data)` from `src/ui/analytics.ts`; it forwards to the
 
 A faint `ALPHA` badge sits in the top-right corner (`ui/components/AlphaBadge.tsx`; delete it when leaving alpha). The **Report a bug** button (Settings and title screen) opens a dialog with one free-text field. No contact details are asked for; only build, play time, line, goal, language and viewport are attached. One report per 15 s, remembered across reloads (`platform/report.ts`).
 
-Where reports go: if `VITE_REPORT_ENDPOINT` is set, a JSON `POST` (`{type:'bug_report', description, ...context, at}`) goes there; otherwise they are sent as an Umami `bug_report` event (text split into `d1..d3`), so with analytics on no extra backend is needed. With neither, the button is hidden. The endpoint is the Cloudflare Worker in [`infra/report-worker`](infra/report-worker/README.md), which opens a GitHub issue (set the `REPORT_ENDPOINT` repository variable). Never put a GitHub token or a Discord/Slack webhook straight into the client build, it would be public.
+Where reports go: if `VITE_REPORT_ENDPOINT` is set, a JSON `POST` (`{type:'bug_report', description, ...context, at}`) goes there; otherwise they are sent as an Umami `bug_report` event (text split into `d1..d3`), so with analytics on no extra backend is needed. With neither, the button is hidden. The endpoint is the Cloudflare Worker in [`infra/report-worker`](infra/report-worker/README.md) (set the `REPORT_ENDPOINT` repository variable), which opens an issue in the **private** repo `3d-printing-game-reports`, never in this one. Reports are reviewed there; a real bug is written up as a clean issue here, linking the private one. The worker also caps reports at 50 per UTC day across all players (`DAILY_LIMIT`, KV counter). The dialog tells players that the report goes only to the author and is not published. Never put a GitHub token or a Discord/Slack webhook straight into the client build, it would be public.
 
 ## Architecture
 

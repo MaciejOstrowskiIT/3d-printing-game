@@ -1,58 +1,74 @@
-/** In-game bug reports: a free-text description plus anonymous context (build, minutes played, language).
- *  No contact details are asked for or sent. Sent to VITE_REPORT_ENDPOINT as JSON when set; otherwise falls back to
- *  an Umami `bug_report` event, so reports work with the existing analytics and no extra backend. */
+/** In-game bug reports go to the configured endpoint or, with statistics consent, to Umami. */
 import type { Analytics, EventData } from './analytics';
+import { readConsent, type Consent } from './consent';
+import { storageGet, storageSet } from './Platform';
 
 export const REPORT_COOLDOWN_MS = 15_000;
 export const REPORT_MIN = 10;
 export const REPORT_MAX = 600;
 const KEY = 'drukarnia-report-at';
 
-export type ReportResult = { ok: true } | { ok: false; reason: 'short' | 'cooldown' | 'unavailable'; waitMs?: number };
+export type ReportResult =
+  | { ok: true }
+  | { ok: false; reason: 'cooldown'; waitMs: number }
+  | { ok: false; reason: 'short' | 'unavailable' | 'failed' | 'busy' };
 
 export interface Reporter {
   readonly enabled: boolean;
+  readonly available: boolean;
+  readonly viaAnalytics: boolean;
   /** Milliseconds until the next report is allowed; 0 when the player can send now. */
   wait(): number;
-  send(description: string, context?: EventData): ReportResult;
+  send(description: string, context?: EventData): Promise<ReportResult>;
 }
 
 export interface ReporterDeps {
   endpoint?: string;
   analytics: Analytics;
+  consent?: () => Consent;
   now?: () => number;
-  /** Persisted so a page reload does not reset the cooldown. */
-  load?: () => number;
-  save?: (t: number) => void;
-  post?: (url: string, body: string) => void;
 }
 
-const browserPost = (url: string, body: string) => {
-  fetch(url, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
-};
-
-export function createReporter(d: ReporterDeps): Reporter {
-  const now = d.now ?? Date.now;
-  const load = d.load ?? (() => { try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; } });
-  const save = d.save ?? (t => { try { localStorage.setItem(KEY, String(t)); } catch { /* private mode */ } });
-  const post = d.post ?? browserPost;
-  const enabled = !!d.endpoint || d.analytics.enabled;
-  const wait = () => Math.max(0, load() + REPORT_COOLDOWN_MS - now());
+export function createReporter({ endpoint, analytics, consent = readConsent, now = Date.now }: ReporterDeps): Reporter {
+  const available = () => !!endpoint || (analytics.enabled && consent() === 'on');
+  let pending = false;
+  let lastSent = -Infinity;
+  const wait = () => {
+    const stored = storageGet(KEY);
+    const last = Math.max(lastSent, stored === null ? -Infinity : Number(stored) || 0);
+    return Math.max(0, last + REPORT_COOLDOWN_MS - now());
+  };
   return {
-    enabled,
+    get enabled() { return !!endpoint || analytics.enabled; },
+    get available() { return available(); },
+    get viaAnalytics() { return !endpoint && analytics.enabled; },
     wait,
-    send(description, context = {}) {
+    async send(description, context = {}) {
       const text = description.trim().slice(0, REPORT_MAX);
-      if (!enabled) return { ok: false, reason: 'unavailable' };
+      if (!available()) return { ok: false, reason: 'unavailable' };
       if (text.length < REPORT_MIN) return { ok: false, reason: 'short' };
-      const w = wait();
-      if (w > 0) return { ok: false, reason: 'cooldown', waitMs: w };
-      save(now());
+      if (pending) return { ok: false, reason: 'busy' };
+      const waitMs = wait();
+      if (waitMs > 0) return { ok: false, reason: 'cooldown', waitMs };
+      pending = true;
       try {
-        if (d.endpoint) post(d.endpoint, JSON.stringify({ type: 'bug_report', description: text, ...context, at: new Date(now()).toISOString() }));
-        else d.analytics.event('bug_report', { ...context, d1: text.slice(0, 200), d2: text.slice(200, 400), d3: text.slice(400, 600) });
-      } catch { /* reporting must never break the game */ }
-      return { ok: true };
+        let accepted: boolean;
+        if (endpoint) {
+          const body = JSON.stringify({ ...context, type: 'bug_report', description: text, at: new Date(now()).toISOString() });
+          const response = await fetch(endpoint, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } });
+          accepted = response.ok;
+        } else {
+          accepted = await analytics.event('bug_report', { ...context, d1: text.slice(0, 200), d2: text.slice(200, 400), d3: text.slice(400, 600) });
+        }
+        if (!accepted) return { ok: false, reason: 'failed' };
+        lastSent = now();
+        storageSet(KEY, String(lastSent));
+        return { ok: true };
+      } catch {
+        return { ok: false, reason: 'failed' };
+      } finally {
+        pending = false;
+      }
     },
   };
 }

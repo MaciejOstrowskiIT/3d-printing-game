@@ -28,20 +28,49 @@ export const newPeriod = (index: number): CashPeriod => ({
 export const income = ({ cash }: CashPeriod) => cash.sales + cash.orders + cash.bonus;
 export const expenses = ({ cash }: CashPeriod) => cash.filament + cash.equipment + cash.other;
 
-// The live counter is transient. Saved finance periods do not have second-by-second data.
-const latestIncome = new WeakMap<GameState, { second: number; amount: number }>();
+const INCOME_WINDOW_SECONDS = 12;
+interface Receipt { time: number; amount: number }
+
+// Saved finance periods have no receipt timestamps. Keep only the recent live history in memory.
+const liveIncome = new WeakMap<GameState, Receipt[]>();
 
 // Running total of money earned since the state was loaded; the HUD turns its growth into "+$12.50" floats.
 const incomeTotal = new WeakMap<GameState, number>();
 export const incomeSinceLoad = (s: GameState): number => incomeTotal.get(s) ?? 0;
 
 export function currentSecondIncome(s: GameState): number {
-  const entry = latestIncome.get(s);
-  return entry?.second === Math.floor(s.financeTime) ? entry.amount : 0;
+  const second = Math.floor(s.financeTime);
+  return liveIncome.get(s)?.reduce((total, receipt) =>
+    Math.floor(receipt.time) === second ? total + receipt.amount : total, 0) ?? 0;
+}
+
+export function averageIncomePerSecond(receipts: readonly Receipt[], now: number): number {
+  const start = now - INCOME_WINDOW_SECONDS;
+  const total = receipts.reduce((sum, { time, amount }) =>
+    time > start && time <= now ? sum + amount : sum, 0);
+  // The missing part of the window after a load or reset contributes zero.
+  return total / INCOME_WINDOW_SECONDS;
+}
+
+export function recentIncomePerSecond(s: GameState): number {
+  return s.ph === 1 ? averageIncomePerSecond(liveIncome.get(s) ?? [], s.financeTime) : 0;
 }
 
 export function clearCurrentIncome(s: GameState) {
-  latestIncome.delete(s);
+  liveIncome.delete(s);
+}
+
+function recordLiveIncome(s: GameState, amount: number) {
+  const time = s.financeTime;
+  let receipts = liveIncome.get(s);
+  if (!receipts || (receipts.at(-1)?.time ?? 0) > time) {
+    receipts = [];
+    liveIncome.set(s, receipts);
+  }
+  while (receipts.length && receipts[0].time <= time - INCOME_WINDOW_SECONDS) receipts.shift();
+  const last = receipts.at(-1);
+  if (last?.time === time) last.amount += amount;
+  else receipts.push({ time, amount });
 }
 
 function currentPeriod(s: GameState) {
@@ -86,7 +115,7 @@ export function bookCash(s: GameState, kind: CashKind, amount: number, sale?: { 
   if (!amount || s.ph !== 1) return;
   if (incoming) {
     incomeTotal.set(s, incomeSinceLoad(s) + amount - cut);
-    latestIncome.set(s, { second: Math.floor(s.financeTime), amount: currentSecondIncome(s) + amount });
+    recordLiveIncome(s, amount);
   }
   currentPeriod(s).cash[kind] += amount;
   if (sale) {

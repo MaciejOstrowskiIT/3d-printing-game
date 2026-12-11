@@ -1,20 +1,19 @@
 import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { HINTS } from '../../content/hints';
-import { li, prefs, reducedMotion, t } from '../i18n';
+import { li, motionEffect, prefs, t } from '../i18n';
 import { monitorNewContent } from '../newContent';
 import { act, dialog, mobileView, pageVisible, saveConflict, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
-import { AlphaBadge } from './AlphaBadge';
+import { AlphaBadge, STAGING_LABEL } from './AlphaBadge';
+import { STAGING } from '../../platform/Platform';
+import { debugEnabled } from '../debugMenu';
 import { AwayDialog } from './AwayDialog';
 import { DebugMenu } from './DebugMenu';
 import { MenuButton, MenuSheet } from './hud/menuSheet';
 import { NewContentDot } from './hud/newContentDot';
 import { NotificationToasts } from './hud/notifications';
-import { ReportDialog } from './ReportDialog';
-import { SaveDialog } from './SaveDialog';
+import { PlayerDialogs } from './PlayerDialogs';
 import { SaveConflictDialog } from './SaveConflictDialog';
-import { SettingsDialog } from './SettingsDialog';
-import { StatsDialog } from './StatsDialog';
 import { Title } from './Title';
 import { End } from './End';
 import { Hud } from './Hud';
@@ -87,12 +86,13 @@ export function App() {
   const textScale = prefs.value.textScale ?? 100;
   useLayoutEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useLayoutEffect(() => { document.documentElement.dataset.textScale = String(textScale); }, [textScale]);
-  const motionReduced = reducedMotion();
   // Settings → Reduce motion (or the system setting) switches every animation off through one CSS hook.
-  useEffect(() => { document.documentElement.dataset.motion = motionReduced ? 'reduced' : 'full'; }, [motionReduced]);
+  useLayoutEffect(() => motionEffect(reduced => {
+    document.documentElement.dataset.motion = reduced ? 'reduced' : 'full';
+  }), []);
 
   useEffect(() => { document.body.classList.toggle('space', sp); }, [sp]);
-  useEffect(() => { document.documentElement.lang = lang; document.title = t('pageTitle', t('title')); }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang; document.title = (STAGING ? STAGING_LABEL + ' · ' : '') + t('pageTitle', t('title')); }, [lang]);
   useEffect(() => {
     // Holding Space repeats like holding the Print button (ui/components/common.tsx useHold): one press
     // at once, then one every 170 ms after 380 ms. The key's own auto-repeat is ignored, so its rate does not matter.
@@ -126,7 +126,7 @@ export function App() {
     };
   }, []);
 
-  if (screen.value === 'title') return (<><Title /><SaveDialog /><SettingsDialog /><ReportDialog /><SaveConflictDialog /></>);
+  if (screen.value === 'title') return (<><Title /><PlayerDialogs /><SaveConflictDialog /></>);
 
   return (
     <>
@@ -151,12 +151,9 @@ export function App() {
       <NotificationToasts />
       <Toasts />
       <End />
-      <SaveDialog />
       <MenuSheet />
-      <SettingsDialog />
-      <StatsDialog />
-      <ReportDialog />
-      <DebugMenu />
+      <PlayerDialogs />
+      {debugEnabled && <DebugMenu />}
       <TutorialOverlay />
       <FxLayer />
       <SaveConflictDialog />

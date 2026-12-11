@@ -1,0 +1,74 @@
+@media (min-width: 821px) {
+  .side-journal {
+    flex: 1 1 auto;
+    min-block-size: 4rem;
+  }
+
+  /* Leave room for the journal and footer when zoom reduces the usable height. */
+  :root[data-ui-scale] .side .pic {
+    max-block-size: max(64px, calc(100dvh / var(--ui-scale) - 560px));
+  }
+
+  :root[data-ui-scale] .side .pic svg.inset {
+    max-block-size: calc(100% - 16px);
+  }
+
+  #app:has(> .app) {
+    /* Fixed insets resolve percentages against the viewport in local, zoomed CSS pixels. */
+    --frame-gutter: max(0px, (100% - 2280px) / 2);
+  }
+
+  .toasts {
+    right: calc(var(--frame-gutter, 0px) + 16px);
+  }
+
+  .app .alpha-badge {
+    right: calc(var(--frame-gutter) + 6px);
+  }
+
+  .app .staging-tag {
+    left: calc(var(--frame-gutter) + 8px);
+  }
+
+  .app .staging-bar {
+    inset-inline: var(--frame-gutter);
+  }
+}
+
+@media (min-width: 1740px) {
+  /* The card's measured width accounts for UI zoom. */
+  @container (min-width: 1280px) {
+    .orders-card .ord-rows {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .orders-card .ord-row + .ord-row {
+      border-block-start: 0;
+    }
+
+    :where(.orders-card .ord-row) + .ord-row {
+      border-inline-start: 1px solid var(--line);
+    }
+  }
+
+  .research-machines {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .research-machines > .card .comp {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  }
+
+  .research-wide > .card:has(.pat-list) {
+    max-inline-size: 1340px;
+  }
+}
+
+@media (min-width: 2282px) {
+  .app {
+    border-inline: 1px solid var(--line);
+  }
+}

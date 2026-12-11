@@ -11,5 +11,4 @@ export const counts = {
   factories: ['factory', 'factories', 'factories', 'factories'],
   patents: ['patent', 'patents', 'patents', 'patents'],
   points: ['point', 'points', 'points', 'points'],
-  qubitLevels: ['qubit level', 'qubit levels', 'qubit levels', 'qubit levels'],
 };

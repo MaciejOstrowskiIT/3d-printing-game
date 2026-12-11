@@ -28,9 +28,9 @@ export const WEEKLY_CHALLENGES: readonly WeeklyChallengeDef[] = [
     id: 'wSell',
     metric: 'sold',
     name: ['Gorący rynek', 'Hot market'],
-    desc: ['Sprzedaj {0} figurek w tym tygodniu.', 'Sell {0} figurines this week.'],
+    desc: ['Sprzedaj {0} szt. w tym tygodniu.', 'Sell {0} pieces this week.'],
     scale: 220,
-    minTarget: 120,
+    minTarget: 5,
     rewardSeconds: 90,
   },
   {
