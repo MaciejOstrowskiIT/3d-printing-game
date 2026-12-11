@@ -90,6 +90,8 @@ for (const viewport of [
     await openWorkshop(page);
     const fullLog = Array.from({ length: 20 }, () => ({ k: 'qBought', a: [] }));
     await page.evaluate(log => {
+      // Stop the game clock first: the next real log entry trims the journal to its usual 5 lines.
+      window.__drk!.advanceBot!(0);
       window.__drk!.load(JSON.stringify({ ...window.__drk!.state(), log }));
     }, fullLog);
     await expect(page.locator('.side-journal .log li')).toHaveCount(20);
