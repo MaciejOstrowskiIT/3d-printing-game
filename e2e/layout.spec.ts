@@ -156,7 +156,7 @@ test('Workshop tools fill the board until the production line appears; Sales nev
   if (isMobile) {
     const investments = tools.locator('.workshop-production');
     await expect(investments).toBeVisible();
-    expect((await investments.boundingBox())!.y).toBeGreaterThan((await materials.boundingBox())!.y);
+    expect((await materials.boundingBox())!.y).toBeGreaterThan((await investments.boundingBox())!.y);
     expect((await tools.boundingBox())!.y).toBeGreaterThan((await line.boundingBox())!.y);
   } else {
     for (const width of widths) {

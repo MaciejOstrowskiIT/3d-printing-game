@@ -23,6 +23,7 @@ import { useHudRates } from './hud/rates';
 import { Tabs, useResearchUnlocked } from './hud/tabs';
 import { onTablistKey } from '../tablist';
 import { ordersFocus } from './workshop/orders';
+import { WeeklyChallenges, WeeklyChallengesButton } from './workshop/weekly';
 
 const rateText = (n: number) => fmt(n, Number.isInteger(n) ? 0 : 1);
 
@@ -88,7 +89,7 @@ export function Hud() {
     if (!bar) return;
     const z = uiZoomFactor();
     const barW = bar.width / z;
-    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, barW - 16);
+    const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'weekly' ? 420 : id === 'fil' ? 380 : 320, barW - 16);
     setPop({ id, left: Math.max(8, Math.min((chip.left - bar.left) / z, barW - width - 8)), focus: focus || mobile });
   };
   const control: PopControl = {
@@ -223,7 +224,7 @@ export function Hud() {
           <PlaytimeChip />
         </div>
       </div>
-      <div class="hud-notif"><NotificationsButton pop={control} /></div>
+      <div class="hud-notif"><WeeklyChallengesButton pop={control} /><NotificationsButton pop={control} /></div>
       <div class="hud-tabs"><div class="tabs" role="tablist" aria-label={t('tabsNav')} onKeyDown={onTablistKey}><Tabs /></div></div>
       <NoteToasts hidden={pop?.id === 'notif'} />
       {pop && mobileSheet && (
@@ -235,12 +236,12 @@ export function Hud() {
         />
       )}
       {pop && (
-        <div key={pop.id} ref={panel} class={'hud-pop pop-' + pop.id} role="dialog" aria-modal={mobileSheet ? 'true' : undefined} tabIndex={-1} aria-label={t(pop.id === 'funds' ? 'statsTitle' : pop.id === 'stock' ? 'popStock' : pop.id === 'notif' ? 'notifTitle' : 'popFil')}
+        <div key={pop.id} ref={panel} class={'hud-pop pop-' + pop.id} role="dialog" aria-modal={mobileSheet ? 'true' : undefined} tabIndex={-1} aria-label={t(pop.id === 'funds' ? 'statsTitle' : pop.id === 'stock' ? 'popStock' : pop.id === 'notif' ? 'notifTitle' : pop.id === 'weekly' ? 'weeklyTitle' : 'popFil')}
           style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (!mobileSheet && e.pointerType === 'mouse') control.hideSoon(); }}
           onFocusOut={e => { if (mobileSheet) return; const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
           <button class="pop-x" aria-label={t('popClose')} onClick={() => close(mobileSheet)}>×</button>
           <div class="hud-pop-scroll">
-            {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={() => close()} /> : pop.id === 'notif' ? <NotificationPanel close={() => close()} /> : <FilamentPanel />}
+            {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={() => close()} /> : pop.id === 'notif' ? <NotificationPanel close={() => close()} /> : pop.id === 'weekly' ? <WeeklyChallenges /> : <FilamentPanel />}
           </div>
         </div>
       )}
