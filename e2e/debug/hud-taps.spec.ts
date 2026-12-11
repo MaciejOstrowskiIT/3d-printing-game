@@ -181,6 +181,52 @@ test.describe('phone', () => {
     await panel.getByRole('button', { name: 'Clear all', exact: true }).tap();
     await expect(panel.locator('.notif-list')).toHaveCount(0);
   });
+
+  test('the Weekly chip sits beside the bell on row 2 without growing the stuck HUD or overflowing at 320, 375 and 390 px', async ({ page }) => {
+    const sampleWeekly = [
+      { id: 'wPrint', target: 500, progress: 500, reward: 5000, claimed: true },
+      { id: 'wSell', target: 300, progress: 120, reward: 5000, claimed: false },
+      { id: 'wOrders', target: 5, progress: 2, reward: 8000, claimed: false },
+    ];
+    for (const width of [320, 375, 390]) {
+      await page.setViewportSize({ width, height: 667 });
+      await start(page, { ...workshop, wweek: 99999, wbonus: false, wchal: [] });
+      await expect(page.locator('.hud-notif .chip.weekly-chip')).toHaveCount(0);
+      await stickHud(page);
+      const baseHeight = await page.locator('.hud').evaluate(e => e.getBoundingClientRect().height);
+
+      await page.evaluate(s => window.__drk!.load(s), JSON.stringify({ ...workshop, wweek: 99999, wbonus: false, wchal: sampleWeekly }));
+      await expect(page.locator('.hud-notif .chip.weekly-chip')).toBeVisible();
+      await stickHud(page);
+
+      const m = await page.evaluate(() => {
+        const hud = document.querySelector('.hud')!.getBoundingClientRect();
+        const more = document.querySelector('.hud .chips-more')!;
+        const compute = document.querySelector('.hud .compute-chip')!.getBoundingClientRect();
+        const weekly = document.querySelector('.hud-notif .chip.weekly-chip')!.getBoundingClientRect();
+        const bell = document.querySelector('.hud-notif .chip.notif')!.getBoundingClientRect();
+        return {
+          hudHeight: hud.height,
+          hudRight: hud.right,
+          moreOverflow: more.scrollWidth > more.clientWidth + 1,
+          docOverflow: document.documentElement.scrollWidth > window.innerWidth,
+          compute: { top: compute.top, right: compute.right },
+          weekly: { top: weekly.top, left: weekly.left, right: weekly.right },
+          bell: { top: bell.top, left: bell.left, right: bell.right },
+        };
+      });
+
+      expect(m.hudHeight, `stuck .hud height at ${width}px`).toBeLessThanOrEqual(baseHeight + 1);
+      expect(Math.abs(m.weekly.top - m.bell.top), `weekly/bell same row at ${width}px`).toBeLessThanOrEqual(2);
+      expect(Math.abs(m.compute.top - m.bell.top), `compute/bell same row at ${width}px`).toBeLessThanOrEqual(2);
+      expect(m.compute.right, `compute does not overlap weekly at ${width}px`).toBeLessThanOrEqual(m.weekly.left + 1);
+      expect(m.weekly.right, `weekly sits left of bell at ${width}px`).toBeLessThanOrEqual(m.bell.left + 1);
+      expect(m.bell.right, `bell fits inside HUD at ${width}px`).toBeLessThanOrEqual(m.hudRight + 1);
+      expect(m.moreOverflow, `row 2 chips-more does not overflow at ${width}px`).toBe(false);
+      expect(m.docOverflow, `no horizontal page overflow at ${width}px`).toBe(false);
+    }
+    await expectHealthy(page);
+  });
 });
 
 test.describe('desktop', () => {
