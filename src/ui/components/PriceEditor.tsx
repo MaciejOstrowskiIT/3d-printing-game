@@ -1,12 +1,12 @@
 import type { ComponentChildren } from 'preact';
-import { useId, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { MODEL } from '../../content/models';
 import { stockPrice } from '../../systems/inventory';
 import { editDecimal, fmt, money, t } from '../i18n';
 import { act, useS } from '../store';
 import {
-  bestPrice, incomeAt, presetOf, presetPrices, PRESETS, priceAtPosition, salesAt, sliderPosition, SLIDER_RANGE,
-  SLIDER_STEP, type Market, type PresetId,
+  bestPrice, incomeAt, presetOf, presetPrices, PRESETS, priceAtPosition, salesAt, sliderMinimum, sliderPosition,
+  sliderStep, SLIDER_RANGE, type Market, type PresetId,
 } from './workshop/salesForecast';
 
 const PERCENT_STEPS = [1, 5];
@@ -37,6 +37,9 @@ export function PriceEditor({ id, market, autoOwned, auto, cost, advice }: Props
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [sliderDraft, setSliderDraft] = useState<{ best: number; position: number } | null>(null);
+  const slider = useRef<HTMLInputElement>(null);
+  const sliderPointer = useRef<number | null>(null);
   const inputId = useId();
   const errorId = useId();
   const endsId = useId();
@@ -49,7 +52,28 @@ export function PriceEditor({ id, market, autoOwned, auto, cost, advice }: Props
   const best = bestPrice(market);
   const preset = presetOf(price, best);
   const presets = best === null ? PRESETS.map(p => ({ id: p.id, price: null })) : presetPrices(best);
-  const position = best === null ? 0 : sliderPosition(price, best);
+  // A focused or dragged slider keeps its own position and price scale until the interaction ends.
+  const sliderBest = sliderDraft?.best ?? best;
+  const position = sliderDraft?.position ?? (best === null ? 0 : sliderPosition(price, best));
+  const minimum = sliderBest === null ? -SLIDER_RANGE : sliderMinimum(sliderBest);
+  const startSlider = (input: HTMLInputElement) => {
+    if (auto || best === null) return;
+    const position = input.valueAsNumber;
+    setSliderDraft(draft => draft ?? { best, position });
+  };
+  useEffect(() => {
+    const releaseSlider = (event: PointerEvent) => {
+      if (sliderPointer.current !== event.pointerId) return;
+      sliderPointer.current = null;
+      if (document.activeElement !== slider.current) setSliderDraft(null);
+    };
+    window.addEventListener('pointerup', releaseSlider);
+    window.addEventListener('pointercancel', releaseSlider);
+    return () => {
+      window.removeEventListener('pointerup', releaseSlider);
+      window.removeEventListener('pointercancel', releaseSlider);
+    };
+  }, []);
 
   const submit = (event: Event) => {
     event.preventDefault();
@@ -86,13 +110,24 @@ export function PriceEditor({ id, market, autoOwned, auto, cost, advice }: Props
       {invalid && <p id={errorId} class="hint bad" role="alert">{t('priceInvalid')}</p>}
 
       <div class="price-slider">
-        <input type="range" min={-SLIDER_RANGE} max={SLIDER_RANGE} step={SLIDER_STEP} value={position}
-          disabled={auto || best === null} aria-label={t('priceSlider')} aria-valuetext={money(price)}
+        <input ref={slider} type="range" min={minimum} max={SLIDER_RANGE}
+          step={sliderBest === null ? 1 : sliderStep(sliderBest)} value={position}
+          disabled={auto || sliderBest === null} aria-label={t('priceSlider')} aria-valuetext={money(price)}
           aria-describedby={endsId}
+          onFocus={event => startSlider(event.currentTarget)}
+          onBlur={() => { if (sliderPointer.current === null) setSliderDraft(null); }}
+          onPointerDown={event => {
+            if (event.button !== 0 || sliderPointer.current !== null) return;
+            sliderPointer.current = event.pointerId;
+            startSlider(event.currentTarget);
+          }}
           onInput={event => {
-            if (best !== null) setCents(Math.round(priceAtPosition(+event.currentTarget.value, best) * 100));
+            if (auto || sliderBest === null) return;
+            const position = event.currentTarget.valueAsNumber;
+            setSliderDraft(draft => draft && { ...draft, position });
+            setCents(Math.round(priceAtPosition(position, sliderBest) * 100));
           }} />
-        <span class="price-best-mark" aria-hidden="true">{t('priceBestMark')}</span>
+        {minimum < 0 && <span class="price-best-mark" aria-hidden="true">{t('priceBestMark')}</span>}
         <div class="price-ends" id={endsId}>
           <span>{t('priceCheaperEnd')}</span><span>{t('pricePricierEnd')}</span>
         </div>
