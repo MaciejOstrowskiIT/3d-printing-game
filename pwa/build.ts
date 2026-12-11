@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
 const read = (file: string) => readFileSync(new URL(file, import.meta.url));
-const pwaFiles = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const pwaFiles = [
+  'manifest.webmanifest',
+  'icon-180.png',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-512-maskable.png',
+  'screenshot-narrow.webp',
+  'screenshot-wide.webp',
+];
 
 export function pagesPwa(): Plugin {
   return {
@@ -14,7 +22,9 @@ export function pagesPwa(): Plugin {
         { tag: 'link', attrs: { rel: 'manifest', href: './manifest.webmanifest' }, injectTo: 'head' },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './icon-180.png' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'theme-color', content: '#1e2128' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'Printworks' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }, injectTo: 'head' },
         { tag: 'style', children: read('update.css').toString(), injectTo: 'head' },
       ];
