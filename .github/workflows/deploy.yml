@@ -64,7 +64,8 @@ jobs:
     # Playwright in Chromium: desktop and phone projects, the QA debug specs and the bot playthrough. The whole suite
     # except the @layout stability checks (layout.yml) runs on every merge, split over parallel jobs (same tests, shorter
     # wall time): four shards of the short specs, and two jobs for the @journey specs (bot playthrough and iPhone SE
-    # walkthrough, ~45 s each), so no shard waits on all the long ones. The deploy job waits for every job.
+    # walkthrough, ~45 s each), so no shard waits on all the long ones, and one for the @perf timing budgets, alone on its
+    # runner with one worker (the shards run four tests at once). The deploy job waits for every job.
     needs: build
     name: e2e (${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -73,12 +74,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: 'shard 1/4', args: '--shard=1/4 --grep-invert "@layout|@journey"' }
-          - { part: 'shard 2/4', args: '--shard=2/4 --grep-invert "@layout|@journey"' }
-          - { part: 'shard 3/4', args: '--shard=3/4 --grep-invert "@layout|@journey"' }
-          - { part: 'shard 4/4', args: '--shard=4/4 --grep-invert "@layout|@journey"' }
+          - { part: 'shard 1/4', args: '--shard=1/4 --grep-invert "@layout|@journey|@perf"' }
+          - { part: 'shard 2/4', args: '--shard=2/4 --grep-invert "@layout|@journey|@perf"' }
+          - { part: 'shard 3/4', args: '--shard=3/4 --grep-invert "@layout|@journey|@perf"' }
+          - { part: 'shard 4/4', args: '--shard=4/4 --grep-invert "@layout|@journey|@perf"' }
           - { part: 'journeys 1/2', args: '--shard=1/2 --grep @journey --grep-invert @layout' }
           - { part: 'journeys 2/2', args: '--shard=2/2 --grep @journey --grep-invert @layout' }
+          - { part: 'performance', args: '--grep @perf --grep-invert @layout --workers=1' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

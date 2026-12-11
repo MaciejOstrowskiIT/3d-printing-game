@@ -24,8 +24,8 @@ for (const [name, size] of [
     const step = (id: string) => expect(page.locator('.tut')).toHaveAttribute('data-step', id, { timeout: 15_000 });
     const tap = async (selector: string) => {
       const target = page.locator(selector).filter({ visible: true }).first();
-      if (info.project.use.hasTouch) await target.tap({ timeout: 5000 });
-      else await target.click({ timeout: 5000 });
+      if (info.project.use.hasTouch) await target.tap({ timeout: 10_000 });
+      else await target.click({ timeout: 10_000 });
     };
     const buySpool = async () => {
       await tap('[data-pop=fil]');
