@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { fireEvent, waitFor } from '@testing-library/preact';
 import { computeAccessibleName } from 'dom-accessibility-api';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS } from '../src/content/achievements';
 import { createState, type GameState } from '../src/core/state';
 import { newContent } from '../src/ui/newContent';
+import { reporter } from '../src/ui/report';
 import { dialog, game } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
@@ -20,6 +21,17 @@ const space = (): GameState => ({ ...workshop(), ph: 2 });
 
 const rows = (c: Element) => [...c.querySelectorAll<HTMLButtonElement>('.menu-sheet .menu-list button')];
 const row = (c: Element, label: string) => rows(c).find(b => b.textContent?.startsWith(label))!;
+
+it('gives the Report a bug row its own style in the phone Menu', () => {
+  const enabled = vi.spyOn(reporter, 'enabled', 'get').mockReturnValue(true);
+  try {
+    const c = renderHealthyApp(workshop(), 'en');
+    fireEvent.click(c.querySelector('.dock .menu-btn')!);
+    expect(row(c, 'Report a bug').classList.contains('report-btn')).toBe(true);
+  } finally {
+    enabled.mockRestore();
+  }
+});
 
 for (const [name, state] of [['workshop', workshop], ['space', space]] as const) {
   describe(`phone dock Menu (${name})`, () => {

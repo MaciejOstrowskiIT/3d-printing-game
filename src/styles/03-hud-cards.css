@@ -110,6 +110,8 @@ h2{font-size:1.3125rem;margin:0;line-height:1.1}
 .menu-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .menu-list button{display:flex;width:100%;min-height:48px;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;background:var(--sub);text-align:left}
 .menu-list button:hover{background:var(--accS)}
+.menu-list button.report-btn{border:1.5px dashed var(--bad);color:var(--bad);background:var(--badS)}
+.menu-list button.report-btn:hover:not(:disabled){filter:brightness(.97)}
 .menu-list span{display:inline-flex;align-items:center;gap:8px;font-weight:600}
 .menu-list small{color:var(--mute);font-size:0.8125rem;font-variant-numeric:tabular-nums;text-align:right}
 .pop-list{margin:0;padding:0;list-style:none;display:grid;gap:4px}
