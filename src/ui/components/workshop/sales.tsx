@@ -14,8 +14,8 @@ import { salesPick } from './salesPick';
 import { SalesColour } from './salesColour';
 import { TrendArrow, useDemandTrend } from './salesTrends';
 
-/** Sales of one model (price, demand, stock, colours) in a modal dialog. It opens from a model tile, the phone dock, the
- *  stock panel or a notification (openSales in salesPick.tsx), outside the page flow, so the Workshop never moves. */
+/** Sales of one model (price, demand, stock, colours) in a modal outside the Workshop layout.
+ *  All entry points, including the Production header and model tiles, use openSales in salesPick.tsx. */
 export function SalesDialog() {
   const ref = useRef<HTMLDialogElement>(null);
   const open = dialog.value === 'sales';

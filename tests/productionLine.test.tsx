@@ -2,8 +2,8 @@
 import { fireEvent, within } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { createState, type GameState } from '../src/core/state';
-import { dialog, game } from '../src/ui/store';
 import { salesPick } from '../src/ui/components/workshop/salesPick';
+import { dialog, game } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -34,7 +34,7 @@ describe('Production line tiles', () => {
     expect(parseFloat(bar.style.transform.replace('scaleX(', ''))).toBeGreaterThan(0);
   });
 
-  it('opens Sales for a model from anywhere on its tile, but not from the tile’s own controls', () => {
+  it('opens the model’s Sales dialog from its bars and leaves it closed when operating tile controls', () => {
     const c = renderHealthyApp(split({ keychain: 2 }), 'en');
     const tiles = within(c.querySelector<HTMLElement>('.mtiles')!);
     const bust = tiles.getByRole('button', { name: /^Bust\b/ });
@@ -43,15 +43,20 @@ describe('Production line tiles', () => {
 
     fireEvent.click(controls.getByRole('button', { name: 'Fewer printers: Keychain' }));
     expect(game.s.fleet.keychain).toBe(1);
+    expect(dialog.value).toBeNull();
+
     fireEvent.click(controls.getByRole('button', { name: 'More printers: Keychain' }));
     expect(game.s.fleet.keychain).toBe(2);
+    expect(dialog.value).toBeNull();
+
     fireEvent.click(controls.getByRole('button', { name: 'Make main' }));
     expect(game.s.mdl).toBe('keychain');
-    expect(dialog.value).not.toBe('sales');
+    expect(dialog.value).toBeNull();
 
-    fireEvent.click(bust.closest('.mtile')!.querySelector('.mbar i')!);
+    fireEvent.click(bust.closest('.mtile')!.querySelector<HTMLElement>('.mbar i')!);
     expect(dialog.value).toBe('sales');
     expect(salesPick.value).toBe('bust');
+    expect(c.querySelector('.sales-dialog[open] h2')?.textContent).toBe('Sales: Bust');
   });
 
   it.each([

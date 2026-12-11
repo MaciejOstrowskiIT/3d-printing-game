@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_BODY, handle, looksLikeSave, type Env, type Store } from '../infra/transfer-worker/src/handler';
 import { CODE_ALPHABET, CODE_LENGTH, CODE_TTL_S, formatCode, normalizeCode, randomCode } from '../src/platform/transferCode';
+import { importSave, serialize } from '../src/core/save';
+import type { GameState } from '../src/core/state';
+import { playthrough } from './bot';
 
 function memoryStore() {
   const data = new Map<string, { value: string; ttl: number }>();
@@ -14,6 +17,11 @@ const ORIGIN = 'https://me.github.io';
 const envWith = (store: Store, extra: Partial<Env> = {}): Env => ({ SAVES: store, ALLOWED_ORIGINS: `${ORIGIN},*.crazygames.com`, ...extra });
 const save = JSON.stringify({ total: 42, done: ['a'], zl: 1.5 });
 const post = (body: string, origin = ORIGIN) => new Request('https://w.example.com/', { method: 'POST', headers: { Origin: origin }, body });
+/** A body without Content-Length, as a chunked upload arrives. */
+const streamPost = (body: ReadableStream<Uint8Array>) => {
+  const init: RequestInit & { duplex: 'half' } = { method: 'POST', headers: { Origin: ORIGIN }, body, duplex: 'half' };
+  return new Request('https://w.example.com/', init);
+};
 const get = (path: string, origin = ORIGIN) => new Request(`https://w.example.com/${path}`, { headers: { Origin: origin } });
 
 describe('transfer codes', () => {
@@ -99,5 +107,53 @@ describe('transfer worker', () => {
     expect((await handle(post(save), { ...env, UPLOAD_LIMITER: no })).status).toBe(429);
     expect((await handle(get('K7F9QX'), { ...env, LOOKUP_LIMITER: no })).status).toBe(429);
     expect((await handle(post(save), { ...env, LOOKUP_LIMITER: no })).status).toBe(201);
+  });
+
+  it('counts streamed bytes without Content-Length and stops reading past the limit', async () => {
+    const { data, store } = memoryStore();
+    const chunk = new TextEncoder().encode('x'.repeat(64 * 1024));
+    let pulled = 0;
+    let cancelled = false;
+    // An endless chunked body: the worker must stop on its own, not wait for the end or read it all.
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) { pulled++; c.enqueue(chunk); },
+      cancel() { cancelled = true; },
+    });
+    const req = streamPost(body);
+    expect(req.headers.get('Content-Length')).toBeNull();
+    expect((await handle(req, envWith(store))).status).toBe(413);
+    await Promise.resolve();
+    expect(cancelled).toBe(true);
+    expect(pulled * chunk.byteLength).toBeLessThanOrEqual(MAX_BODY + 2 * chunk.byteLength);
+    expect(data.size).toBe(0);
+  });
+
+  it('measures the limit in bytes, not UTF-16 code units', async () => {
+    const { data, store } = memoryStore();
+    const text = JSON.stringify({ total: 1, done: [], pad: 'ż'.repeat(MAX_BODY / 2) });
+    expect(text.length).toBeLessThan(MAX_BODY);
+    expect(new TextEncoder().encode(text).byteLength).toBeGreaterThan(MAX_BODY);
+    expect((await handle(post(text), envWith(store))).status).toBe(413);
+    expect((await handle(streamPost(new Blob([text]).stream()), envWith(store))).status).toBe(413);
+    expect(data.size).toBe(0);
+  });
+
+  it('accepts a late-game save and gives it back intact for import by code', async () => {
+    let last: GameState | undefined;
+    playthrough(1, 6, 1, undefined, s => { last = s; });
+    const real = serialize(last!);
+    expect(real.length).toBeGreaterThan(10_000);
+    // Top the bot's save up to the ~23 KB of a real late-game save, with multi-byte text as players' names have.
+    const text = real.replace(/}$/, `,"_pad":"${'ż'.repeat(Math.max(0, (23_000 - real.length) / 2))}"}`);
+    expect(new TextEncoder().encode(text).byteLength).toBeGreaterThan(23_000);
+    const env = envWith(memoryStore().store);
+    const res = await handle(streamPost(new Blob([text]).stream()), env, Date.now, () => 'K7F9QX');
+    expect(res.status).toBe(201);
+    const got = await handle(get('k7f-9qx'), env);
+    expect(got.status).toBe(200);
+    const body = await got.text();
+    expect(body).toBe(text);
+    expect(importSave(body)).toEqual(importSave(text));
+    expect(importSave(body)?.total).toBe(last!.total);
   });
 });

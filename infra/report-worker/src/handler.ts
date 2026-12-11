@@ -1,18 +1,26 @@
 /** Cloudflare Worker: receives in-game bug reports (see src/platform/report.ts) and opens a GitHub issue.
  *  The GitHub token lives only here as a secret, never in the game build. Setup: infra/report-worker/README.md. */
 
+import { originAllowed, readBody } from '../../shared/src/http';
+import { capReached, countReport, type CounterStore } from './dailyCap';
 import { containsProfanity } from './profanity';
+
+export { originAllowed };
 
 export interface Env {
   GITHUB_TOKEN: string;
-  /** "owner/repo" that receives the issues. */
+  /** "owner/repo" that receives the issues: a private repo, reports are reviewed before anything is made public. */
   GITHUB_REPO: string;
   /** Comma-separated origins allowed to call the worker; "*.example.com" matches subdomains. Empty = any origin. */
   ALLOWED_ORIGINS?: string;
   /** Optional Workers Rate Limiting binding (see wrangler.toml); keyed by client IP. */
   LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
-  /** Optional Workers AI binding (free tier) used to moderate the text before it becomes a public issue. */
+  /** Optional Workers AI binding (free tier) used to filter abusive text before it becomes an issue. */
   AI?: { run(model: string, input: unknown): Promise<unknown> };
+  /** Optional Workers KV binding holding the global daily counter (see dailyCap.ts). No binding = no daily cap. */
+  REPORTS?: CounterStore;
+  /** Reports per UTC day across all players; default 50. */
+  DAILY_LIMIT?: string;
 }
 
 export const MODERATION_MODEL = '@cf/meta/llama-guard-3-8b';
@@ -39,18 +47,6 @@ const MAX_BODY = 4096;
 const MAX_TEXT = 600;
 const MIN_TEXT = 10;
 const CONTEXT_KEYS = ['lang', 'build', 'min', 'line', 'goal', 'phase', 'view', 'at'] as const;
-
-export function originAllowed(origin: string | null, list?: string): boolean {
-  const rules = (list ?? '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!rules.length) return true;
-  if (!origin) return false;
-  let host: string;
-  try { host = new URL(origin).hostname; } catch { return false; }
-  return rules.some(r => {
-    if (r.startsWith('*.')) return host.endsWith(r.slice(1));
-    try { return new URL(r).origin === new URL(origin).origin; } catch { return r === host; }
-  });
-}
 
 /** Wraps the text in a code fence longer than any backtick run inside, so the player's text cannot inject markdown,
  *  links or @mentions into the issue. */
@@ -102,31 +98,6 @@ export function issueFrom(r: Report): { title: string; body: string; labels: str
   };
 }
 
-/** Returns null when the declared or actual body size exceeds MAX_BODY. */
-async function readBody(req: Request): Promise<string | null> {
-  if (Number(req.headers.get('Content-Length')) > MAX_BODY) return null;
-  if (!req.body) return '';
-
-  const buffer = new Uint8Array(MAX_BODY);
-  const reader = req.body.getReader();
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) return new TextDecoder().decode(buffer.subarray(0, length));
-      if (value.byteLength > MAX_BODY - length) {
-        // Respond immediately even if the underlying stream takes time to cancel.
-        void reader.cancel().catch(() => {});
-        return null;
-      }
-      buffer.set(value, length);
-      length += value.byteLength;
-    }
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fetch): Promise<Response> {
   const origin = req.headers.get('Origin');
   const cors: Record<string, string> = {
@@ -147,7 +118,9 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
     if (!(await env.LIMITER.limit({ key: ip })).success) return reply(429);
   }
 
-  const text = await readBody(req);
+  if (await capReached(env.REPORTS, env.DAILY_LIMIT)) return reply(429);
+
+  const text = await readBody(req, MAX_BODY);
   if (text === null) return reply(413);
   let report: Report | null = null;
   try { report = parseReport(JSON.parse(text)); } catch { /* falls through to 400 */ }
@@ -165,6 +138,7 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
     },
     body: JSON.stringify(issueFrom(report)),
   });
+  if (res.ok) await countReport(env.REPORTS);
   // Do not leak GitHub's answer to the client; the game does not show the result anyway.
   return reply(res.ok ? 202 : 502);
 }

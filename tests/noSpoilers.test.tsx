@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { fireEvent } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { BAL } from '../src/content/balance';
 import { seededRng, type Ctx } from '../src/core/ctx';
@@ -97,7 +98,13 @@ describe.each(['en', 'pl'] as const)('no countdowns to the next thing (%s)', lan
     expect(special.textContent).toContain(lang === 'en' ? 'A client will call soon.' : 'Klient wkrótce się odezwie.');
   });
 
-  // The colour trend text lives in the Sales dialog here; tests/salesDialog.test.tsx checks it shows no duration.
+  it('does not say when the colour trend changes', () => {
+    const c = renderHealthyApp(shop(), lang);
+    fireEvent.click(c.querySelector<HTMLElement>('.workshop-sales-button[data-tut=sales]')!);
+    const colours = c.querySelector('.sales-dialog[open] .sales-colour')!;
+    expect(colours.querySelector('.sw .hot .sw-name')?.textContent).toBe(lang === 'en' ? 'red' : 'czerwony');
+    expect(colours.textContent).not.toMatch(durations);
+  });
 
   it('keeps the time left on an accepted order', () => {
     const ord = { n: 1250, got: 0, time: 90, left: 75, offer: BAL.orderOffer, acc: true, c: 2, pay: 25000 };
