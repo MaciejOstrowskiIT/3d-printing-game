@@ -20,7 +20,8 @@ for (const [name, size] of [
     await expect(page.locator('.tut-offer')).toBeVisible();
     await page.locator('.tut-offer .pbtn').click();
     const card = page.locator('.tut-card');
-    const step = (id: string) => expect(page.locator('.tut')).toHaveAttribute('data-step', id, { timeout: 40_000 });
+    // The whole tutorial takes about 9 s in CI; a step that has not come within 15 s is stuck, not slow.
+    const step = (id: string) => expect(page.locator('.tut')).toHaveAttribute('data-step', id, { timeout: 15_000 });
     const tap = async (selector: string) => {
       const target = page.locator(selector).filter({ visible: true }).first();
       if (info.project.use.hasTouch) await target.tap({ timeout: 5000 });

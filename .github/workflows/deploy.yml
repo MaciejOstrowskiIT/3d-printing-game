@@ -62,15 +62,23 @@ jobs:
   e2e:
     if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
     # Playwright in Chromium: desktop and phone projects, the QA debug specs and the bot playthrough. The whole suite
-    # except the @layout stability checks (layout.yml) runs on every merge, split over parallel shards (same tests, shorter wall time). The deploy job waits for all shards.
+    # except the @layout stability checks (layout.yml) runs on every merge, split over parallel jobs (same tests, shorter
+    # wall time): four shards of the short specs, and two jobs for the @journey specs (bot playthrough and iPhone SE
+    # walkthrough, ~45 s each), so no shard waits on all the long ones. The deploy job waits for every job.
     needs: build
-    name: e2e (shard ${{ matrix.shard }}/4)
+    name: e2e (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - { part: 'shard 1/4', args: '--shard=1/4 --grep-invert "@layout|@journey"' }
+          - { part: 'shard 2/4', args: '--shard=2/4 --grep-invert "@layout|@journey"' }
+          - { part: 'shard 3/4', args: '--shard=3/4 --grep-invert "@layout|@journey"' }
+          - { part: 'shard 4/4', args: '--shard=4/4 --grep-invert "@layout|@journey"' }
+          - { part: 'journeys 1/2', args: '--shard=1/2 --grep @journey --grep-invert @layout' }
+          - { part: 'journeys 2/2', args: '--shard=2/2 --grep @journey --grep-invert @layout' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -98,14 +106,14 @@ jobs:
         if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       # The slow layout stability checks (@layout) run nightly in layout.yml instead of blocking the deploy.
-      - run: npm run e2e -- --shard=${{ matrix.shard }}/4 --grep-invert @layout
+      - run: npm run e2e -- ${{ matrix.args }}
         env:
           PW_PREBUILT: '1'
       - name: Upload the Playwright report and traces
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ strategy.job-index }}
           path: |
             playwright-report/
             e2e/out/

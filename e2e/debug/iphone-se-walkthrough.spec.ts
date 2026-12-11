@@ -16,7 +16,8 @@ test.describe('iPhone SE walkthrough', () => {
   test.setTimeout(180_000);
 
   for (const dark of [false, true]) {
-    test(`every screen, ${dark ? 'dark' : 'light'} theme`, async ({ page, browserName }, info) => {
+    // @journey: ~45 s each, run in their own CI jobs (deploy.yml) so the regular shards stay short.
+    test(`every screen, ${dark ? 'dark' : 'light'} theme`, { tag: '@journey' }, async ({ page, browserName }, info) => {
       const dir = `e2e/out/iphone-se/${browserName}-${dark ? 'dark' : 'light'}`;
       mkdirSync(dir, { recursive: true });
       const findings: Finding[] = [];
