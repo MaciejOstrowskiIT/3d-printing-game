@@ -77,6 +77,10 @@ export function createUmami(cfg: UmamiConfig, page: () => PageContext = browserP
 /** `allowed` is asked before every send: statistics only go out while the player has said yes (platform/consent.ts). */
 export function analyticsFromEnv(allowed: () => boolean = () => true): Analytics {
   const env = import.meta.env;
+  // Let QA exercise the consent flow with an in-memory collector.
+  if (env.MODE === 'qa' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('mockstats')) {
+    return createUmami({ host: location.origin, website: 'qa' }, undefined, () => true, allowed);
+  }
   const host = env.VITE_UMAMI_HOST as string | undefined;
   const website = env.VITE_UMAMI_WEBSITE_ID as string | undefined;
   if (!host || !website || STAGING) return noAnalytics;

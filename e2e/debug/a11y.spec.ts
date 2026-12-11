@@ -20,6 +20,30 @@ async function expectNoViolations(page: Page, where: string) {
   expect(report, `axe violations on ${where}`).toEqual([]);
 }
 
+for (const [lang, actions] of [
+  ['pl', [['repair', 'Naprawa', 'Przejdź do naprawy'], ['racks', 'Szafy', 'Przejdź do szaf serwerowych']]],
+  ['en', [['repair', 'Repair', 'Go to Repair'], ['racks', 'Racks', 'Go to server racks']]],
+] as const) {
+  test(`toast action buttons include their visible labels in their accessible names (${lang})`, async ({ page }) => {
+    await page.addInitScript(lang => {
+      localStorage.setItem('drukarnia-pref', JSON.stringify({ lang, mute: true }));
+    }, lang);
+    await page.goto('/#debug');
+    await loadStage(page, 'research');
+
+    for (const [target, label, description] of actions) {
+      await page.evaluate(target => {
+        window.__drk!.clearNotes!();
+        window.__drk!.pushNote!({ target, title: 'Update', body: 'Check the workshop', icon: '🔔' });
+      }, target);
+      const toast = page.locator('.note-toast', { hasText: 'Check the workshop' });
+      await expect(toast.locator('.note-toast-go')).toHaveText(label);
+      await expect(toast.locator('.note-toast-open')).toHaveAccessibleName(`Update Check the workshop ${label}`);
+      await expect(toast.locator('.note-toast-open')).toHaveAccessibleDescription(description);
+    }
+  });
+}
+
 test.describe('axe', () => {
   test('title screen', async ({ page }) => {
     await page.goto('/#debug');

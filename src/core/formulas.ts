@@ -89,14 +89,22 @@ export const demand = (s: GameState, m = model(s), price = s.price) =>
   BAL.demandBase *
   Math.pow(5 / price, BAL.demandElasticity) *
   BAL.marketingGrowth ** (s.mkt - 1) *
-  s.dem *
+  researchDemand(s) *
   (s.pen > 0 ? BAL.penaltyDemand : 1) *
   (inTrend(s) ? BAL.trendBonus : 1) *
   (1 + 0.15 * patLvl(s, 'brand')) *
   marketMul(s, 'demand', m.id) *
   modelDemand(m) * materialDemand(feedstock(s, m), m.id) *
   clientDemandMul(s) *
-  mod(s, 'demand') * hard(s, BAL.realisticDemandMul) * SPEED;
+  hard(s, BAL.realisticDemandMul) * SPEED;
+
+/** Demand multiplier from research (node effects on s.dem times the 'demand' mods), with a soft cap: up to
+ *  BAL.demandKnee it counts in full, above it only (m / knee)^BAL.demandSoftExp. Each node keeps its full step, but the
+ *  stack that lands together after the first farms no longer multiplies late income without limit (#277). */
+export function researchDemand(s: GameState) {
+  const m = s.dem * mod(s, 'demand'), knee = BAL.demandKnee;
+  return m <= knee ? m : knee * (m / knee) ** BAL.demandSoftExp;
+}
 
 export const boostMul = (s: GameState) => (s.boostT > 0 ? BAL.boostMultiplier : 1);
 const patSpeed = (s: GameState) => 1 + 0.15 * patLvl(s, 'speed');

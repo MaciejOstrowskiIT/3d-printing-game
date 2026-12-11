@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, within } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act } from 'preact/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createState } from '../src/core/state';
 import { GAME_KEY, PREF_KEY } from '../src/platform/Platform';
 import {
@@ -23,6 +24,7 @@ HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', 
 HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   dialog.value = null;
   prefs.value = { lang: 'en', mute: true };
   localStorage.removeItem(UI_SCALE_KEY);
@@ -32,7 +34,7 @@ afterEach(() => {
 });
 
 describe('UI scale storage and validation (#429)', () => {
-  it('parses valid 70–120 values and falls back to 100% for invalid or out-of-range values', () => {
+  it('parses valid 70–175 values and falls back to 100% for invalid or out-of-range values', () => {
     expect(parseUiScale(null)).toBe(UI_SCALE_DEFAULT);
     expect(parseUiScale(undefined)).toBe(UI_SCALE_DEFAULT);
     expect(parseUiScale('')).toBe(UI_SCALE_DEFAULT);
@@ -44,19 +46,19 @@ describe('UI scale storage and validation (#429)', () => {
     expect(parseUiScale('69')).toBe(UI_SCALE_DEFAULT);
     expect(parseUiScale('0')).toBe(UI_SCALE_DEFAULT);
     expect(parseUiScale('-80')).toBe(UI_SCALE_DEFAULT);
-    expect(parseUiScale('121')).toBe(UI_SCALE_DEFAULT);
+    expect(parseUiScale('176')).toBe(UI_SCALE_DEFAULT);
     expect(parseUiScale('200')).toBe(UI_SCALE_DEFAULT);
 
     expect(parseUiScale('70')).toBe(70);
     expect(parseUiScale('92')).toBe(92);
     expect(parseUiScale(' 100 ')).toBe(100);
-    expect(parseUiScale('120')).toBe(120);
+    expect(parseUiScale('175')).toBe(175);
     expect(parseUiScale('92.4')).toBe(92);
   });
 
-  it('clamps programmatic scale values to 70–120%', () => {
+  it('clamps programmatic scale values to 70–175%', () => {
     expect(clampUiScale(50)).toBe(UI_SCALE_MIN);
-    expect(clampUiScale(150)).toBe(UI_SCALE_MAX);
+    expect(clampUiScale(180)).toBe(UI_SCALE_MAX);
     expect(clampUiScale(92.6)).toBe(93);
     expect(clampUiScale(Number.NaN)).toBe(UI_SCALE_DEFAULT);
     expect(clampUiScale(Number.POSITIVE_INFINITY)).toBe(UI_SCALE_DEFAULT);
@@ -134,5 +136,38 @@ describe('UI scale setting in Settings dialog (#429)', () => {
     const settings = within(c.querySelector('.settings-dialog')!);
     expect(settings.getByRole('slider', { name: 'Skala interfejsu' })).toBeTruthy();
     expect(settings.getByRole('button', { name: 'Przywróć 100%' })).toBeTruthy();
+  });
+
+  it('caps the slider and applied scale on a phone and restores the saved scale on desktop', () => {
+    vi.stubGlobal('innerWidth', 390);
+    localStorage.setItem(UI_SCALE_KEY, '175');
+    expect(reloadUiScale()).toBe(175);
+    expect(uiZoomFactor()).toBe(1.2);
+
+    const c = renderHealthyApp(game(), 'en');
+    fireEvent.click(within(c.querySelector('.side .settings')!).getByRole('button', { name: 'Settings' }));
+    const slider = within(c.querySelector('.settings-dialog')!).getByRole<HTMLInputElement>('slider', { name: 'UI scale' });
+
+    const resize = (width: number) => act(() => {
+      vi.stubGlobal('innerWidth', width);
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    expect(slider.max).toBe('120');
+    expect(slider.value).toBe('120');
+    expect(slider.getAttribute('aria-valuetext')).toBe('120%');
+
+    resize(1920);
+    expect(slider.max).toBe('175');
+    expect(slider.value).toBe('175');
+    expect(uiZoomFactor()).toBe(1.75);
+    fireEvent.input(slider, { target: { value: '166' } });
+    expect(uiZoomFactor()).toBe(1.66);
+
+    resize(390);
+    expect(slider.max).toBe('120');
+    expect(slider.value).toBe('120');
+    expect(uiZoomFactor()).toBe(1.2);
+    expect(localStorage.getItem(UI_SCALE_KEY)).toBe('166');
   });
 });

@@ -24,6 +24,29 @@
   text-overflow: ellipsis;
 }
 
+@media (max-width: 360px) {
+  .item:has(> .buy) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .item > .buy,
+  .space-belt .item > .buy {
+    inline-size: 100%;
+    min-block-size: max(44px, calc(3.2rem + 16px));
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .item > .buy > span,
+  .item > .buy > small {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
 .material-actions .buy {
   min-block-size: max(44px, calc(2.05rem + 16px));
 }
@@ -37,5 +60,18 @@
 .pt-feed .it small {
   display: block;
   min-block-size: 2lh;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Model tile subtitle ("1 s druku · 12 szt. na stanie"): the piece count grows during play, so a wrapping subtitle
+   added a line and shifted every card below the Production line (seen on Linux at 1280x800). Keep it on one line. */
+.mt-head > span {
+  min-width: 0;
+}
+
+.mt-head small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }

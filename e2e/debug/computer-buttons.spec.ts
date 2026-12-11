@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { loadStage } from '../fixtures';
 import { expectHealthy, test } from '../helpers';
 
@@ -38,6 +38,36 @@ async function measureComputerButtons(page: Page) {
       }),
     };
   });
+}
+
+async function computerButtonRects(card: Locator) {
+  return card.evaluate(el => {
+    // Clicks can scroll the phone app or the desktop page to bring a button into view.
+    const scrollTop = window.scrollY + (el.closest('.app')?.scrollTop ?? 0);
+    return [...el.querySelectorAll('.comp .pts button')].map(button => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      return { x: left + window.scrollX, y: top + scrollTop, width, height };
+    });
+  });
+}
+
+async function spendPointsAndCheckButtons(page: Page, card: Locator) {
+  const buttons = card.locator('.comp .pts button');
+  const before = await computerButtonRects(card);
+  expect(before).toHaveLength(4);
+  for (const clicked of [0, 3]) {
+    await buttons.nth(clicked).click();
+    await waitForLayout(page);
+    const after = await computerButtonRects(card);
+    expect(after).toHaveLength(before.length);
+    for (const [i, rect] of before.entries()) {
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(after[i][key] - rect[key]), `button ${i + 1} ${key} after clicking button ${clicked + 1}`)
+          .toBeLessThanOrEqual(1);
+      }
+    }
+  }
+  for (let i = 0; i < before.length; i++) await expect(buttons.nth(i)).toBeDisabled();
 }
 
 for (const { lang, locale } of LANGS) {
@@ -101,10 +131,7 @@ for (const { lang, locale } of LANGS) {
         (window as unknown as { __shiftObs: PerformanceObserver }).__shiftObs = obs;
       });
 
-      const buttons = page.locator('.comp .pts button');
-      await buttons.nth(0).click();
-      await buttons.nth(3).click();
-      await waitForLayout(page);
+      await spendPointsAndCheckButtons(page, card);
 
       const heightAfter = await card.evaluate(el => el.getBoundingClientRect().height);
       const cls = await page.evaluate(() => {
@@ -117,7 +144,6 @@ for (const { lang, locale } of LANGS) {
       });
       expect(Math.abs(heightAfter - heightBefore), 'card height stays stable while spending points').toBeLessThanOrEqual(1);
       expect(cls, 'CLS stays below 0.02').toBeLessThan(0.02);
-      for (let i = 0; i < 4; i++) await expect(buttons.nth(i)).toBeDisabled();
 
       // Check text scales (100-130%) and UI scales (70-120%) at 1163x728.
       for (const textScale of [100, 115, 130] as const) {
@@ -203,12 +229,9 @@ for (const { lang, locale } of LANGS) {
         }
       }
 
-      // Spending points keeps expanded card height stable.
+      // Spending points keeps the expanded card and its button rectangles stable.
       const heightBefore = await card.evaluate(el => el.getBoundingClientRect().height);
-      const buttons = card.locator('.comp .pts button');
-      await buttons.nth(0).click();
-      await buttons.nth(3).click();
-      await waitForLayout(page);
+      await spendPointsAndCheckButtons(page, card);
       const heightAfter = await card.evaluate(el => el.getBoundingClientRect().height);
       expect(Math.abs(heightAfter - heightBefore), 'phone card height stays stable while spending points').toBeLessThanOrEqual(1);
 

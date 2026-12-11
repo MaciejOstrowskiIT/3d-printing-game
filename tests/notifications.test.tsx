@@ -213,8 +213,11 @@ describe('toasts and the notification inbox', () => {
     });
     expect(open.getAttribute('title')).toBe('Otwórz zakładkę Rozwój');
     const pill = open.querySelector('.note-toast-go')!;
-    expect(pill.querySelector('[aria-hidden="true"]')?.textContent).toBe('Rozwój');
-    expect(pill.querySelector('.sr-only')?.textContent).toBe('Otwórz zakładkę Rozwój');
+    // The visible pill text is part of the accessible name; the long phrase is the description.
+    expect(pill.textContent).toBe('Rozwój');
+    expect(open.textContent).toContain('Rozwój');
+    const description = c.querySelector(`#${open.getAttribute('aria-describedby')}`);
+    expect(description?.textContent).toBe('Otwórz zakładkę Rozwój');
   });
 
   it('opens the inbox and clears the toast for a notification without a target', async () => {

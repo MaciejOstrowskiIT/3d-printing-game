@@ -29,6 +29,8 @@ export const BAL = {
   // sales
   demandBase: 4,
   demandElasticity: 1.6,
+  demandKnee: 8,            // research demand multiplier counts in full up to this (formulas.researchDemand)...
+  demandSoftExp: 0.45,      // ...and above it only (m / knee)^demandSoftExp: a soft cap on the late stack (#277)
   marketingGrowth: 1.15,
   marketingCost: 100,
   marketingCostGrowth: 1.8,
@@ -71,6 +73,8 @@ export const BAL = {
   clientMaxDemandBonus: 0.03,
   orderPayMultiplier: 3,
   b2bBonus: 1.5,
+  orderSizeKnee: 500,       // regular orders are sized on production up to this rate (work/s at pace 1; the workshop
+  orderSizeExp: 0.2,        // before farms stays below it); above it only rate^orderSizeExp counts (systems/orders.ts, #277)
 
   // breakdowns
   breakdownEvery: [90, 170],

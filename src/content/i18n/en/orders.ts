@@ -3,7 +3,6 @@ export const ordersTexts = {
   ordersTitle: 'Orders',
   ordersSpecial: 'Special order',
   ordersNext: 'Next client soon',
-  ordersNextIn: 'The next offer comes in {0}.',
   ordersWait: 'A client will call soon.',
   ordersOffer: '{0} in {1} s, pays {2}. Accept before the offer runs out.',
   ordersShort: '{0} fig. · {1} s · {2}',

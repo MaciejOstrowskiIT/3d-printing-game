@@ -1,6 +1,6 @@
 import { computed, effect, signal, useComputed } from '@preact/signals';
 import { useRef } from 'preact/hooks';
-import { adState, storageGet, storageSet, storageDelete } from '../platform/Platform';
+import { adState, STAGING, storageGet, storageSet, storageDelete } from '../platform/Platform';
 import { haptic } from '../platform/haptics';
 import { createGame, type Action } from '../core/game';
 import { migrate, serialize } from '../core/save';
@@ -30,6 +30,28 @@ const parseSave = (raw: string | null) => {
 };
 const sameSave = (a: GameState, b: GameState) => sameValue({ ...a, ts: 0 }, { ...b, ts: 0 });
 
+/** A stored save this build could not load (a newer save version, or a value the save checks reject) is copied here
+ *  before anything can overwrite its slot, so the progress is never lost silently. */
+export const UNREADABLE_KEY = 'drukarnia-v3-unreadable';
+/** True when a stored save could not be loaded this session; the title screen tells the player. */
+export const unreadableSave = signal(false);
+function keepUnreadable(raw: string) {
+  if (storageGet(UNREADABLE_KEY) !== raw) storageSet(UNREADABLE_KEY, raw);
+  unreadableSave.value = true;
+}
+/** Parses a platform save; one that is there but cannot be loaded is kept aside under UNREADABLE_KEY. */
+const readSave = (raw: string | null) => {
+  const s = parseSave(raw);
+  if (raw !== null && !s) keepUnreadable(raw);
+  return s;
+};
+/** Offers the kept copy again (e.g. after an update that can read it) through the import comparison. */
+export function retryUnreadableSave(onImported: () => void) {
+  const s = parseSave(storageGet(UNREADABLE_KEY));
+  if (s) requestSaveImport(s, onImported);
+  return !!s;
+}
+
 type SaveConflict = { current: GameState; incoming: GameState } & (
   { source: 'platform'; slot: SaveSlot; deviceVsAccount?: boolean } | { source: 'import'; onImported: () => void }
 );
@@ -44,7 +66,7 @@ function checkStoredSaves(slots: SaveSlot[] = [0, 1]) {
     seenSaves[index] = raw;
     const other = index === 0 ? 1 : 0;
     if (latest[other] === raw) seenSaves[other] = raw;
-    const incoming = parseSave(raw);
+    const incoming = readSave(raw);
     if (!incoming) continue;
     const current = currentSave();
     if (sameSave(current, incoming)) {
@@ -70,7 +92,7 @@ let retrySync = false;
 /** Loads the save through the platform. Call after platform.init(), before the first render. */
 export function loadSavedGame() {
   seenSaves = readSaves();
-  const [primary, device] = seenSaves.map(parseSave);
+  const [primary, device] = seenSaves.map(readSave);
   const conflict = device && primary && !sameSave(device, primary);
   const saved = conflict ? device : primary && (!device || primary.ts >= device.ts) ? primary : device;
   saveConflict.value = null;
@@ -137,6 +159,13 @@ export function sameValue(a: unknown, b: unknown, nested = false): boolean {
 let debugStateLoaded = false;
 /** The debug menu changed this session: nothing is written, so a reload brings back the real save. */
 let savesFrozen = false;
+/** Staging keeps debug-menu changes: its save slot is a throwaway preview slot of its own (`staging:` keys), and the
+ *  maintainer jumps to a stage there to try it, expecting a reload to continue from it. The live game still freezes. */
+export const debugChangesSaved = STAGING;
+/** The debug menu changed this session on staging: write only a state that loads back, so a jump never leaves a save
+ *  that the next page load rejects. */
+let debugEdited = false;
+let debugRejectNoted = false;
 const diagnosticSaveBlocked = () => savesFrozen || ((import.meta.env.DEV || import.meta.env.MODE === 'qa') && debugStateLoaded);
 
 const save = () => {
@@ -147,6 +176,11 @@ const save = () => {
   if (clock) game.s.serverThrough = clock.checkpoint(lastT);
   const ts = Date.now();
   const json = serialize(game.s, ts);
+  if (debugEdited && !parseSave(json)) {
+    if (!debugRejectNoted) console.warn('Debug state would not load back; it is not saved.');
+    debugRejectNoted = true;
+    return;
+  }
   platform.saveGame(json, seenSaves[1] ?? undefined);
   const latest = readSaves();
   for (const index of [0, 1] as const) {
@@ -494,15 +528,20 @@ function tickGame(seconds: number, maxStep = seconds) {
 
 /** Debug menu: change the live state, and stop saving for this page. */
 export function debugEdit(change: (s: GameState) => void) {
-  savesFrozen = true;
+  freezeOrMarkDebug();
   change(game.s);
   bump();
 }
 
 /** Debug menu: skip game time, and stop saving for this page. */
 export function debugStep(seconds: number) {
-  savesFrozen = true;
+  freezeOrMarkDebug();
   stepDebugState(seconds);
+}
+
+function freezeOrMarkDebug() {
+  if (debugChangesSaved) debugEdited = true;
+  else savesFrozen = true;
 }
 
 export function stepDebugState(seconds: number) {

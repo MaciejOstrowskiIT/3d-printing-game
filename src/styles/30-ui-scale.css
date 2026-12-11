@@ -43,11 +43,6 @@
     height: calc(100vh / var(--ui-scale, 1));
     height: calc(100dvh / var(--ui-scale, 1));
   }
-
-  :root[data-ui-scale] .hud > .hud-pop.hud-pop {
-    max-height: min(calc(70vh / var(--ui-scale, 1)), calc(100vh / var(--ui-scale, 1) - 258px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
-    max-height: min(calc(70dvh / var(--ui-scale, 1)), calc(100dvh / var(--ui-scale, 1) - 258px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
-  }
 }
 
 /* Settings row for UI scale */

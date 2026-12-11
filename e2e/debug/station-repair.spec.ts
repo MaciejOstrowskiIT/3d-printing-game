@@ -70,7 +70,8 @@ test('repairs from the station with stable layout when the fault starts and ends
 test('the breakdown toast opens the notification repair card', async ({ page, isMobile }) => {
   await start(page);
   await breakPrinters(page);
-  const toast = page.getByRole('button', { name: /Go to repair/i });
+  // The toast's accessible name is its visible text (title, body and the "Repair" pill); "Go to repair" is its description.
+  const toast = page.locator('.note-toast-open', { hasText: /Breakdown/i });
   if (isMobile) await toast.tap();
   else await toast.click();
   const card = page.locator('.pop-notif [data-note-destination="repair"]');

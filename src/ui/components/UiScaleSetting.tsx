@@ -1,9 +1,9 @@
 import { useId } from 'preact/hooks';
-import { UI_SCALE_DEFAULT, UI_SCALE_MAX, UI_SCALE_MIN } from '../../platform/uiScale';
+import { UI_SCALE_DEFAULT, UI_SCALE_MIN } from '../../platform/uiScale';
 import { fmt, t } from '../i18n';
-import { resetUiScale, setUiScale, uiScale } from '../uiScale';
+import { resetUiScale, setUiScale, uiScale, uiScaleMax } from '../uiScale';
 
-/** Settings row: per-device UI scale slider (70–120%, step 1%) with live preview and quick reset to 100%. */
+/** Settings row: responsive UI scale slider with live preview and quick reset to 100%. */
 export function UiScaleSetting() {
   const scale = uiScale.value;
   const inputId = useId();
@@ -22,7 +22,7 @@ export function UiScaleSetting() {
           id={inputId}
           type="range"
           min={UI_SCALE_MIN}
-          max={UI_SCALE_MAX}
+          max={uiScaleMax.value}
           step="1"
           value={scale}
           aria-valuetext={label}

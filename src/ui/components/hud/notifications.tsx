@@ -136,6 +136,7 @@ function NoteToast({ note }: { note: Note }) {
   const target = note.target ? NOTE_TARGETS[note.target] : null;
   const goLabel = target ? target.label[li()] : null;
   const goShort = target ? target.short[li()] : null;
+  const descriptionId = goLabel ? `note-toast-action-${note.key}` : undefined;
   return (
     <div class={'note-toast' + (note.goalCelebration ? ' goal-celebration-toast' : '') + (note.target ? ' has-target' : '')}
       style={{ transform: `translateX(${dx}px)`, opacity: out ? 0.3 : Math.max(0.35, 1 - Math.abs(dx) / 220), transition: start.current ? 'none' : 'transform .2s, opacity .2s' }}
@@ -155,19 +156,20 @@ function NoteToast({ note }: { note: Note }) {
       }}
       onPointerUp={() => { const d = dx; start.current = null; if (Math.abs(d) > 90) hideNoteToast(note.key); else setDx(0); }}
       onPointerCancel={() => { start.current = null; moved.current = false; setDx(0); }}>
-      <button type="button" class="note-toast-open" title={goLabel ?? undefined} onClick={e => { if (e.detail !== 0 && moved.current) { moved.current = false; return; } moved.current = false; openNote(note); }}>
+      <button type="button" class="note-toast-open" title={goLabel ?? undefined} aria-describedby={descriptionId}
+        onClick={e => { if (e.detail !== 0 && moved.current) { moved.current = false; return; } moved.current = false; openNote(note); }}>
         <span class="ach-ico" aria-hidden="true">{note.icon}</span>
         <span class="note-toast-main">
           <span class="note-toast-text"><small>{note.title}</small><b>{note.body}</b></span>
-          {goLabel && goShort && (
+          {goShort && (
             <span class="note-toast-go">
-              <span aria-hidden="true">{goShort}</span>
-              <span class="sr-only">{goLabel}</span>
+              <span>{goShort}</span>
               <HudIcon name="go" />
             </span>
           )}
         </span>
       </button>
+      {descriptionId && <span id={descriptionId} hidden>{goLabel}</span>}
       <button type="button" class="note-toast-dismiss" aria-label={t('toastDismiss')} onClick={() => hideNoteToast(note.key)}>×</button>
     </div>
   );

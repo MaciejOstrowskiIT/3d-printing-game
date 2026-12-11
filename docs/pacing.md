@@ -9,11 +9,11 @@ A **dead zone** is a gap between purchases longer than 3 min before liftoff (goa
 
 | Seed | Finished | Game length | Liftoff | Purchases before liftoff | Median gap | Longest gap | Dead zones |
 |---|---|---|---|---|---|---|---|
-| 1 | yes | 291.7 | 208.6 | 261 | 0.7 | 2.8 (at 146.2, goal 13) | 0 |
-| 7 | yes | 292.1 | 209.0 | 264 | 0.7 | 2.5 (at 106.9, goal 12) | 0 |
-| 42 | yes | 292.3 | 209.1 | 259 | 0.7 | 2.7 (at 148.4, goal 13) | 0 |
-| 13 | yes | 292.6 | 209.4 | 261 | 0.7 | 3.1 (at 150.3, goal 13) | 1 |
-| 99 | yes | 290.1 | 206.9 | 255 | 0.7 | 2.5 (at 125.3, goal 12) | 0 |
+| 1 | yes | 308.9 | 225.1 | 268 | 0.8 | 2.7 (at 112.0, goal 12) | 0 |
+| 7 | yes | 308.9 | 225.2 | 272 | 0.8 | 2.6 (at 143.7, goal 13) | 0 |
+| 42 | yes | 310.2 | 226.4 | 272 | 0.8 | 2.5 (at 151.6, goal 14) | 0 |
+| 13 | yes | 311.5 | 228.3 | 268 | 0.8 | 3.0 (at 80.0, goal 10) | 0 |
+| 99 | yes | 305.4 | 222.2 | 272 | 0.7 | 2.6 (at 78.5, goal 10) | 0 |
 
 ## Time per goal
 
@@ -24,41 +24,27 @@ Minutes spent on each goal (from reaching the previous one), per seed, and the m
 | 1. Print 10 figurines | 0.2 | 0.2 | 0.2 | 0.2 | 0.2 | 0.2 | 0.2 |
 | 2. Sell 30 figurines | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 | 0.8 |
 | 3. Buy an extra printer | 6.2 | 6.4 | 5.9 | 6.4 | 6.0 | 6.2 | 7.0 |
-| 4. Deliver your first order | 0.9 | 0.9 | 0.9 | 0.9 | 0.9 | 0.9 | 7.9 |
-| 5. Earn a reputation point | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 7.9 |
-| 6. Unlock your first node | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 7.9 |
-| 7. Grow to 5 printers | 2.8 | 2.2 | 2.6 | 3.4 | 2.6 | 2.6 | 10.3 |
-| 8. First automation | 8.0 | 8.4 | 8.3 | 7.4 | 8.3 | 8.3 | 18.6 |
-| 9. Print 10K figurines | 27.7 | 27.4 | 26.2 | 28.7 | 27.6 | 27.6 | 46.2 |
-| 10. Pricing algorithm | 42.4 | 43.3 | 43.3 | 42.1 | 42.7 | 42.7 | 88.9 |
-| 11. Server room: 50 racks | 18.1 | 15.5 | 17.0 | 17.7 | 14.7 | 17.0 | 105.0 |
-| 12. Input shaping | 23.6 | 26.4 | 24.9 | 24.2 | 26.7 | 24.9 | 130.5 |
-| 13. Memory for the farm design | 26.6 | 25.8 | 26.9 | 26.7 | 25.7 | 26.6 | 157.1 |
-| 14. First printer farm | 0.8 | 0.8 | 0.8 | 0.8 | 0.8 | 0.8 | 157.9 |
-| 15. Power the farms: 3 panels | 1.5 | 4.0 | 1.8 | 2.1 | 1.2 | 1.8 | 159.4 |
-| 16. Autonomous board | 49.2 | 47.1 | 49.7 | 48.2 | 49.0 | 49.0 | 209.0 |
-| 17. Leave Earth | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 209.0 |
-| 18. Self-replication | 1.3 | 1.3 | 1.3 | 1.2 | 1.3 | 1.3 | 210.3 |
-| 19. Process 1% of the belt | 20.3 | 20.2 | 20.4 | 20.4 | 20.3 | 20.3 | 230.5 |
-| 20. Process the whole belt | 61.6 | 61.6 | 61.6 | 61.6 | 61.6 | 61.6 | 292.1 |
+| 4. Deliver your first order | 0.8 | 0.8 | 0.8 | 0.8 | 0.8 | 0.8 | 7.8 |
+| 5. Earn a reputation point | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 7.8 |
+| 6. Unlock your first node | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 7.8 |
+| 7. Grow to 5 printers | 2.9 | 2.4 | 2.8 | 3.4 | 3.2 | 2.9 | 10.7 |
+| 8. First automation | 7.9 | 8.2 | 8.2 | 7.4 | 7.8 | 7.9 | 18.6 |
+| 9. Print 10K figurines | 26.5 | 26.6 | 26.3 | 27.8 | 26.6 | 26.6 | 45.2 |
+| 10. Pricing algorithm | 42.3 | 41.9 | 42.4 | 41.8 | 41.1 | 41.9 | 87.1 |
+| 11. Server room: 50 racks | 18.0 | 19.8 | 20.1 | 19.0 | 17.6 | 19.0 | 106.8 |
+| 12. Input shaping | 21.7 | 22.1 | 21.0 | 22.7 | 22.7 | 22.1 | 128.2 |
+| 13. Memory for the farm design | 23.1 | 23.4 | 23.3 | 23.4 | 24.1 | 23.4 | 151.5 |
+| 14. First printer farm | 3.3 | 2.9 | 2.9 | 3.1 | 1.7 | 2.9 | 154.4 |
+| 15. Power the farms: 3 panels | 0.8 | 1.7 | 3.0 | 1.7 | 1.3 | 1.7 | 156.9 |
+| 16. Autonomous board | 70.8 | 68.3 | 68.9 | 70.0 | 68.6 | 68.9 | 225.2 |
+| 17. Leave Earth | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 225.2 |
+| 18. Self-replication | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 226.6 |
+| 19. Process 1% of the belt | 20.9 | 20.8 | 20.9 | 20.2 | 20.2 | 20.8 | 247.4 |
+| 20. Process the whole belt | 61.6 | 61.6 | 61.6 | 61.6 | 61.6 | 61.6 | 308.9 |
 
 ## Dead zones (gaps over 3 min before liftoff)
 
-A dead zone is a stretch in which the bot bought nothing; "Goal" is the goal it was working on when the stretch began.
-
-By goal (all seeds together):
-
-| Goal | Seeds hit | Dead zones | Longest | Total | Share of goal time |
-|---|---|---|---|---|---|
-| 13. Memory for the farm design | 1/5 | 1 | 3.1 | 3.1 | 2% |
-
-<details><summary>Every dead zone</summary>
-
-| Seed | From | To | Length | Goal |
-|---|---|---|---|---|
-| 13 | 150.3 | 153.4 | 3.1 | 13. Memory for the farm design |
-
-</details>
+None.
 
 ## Space phase (after liftoff)
 
@@ -66,17 +52,17 @@ Medians over the seeds, per goal after liftoff. Here a **purchase** is a drone, 
 
 | Goal | Length | Purchases | Dead-zone share | Longest gap | Own choices | Dead-zone share (choices) | Longest gap (choices) |
 |---|---|---|---|---|---|---|---|
-| 18. Self-replication | 1.3 | 2 | 0% | 0.8 | 2 | 0% | 0.8 |
-| 19. Process 1% of the belt | 20.3 | 212 | 0% | 2.9 | 15 | 22% | 4.4 |
-| 20. Process the whole belt | 61.6 | 124 | 0% | 1.5 | 33 | 10% | 3.3 |
+| 18. Self-replication | 1.4 | 3 | 0% | 0.7 | 3 | 0% | 0.7 |
+| 19. Process 1% of the belt | 20.8 | 204 | 19% | 4.0 | 11 | 42% | 4.8 |
+| 20. Process the whole belt | 61.6 | 125 | 0% | 1.5 | 33 | 10% | 3.3 |
 
 Bot that watches every rewarded ad:
 
 | Goal | Length | Purchases | Dead-zone share | Longest gap | Own choices | Dead-zone share (choices) | Longest gap (choices) |
 |---|---|---|---|---|---|---|---|
-| 18. Self-replication | 1.1 | 4 | 0% | 0.4 | 4 | 0% | 0.4 |
-| 19. Process 1% of the belt | 17.6 | 209 | 0% | 2.9 | 15 | 23% | 4.2 |
-| 20. Process the whole belt | 51.5 | 126 | 0% | 1.2 | 35 | 12% | 3.3 |
+| 18. Self-replication | 1.3 | 3 | 0% | 0.7 | 3 | 0% | 0.7 |
+| 19. Process 1% of the belt | 20.7 | 204 | 19% | 4.0 | 11 | 42% | 4.8 |
+| 20. Process the whole belt | 47.4 | 128 | 0% | 1.5 | 36 | 13% | 3.3 |
 
 ## Bot that watches every rewarded ad
 
@@ -84,11 +70,11 @@ The same bot, also watching every rewarded ad as soon as the global limit and th
 
 | Seed | Plain: game length | Plain: liftoff | Ads: game length | Ads: liftoff | Ads / plain |
 |---|---|---|---|---|---|
-| 1 | 291.7 | 208.6 | 265.5 | 194.8 | 0.91 |
-| 7 | 292.1 | 209.0 | 267.8 | 198.6 | 0.92 |
-| 42 | 292.3 | 209.1 | 262.4 | 192.1 | 0.90 |
-| 13 | 292.6 | 209.4 | 265.8 | 196.1 | 0.91 |
-| 99 | 290.1 | 206.9 | 266.6 | 197.5 | 0.92 |
+| 1 | 308.9 | 225.1 | 276.5 | 206.3 | 0.90 |
+| 7 | 308.9 | 225.2 | 277.9 | 209.0 | 0.90 |
+| 42 | 310.2 | 226.4 | 276.7 | 206.7 | 0.89 |
+| 13 | 311.5 | 228.3 | 277.8 | 208.5 | 0.89 |
+| 99 | 305.4 | 222.2 | 277.3 | 207.8 | 0.91 |
 
 ## Money per second over time
 
@@ -96,15 +82,16 @@ Average money earned per second in 30-minute windows of game time (`runEarned`).
 
 | Minutes | Seed 1 | Seed 7 | Seed 42 | Seed 13 | Seed 99 | Median |
 |---|---|---|---|---|---|---|
-| 0–30 | 24.8 | 20.1 | 23.7 | 28.5 | 24.6 | 24.6 |
-| 30–60 | 82.0 | 75.2 | 76.0 | 77.2 | 84.2 | 77.2 |
-| 60–90 | 179.8 | 161.0 | 176.1 | 172.2 | 165.7 | 172.2 |
-| 90–120 | 359.4 | 393.7 | 415.0 | 377.8 | 503.8 | 393.7 |
-| 120–150 | 818.5 | 830.8 | 716.4 | 708.5 | 847.6 | 818.5 |
-| 150–180 | 3.0K | 2.5K | 2.6K | 3.0K | 3.1K | 3.0K |
-| 180–210 | 20.1K | 15.4K | 13.4K | 18.6K | 16.8K | 16.8K |
-| 210–240 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| 0–30 | 26.4 | 26.1 | 26.2 | 29.3 | 30.2 | 26.4 |
+| 30–60 | 82.8 | 80.2 | 83.1 | 78.1 | 90.7 | 82.8 |
+| 60–90 | 208.1 | 200.9 | 189.3 | 184.5 | 204.0 | 200.9 |
+| 90–120 | 390.5 | 410.0 | 434.7 | 354.1 | 401.6 | 401.6 |
+| 120–150 | 920.1 | 829.0 | 873.6 | 797.5 | 1.0K | 873.6 |
+| 150–180 | 2.6K | 2.2K | 2.4K | 2.3K | 2.6K | 2.4K |
+| 180–210 | 6.7K | 6.8K | 6.9K | 5.6K | 7.9K | 6.8K |
+| 210–240 | 4.6K | 5.8K | 4.4K | 5.3K | 4.5K | 4.6K |
 | 240–270 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| 270–300 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 
 
 <!-- NOTES: hand-written, kept by `npm run pacing` -->

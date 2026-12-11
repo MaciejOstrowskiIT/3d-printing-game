@@ -4,7 +4,7 @@ compatibility_date = "2025-01-01"
 
 [vars]
 # Browsers only: any non-browser client can fake the Origin header, the rate limits below are the real guard.
-ALLOWED_ORIGINS = "https://maciejostrowskiit.github.io,*.crazygames.com,*.poki.com,*.poki-gdn.com"
+ALLOWED_ORIGINS = "https://printempire.eu,https://www.printempire.eu,*.crazygames.com,*.poki.com,*.poki-gdn.com"
 
 # Saves waiting to be picked up; each one expires 30 minutes after upload.
 # Create once with `npx wrangler kv namespace create SAVES` and paste the printed id here.
