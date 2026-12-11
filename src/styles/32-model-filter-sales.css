@@ -1,0 +1,40 @@
+/* Production line filter (workshop/productionLine.tsx): one row of chips with a fixed height that scrolls sideways
+   instead of wrapping, so picking a type, or a new type showing up, never moves the tiles below. The padding leaves
+   room for the focus outline (3px + 2px offset), which the scrolling row would clip otherwise. */
+.model-filter{display:flex;align-items:center;gap:6px;box-sizing:border-box;height:44px;padding:5px;margin:-5px -5px 5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.model-filter::-webkit-scrollbar{display:none}
+.model-filter button{flex:none;min-height:34px;padding:3px 12px;font-size:0.8125rem;border-radius:999px;white-space:nowrap}
+.model-filter .num{color:var(--mute);font-variant-numeric:tabular-nums}
+.model-filter button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.model-filter button[aria-pressed=true] .num{color:inherit}
+/* Phones and touch tablets: 44px tap targets. */
+@media (max-width:820px),(pointer:coarse){
+  .model-filter{height:54px}
+  .model-filter button{min-height:44px;min-width:44px}
+}
+
+/* The dock has its own Sales button on phones. */
+.workshop-sales-button{min-height:34px}
+@media (max-width:820px){
+  .workshop-sales-button{display:none}
+}
+@media (min-width:821px) and (pointer:coarse){
+  .workshop-sales-button{min-height:44px}
+}
+
+/* Sales dialog (workshop/sales.tsx). It is a modal outside the page flow; its open animation is the shared
+   transform/opacity one of every modal (19-states.css), which reduced motion switches off. */
+.sales-dialog .modal-box{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+.sales-dialog .ch{align-items:center}
+.sales-dialog .ch h2{min-width:0;overflow-wrap:anywhere}
+.sales-dialog .sales-sold{margin-left:auto}
+@media (max-width:820px){
+  .sales-dialog.modal{padding:8px}
+  .sales-dialog .modal-box{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);padding:14px}
+}
+@media (max-width:420px){
+  .sales-dialog .ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center}
+  .sales-dialog .ch h2{grid-column:1;grid-row:1}
+  .sales-dialog .sales-sold{grid-column:1;grid-row:2;margin-left:0}
+  .sales-dialog .ch .x{grid-column:2;grid-row:1/3}
+}

@@ -114,7 +114,7 @@ function clsScore(shifts: { time: number; value: number }[]) {
 
 test.describe.configure({ mode: 'parallel' });
 
-test('Workshop tools fill the board before Sales unlocks', async ({ page, isMobile }) => {
+test('Workshop tools fill the board until the production line appears; Sales never joins the board', async ({ page, isMobile }) => {
   const widths = isMobile ? [390] : [1170, 960, 1440, 1740];
   const setWidth = (width: number) => page.setViewportSize({ width, height: 800 });
   await setWidth(widths[0]);
@@ -125,30 +125,40 @@ test('Workshop tools fill the board before Sales unlocks', async ({ page, isMobi
   const core = board.locator('.workshop-core');
   const tools = board.locator('.workshop-tools');
   const materials = tools.locator('.materials');
-  const sales = core.locator('.workshop-sales');
-  await expect(materials).toBeVisible();
-  await expect(sales).toHaveCount(0);
-  for (const width of widths) {
-    await setWidth(width);
-    const boardBox = (await board.boundingBox())!;
-    const materialsBox = (await materials.boundingBox())!;
-    expect(materialsBox.width).toBeCloseTo(boardBox.width);
-    if (!isMobile) expect(materialsBox.y).toBeCloseTo(boardBox.y);
-  }
-
-  await page.evaluate(() => {
+  const line = core.locator('.line');
+  const fillsBoard = async () => {
+    for (const width of widths) {
+      await setWidth(width);
+      const boardBox = (await board.boundingBox())!;
+      const toolsBox = (await tools.boundingBox())!;
+      expect(toolsBox.width).toBeCloseTo(boardBox.width);
+      if (!isMobile) expect(toolsBox.y).toBeCloseTo(boardBox.y);
+    }
+  };
+  const load = (over: Record<string, number>) => page.evaluate(over => {
     const debug = window.__drk!;
-    debug.load({ ...debug.state(), goal: 1, total: 10 });
-  });
+    debug.load({ ...debug.state(), ...over });
+  }, over);
+
+  await expect(materials).toBeVisible();
+  await expect(line).toHaveCount(0);
+  await fillsBoard();
+
+  // Sales unlocks as a dialog outside the board, so the board keeps its shape.
+  await load({ goal: 1, total: 10 });
+  await expect(page.locator('dialog.sales-dialog')).toHaveCount(1);
+  await expect(board.locator('.workshop-sales')).toHaveCount(0);
+  await fillsBoard();
+
+  // A second visible model brings the production line into the main column.
+  await load({ goal: 1, total: 150 });
+  await expect(line).toBeVisible();
   if (isMobile) {
     const investments = tools.locator('.workshop-production');
     await expect(investments).toBeVisible();
     expect((await investments.boundingBox())!.y).toBeGreaterThan((await materials.boundingBox())!.y);
-    await page.locator('.dock').getByRole('button', { name: 'Sales', exact: true }).click();
-    await expect(sales).toBeVisible();
-    await expect(tools).toBeHidden();
+    expect((await tools.boundingBox())!.y).toBeGreaterThan((await line.boundingBox())!.y);
   } else {
-    await expect(sales).toBeVisible();
     for (const width of widths) {
       await setWidth(width);
       const { x, y, width: coreWidth } = (await core.boundingBox())!;

@@ -9,7 +9,7 @@ import { newDay } from '../src/systems/dailyOrder';
 import { ordersSystem } from '../src/systems/orders';
 import { logText, type Lang } from '../src/ui/i18n';
 import { ordersFocus } from '../src/ui/components/workshop/orders';
-import { act, clearAllNotes, game, loadDebugState, mobileView } from '../src/ui/store';
+import { act, clearAllNotes, game, loadDebugState } from '../src/ui/store';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
 setupAppRenderTests();
@@ -17,7 +17,7 @@ beforeAll(() => { window.scrollTo = () => {}; }); // jsdom has no scrolling; the
 // jsdom has no modal dialogs: open/close just toggle the attribute.
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
-afterEach(() => { clearAllNotes(); mobileView.value = 'p'; ordersFocus.value = 0; });
+afterEach(() => { clearAllNotes(); ordersFocus.value = 0; });
 
 const offer = { n: 1250, got: 0, time: 90, left: 90, offer: BAL.orderOffer, acc: false, c: 2, pay: 25000 };
 const dord = { day: 20, n: 120, pay: 500, c: 1, done: false };
@@ -36,7 +36,7 @@ const STATES: { name: string; state: Partial<GameState>; special: string; daily:
 
 /** A card button by its label (the icon next to it is decoration). */
 const button = (c: Element, label: string) => [...c.querySelectorAll<HTMLButtonElement>('.orders-card button')].find(b => (b.querySelector('.ord-bl')?.textContent ?? b.textContent) === label)!;
-/** Phone dock: switch the Workshop to its Sales view. */
+/** Phone dock: open the Sales dialog of the main model. */
 const toSales = (c: Element) => fireEvent.click([...c.querySelectorAll('.dock button')].find(b => b.textContent === 'Sales')!);
 const rows = (c: Element) => [...c.querySelectorAll<HTMLElement>('.orders-card .ord-row')];
 
@@ -210,12 +210,14 @@ describe('Orders card on a phone', () => {
     expect(c.querySelector('.workshop-layout .orders-card')).toBeNull();
   });
 
-  it('shows only in the Production view of the Workshop; Sales marks the dock instead', async () => {
+  it('stays the only copy while the Sales dialog is open, and leaves with the Workshop', async () => {
     phone();
     const c = renderHealthyApp(shop({ ord: { ...offer } }), 'en');
     toSales(c);
-    await waitFor(() => expect(c.querySelector('.orders-card')).toBeNull());
-    expect(c.querySelector('.dock .tab .dot')).not.toBeNull();
+    await waitFor(() => expect(c.querySelector('dialog[open] .workshop-sales')).not.toBeNull());
+    expect(c.querySelectorAll('.orders-card')).toHaveLength(1);
+    fireEvent.click(c.querySelector<HTMLButtonElement>('.workshop-sales .x')!);
+    await waitFor(() => expect(c.querySelector('dialog[open]')).toBeNull());
     // Achievements sit in the dock's Menu sheet.
     fireEvent.click(c.querySelector('.dock .menu-btn')!);
     fireEvent.click([...c.querySelectorAll('.menu-sheet button')].find(b => b.textContent?.startsWith('Achievements'))!);
@@ -271,24 +273,11 @@ describe('getting to the Orders card', () => {
 
   it('the panel has a short entry that closes the panel and goes to the card', async () => {
     const c = renderHealthyApp(shop({ ord: { ...offer } }), 'en');
-    toSales(c);
-    expect(mobileView.value).toBe('s');
     fireEvent.click(c.querySelector('.hud-notif .chip')!);
     const entry = c.querySelector('.hud-pop.pop-notif .orders-link')!;
     expect(entry.textContent).toContain('Order from a dental clinic');
     fireEvent.click(entry.querySelector('button')!);
     await waitFor(() => expect(c.querySelector('.hud-pop.pop-notif')).toBeNull());
-    expect(mobileView.value).toBe('p');
-  });
-
-  it('the phone dock marks Production while an offer waits and the player is in Sales', async () => {
-    const c = renderHealthyApp(shop({ ord: { ...offer } }), 'en');
-    const prod = () => c.querySelector('.dock .tab')!;
-    expect(prod().querySelector('.dot')).toBeNull(); // already in Production
-    toSales(c);
-    await waitFor(() => expect(prod().querySelector('.dot')).not.toBeNull());
-    fireEvent.click(button(c, 'Accept')); // still in the DOM; CSS hides it in the Sales view
-    await waitFor(() => expect(prod().querySelector('.dot')).toBeNull());
   });
 
   it('renders Weekly challenges in its own Workshop card outside .orders-card (#360)', () => {

@@ -36,7 +36,11 @@ for (const [name, size] of [
     await step('print');
     await tap('.pbtn');
     await step('sell');
+    await tap(size.width <= 820 ? '.dock [data-tut=sales]' : '.workshop-production [data-tut=sales]');
+    await expect(page.locator('dialog.sales-dialog[open]')).toBeVisible();
     await step('filament');
+    await page.keyboard.press('Escape'); // closes Sales, not the tutorial
+    await expect(page.locator('dialog.sales-dialog[open]')).toHaveCount(0);
     await buySpool();
     await step('printer');
     await tap('.workshop-production button.buy >> nth=1');

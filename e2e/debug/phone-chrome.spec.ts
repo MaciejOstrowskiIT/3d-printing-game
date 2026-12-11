@@ -93,8 +93,8 @@ test.describe('phone App Shell (#343)', () => {
     expect(atBottom.badgeBottom).toBeLessThanOrEqual(0);
     expect(atBottom.badgeBottom).toBeLessThanOrEqual(atBottom.headerBottom);
 
-    // Switching tabs resets .app scrollTop back to 0.
-    await page.locator('.dock .tab').nth(1).click();
+    // A dock page button resets .app scrollTop back to 0 (the second dock button, Sales, opens a dialog instead).
+    await page.locator('.dock .tab').first().click();
     const afterSwitch = await page.evaluate(() => document.querySelector<HTMLElement>('.app')!.scrollTop);
     expect(afterSwitch).toBe(0);
   });

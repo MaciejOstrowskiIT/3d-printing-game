@@ -228,7 +228,6 @@ export function startTutorial() {
   awayReport.value = undefined;
   clearAllNotes();
   dialog.value = null;
-  mobileView.value = 'p';
   screen.value = 'game';
   bump();
 }
@@ -240,7 +239,6 @@ function enterTutorialStep(step: number) {
     def.prepare?.(game.s);
     game.s.tab = 'w';
     quiet(game.s);
-    mobileView.value = def.view;
   }
   tutorial.value = { step, base: tutorialBase(game.s) };
 }
@@ -251,6 +249,16 @@ export function advanceTutorial() {
   enterTutorialStep(Math.min(t.step + 1, TUTORIAL_STEPS.length));
   saveTutorial();
   bump();
+}
+
+/** Start counting sales when the player opens Sales during the selling lesson. */
+export function prepareTutorialSales() {
+  const lesson = tutorial.peek();
+  const step = lesson && TUTORIAL_STEPS[lesson.step];
+  if (!lesson || step?.id !== 'sell' || dialog.peek() === 'sales') return;
+  // Customers can clear the initial stock while the player is still reading the instructions.
+  if (game.s.inv < 1) step.prepare?.(game.s);
+  tutorial.value = { ...lesson, base: { ...lesson.base, sold: game.s.sold } };
 }
 
 /** True when the current step's action has been done. */
@@ -274,7 +282,6 @@ export function exitTutorial() {
   clearAllNotes();
   dialog.value = null;
   hudPop.value = null;
-  mobileView.value = 'p';
   screen.value = 'title';
   bump();
 }
@@ -344,8 +351,6 @@ export const hudOpenRequest = signal<{ id: PopId; n: number } | null>(null);
 /** True while a rewarded ad is being requested or shown. */
 export const adPending = signal(false);
 
-/** Workshop view on phones: production or sales (bottom nav). Desktop shows both. */
-export const mobileView = signal<'p' | 's'>('p');
 let suspendedDuringAd = false;
 
 /** Shows a rewarded ad and runs `reward` only if the platform confirms it was watched. */
@@ -422,7 +427,7 @@ effect(() => {
 /** Shared with presentation work that should stop on visibility changes and pagehide. */
 export const pageVisible = signal(true);
 /** Open modal dialog, if any. */
-export const dialog = signal<null | 'save' | 'report' | 'settings' | 'menu' | 'stats' | 'debug'>(null);
+export const dialog = signal<null | 'save' | 'report' | 'settings' | 'menu' | 'stats' | 'debug' | 'sales'>(null);
 
 /** Local calendar day number, for the order of the day. The core only accepts days moving forward. */
 export const localDay = (now = new Date()) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
@@ -511,7 +516,6 @@ export function loadDebugState(s: GameState) {
   toasts.value = [];
   clearAllNotes();
   dialog.value = null;
-  mobileView.value = 'p';
   screen.value = 'game';
   bump();
 }

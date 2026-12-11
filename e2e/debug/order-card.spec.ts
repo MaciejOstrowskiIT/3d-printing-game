@@ -50,11 +50,12 @@ for (const { locale, accept, hint } of [
           .filter(e => e.getClientRects().length > 0)
           .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]?.classList.contains('orders-card'));
         expect(firstCard).toBe(true);
-        // In the Sales view it gives way; the Production button in the dock carries a dot instead.
+        // Sales is a dialog over the page: the card stays where it is underneath and after it closes.
         await page.locator('.dock').getByRole('button', { name: locale === 'pl-PL' ? 'Sprzedaż' : 'Sales', exact: true }).click();
-        await expect(card).toHaveCount(0);
-        await expect(page.locator('.dock .tab').first().locator('.dot')).toBeVisible();
-        await page.locator('.dock .tab').first().click();
+        await expect(page.locator('dialog.sales-dialog[open]')).toBeVisible();
+        await expect(card).toHaveCount(1);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('dialog.sales-dialog[open]')).toHaveCount(0);
         await expect(card).toBeInViewport({ ratio: 1 });
       } else {
         expect(await page.locator('.workshop-layout').evaluate(e => e.firstElementChild?.classList.contains('orders-card'))).toBe(true);
@@ -134,7 +135,7 @@ for (const width of [360, 393]) {
   });
 }
 
-test('a click on the New order toast scrolls to the Orders card instead of opening the panel', async ({ page, isMobile }) => {
+test('a click on the New order toast scrolls to the Orders card instead of opening the panel', async ({ page }) => {
   await page.goto('/#debug');
   await page.waitForFunction(() => Boolean(window.__drk));
   // The offer arrives while the player is on another tab (Achievements).
@@ -146,5 +147,4 @@ test('a click on the New order toast scrolls to the Orders card instead of openi
   await toast.click();
   await expect(page.locator('.orders-card')).toBeInViewport();
   await expect(page.locator('.hud-pop.pop-notif')).toHaveCount(0);
-  if (isMobile) await expect(page.locator('.workshop-layout')).toHaveAttribute('data-view', 'p');
 });
