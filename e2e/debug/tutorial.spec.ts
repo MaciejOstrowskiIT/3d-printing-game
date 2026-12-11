@@ -65,6 +65,7 @@ for (const [name, size] of [
     await expect(page.locator('dialog.sales-dialog[open]')).toHaveCount(0);
     await buySpool();
     await step('printer');
+    await closePanel();
     await tap('.workshop-production button.buy >> nth=1');
     await step('chart');
     await tap('[data-pop=funds]');

@@ -1,0 +1,26 @@
+/* Dimmed modal backdrop under open HUD sheets on phones (#539). */
+.hud-pop-scrim {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  /* Raise the sticky HUD above the dock (z-index: 8) and achievement toasts (z-index: 20) while a sheet is open
+     so the scrim covers the whole viewport and catches taps, while staying below the tutorial (z-index: 70). */
+  .hud:has(> .hud-pop) {
+    z-index: 25;
+  }
+
+  .hud-pop-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    background: rgb(13 12 31 / 38%);
+    touch-action: none;
+  }
+
+  /* Sit above the scrim and any notification toasts (.note-toasts, z-index: 6). */
+  .hud > .hud-pop.hud-pop {
+    z-index: 20;
+  }
+}

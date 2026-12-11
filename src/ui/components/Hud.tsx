@@ -18,7 +18,6 @@ import { NoteToasts, NotificationPanel, NotificationsButton } from './hud/notifi
 import { StockPanel } from './hud/panels';
 import { FilamentPanel } from './hud/filamentPanel';
 import { goToResearch } from './hud/goTo';
-import { swallowNextClick } from './hud/lightDismiss';
 import { PlaytimeChip } from './hud/playtime';
 import { useHudRates } from './hud/rates';
 import { Tabs, useResearchUnlocked } from './hud/tabs';
@@ -54,18 +53,30 @@ export function Hud() {
   const panel = useRef<HTMLDivElement>(null);
   const [pop, setPop] = useState<{ id: PopId; left: number; focus: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
-  // The chip that opened the panel: focus goes back to it when the panel closes from inside (Escape, the × button).
+  // The chip that opened the panel: focus goes back to it when the panel closes from inside (Escape, the × button, or the phone scrim).
   const opener = useRef<HTMLElement | null>(null);
-  const close = () => {
+  const close = (restoreFocus = false) => {
     clearTimeout(timer.current);
-    if (document.activeElement?.closest('.hud-pop')) opener.current?.focus();
+    if (restoreFocus || document.activeElement?.closest('.hud-pop')) {
+      opener.current?.focus({ preventScroll: true });
+    }
     setPop(null);
   };
   const isMobileSheet = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 820px)').matches);
+  const [mobileSheet, setMobileSheet] = useState(isMobileSheet);
+  useEffect(() => {
+    const mq = typeof window !== 'undefined' ? window.matchMedia?.('(max-width: 820px)') : null;
+    if (!mq) return;
+    const sync = () => setMobileSheet(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
   const show = (id: PopId, el: HTMLElement, focus = false) => {
     clearTimeout(timer.current);
     opener.current = el;
-    if (isMobileSheet() && hud.current) {
+    const mobile = isMobileSheet();
+    if (mobile && hud.current) {
       const app = appScrollContainer();
       if (app) {
         const z = uiZoomFactor();
@@ -78,7 +89,7 @@ export function Hud() {
     const z = uiZoomFactor();
     const barW = bar.width / z;
     const width = Math.min(id === 'funds' ? 640 : id === 'notif' ? 440 : id === 'fil' ? 380 : 320, barW - 16);
-    setPop({ id, left: Math.max(8, Math.min((chip.left - bar.left) / z, barW - width - 8)), focus });
+    setPop({ id, left: Math.max(8, Math.min((chip.left - bar.left) / z, barW - width - 8)), focus: focus || mobile });
   };
   const control: PopControl = {
     open: pop?.id ?? null, show,
@@ -96,13 +107,37 @@ export function Hud() {
   // Register before the opening panel takes focus so the first Escape always closes it.
   useLayoutEffect(() => {
     if (!pop) return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close(isMobileSheet());
+        return;
+      }
+      if (e.key === 'Tab' && isMobileSheet() && panel.current) {
+        const focusable = [...panel.current.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        )].filter(el => el.offsetParent !== null || el.getClientRects().length > 0);
+        if (!focusable.length) {
+          e.preventDefault();
+          panel.current.focus();
+          return;
+        }
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey) {
+          if (!active || active === first || !panel.current.contains(active) || active === panel.current) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !panel.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
     const away = (e: PointerEvent) => {
-      if ((e.target as HTMLElement).closest('.hud-pop, .chip.has-pop')) return;
+      if ((e.target as HTMLElement).closest('.hud-pop, .hud-pop-scrim, .chip.has-pop')) return;
       close();
-      // On a touch screen the panel is a sheet: a tap outside only dismisses it. Without this, the click that follows
-      // the tap would also hit what lies under it (a model tile opens the Sales dialog).
-      if (e.pointerType === 'touch' || e.pointerType === 'pen') swallowNextClick();
     };
     document.addEventListener('keydown', key);
     document.addEventListener('pointerdown', away);
@@ -191,13 +226,21 @@ export function Hud() {
       <div class="hud-notif"><NotificationsButton pop={control} /></div>
       <div class="hud-tabs"><div class="tabs" role="tablist" aria-label={t('tabsNav')} onKeyDown={onTablistKey}><Tabs /></div></div>
       <NoteToasts hidden={pop?.id === 'notif'} />
+      {pop && mobileSheet && (
+        <div
+          class="hud-pop-scrim"
+          aria-hidden="true"
+          onPointerDown={e => { e.preventDefault(); e.stopPropagation(); }}
+          onClick={e => { e.stopPropagation(); close(true); }}
+        />
+      )}
       {pop && (
-        <div key={pop.id} ref={panel} class={'hud-pop pop-' + pop.id} role="dialog" tabIndex={-1} aria-label={t(pop.id === 'funds' ? 'statsTitle' : pop.id === 'stock' ? 'popStock' : pop.id === 'notif' ? 'notifTitle' : 'popFil')}
-          style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (e.pointerType === 'mouse') control.hideSoon(); }}
-          onFocusOut={e => { const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
-          <button class="pop-x" aria-label={t('popClose')} onClick={close}>×</button>
+        <div key={pop.id} ref={panel} class={'hud-pop pop-' + pop.id} role="dialog" aria-modal={mobileSheet ? 'true' : undefined} tabIndex={-1} aria-label={t(pop.id === 'funds' ? 'statsTitle' : pop.id === 'stock' ? 'popStock' : pop.id === 'notif' ? 'notifTitle' : 'popFil')}
+          style={{ '--pop-left': pop.left + 'px' }} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={e => { if (!mobileSheet && e.pointerType === 'mouse') control.hideSoon(); }}
+          onFocusOut={e => { if (mobileSheet) return; const to = e.relatedTarget as HTMLElement | null; if (to && !to.closest('.hud-pop, .chip.has-pop')) close(); }}>
+          <button class="pop-x" aria-label={t('popClose')} onClick={() => close(mobileSheet)}>×</button>
           <div class="hud-pop-scroll">
-            {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={close} /> : pop.id === 'notif' ? <NotificationPanel close={close} /> : <FilamentPanel />}
+            {pop.id === 'funds' ? <WorkshopStats /> : pop.id === 'stock' ? <StockPanel close={() => close()} /> : pop.id === 'notif' ? <NotificationPanel close={() => close()} /> : <FilamentPanel />}
           </div>
         </div>
       )}
