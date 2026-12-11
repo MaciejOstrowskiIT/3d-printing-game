@@ -130,9 +130,9 @@ test('Workshop tools fill the board until the production line appears; Sales nev
     for (const width of widths) {
       await setWidth(width);
       const boardBox = (await board.boundingBox())!;
-      const materialsBox = (await materials.boundingBox())!;
-      expect(materialsBox.width).toBeCloseTo(boardBox.width);
-      if (!isMobile) expect(materialsBox.y).toBeCloseTo(boardBox.y);
+      const toolsBox = (await tools.boundingBox())!;
+      expect(toolsBox.width).toBeCloseTo(boardBox.width);
+      if (!isMobile) expect(toolsBox.y).toBeCloseTo(boardBox.y);
     }
   };
   const load = (over: Record<string, number>) => page.evaluate(over => {
