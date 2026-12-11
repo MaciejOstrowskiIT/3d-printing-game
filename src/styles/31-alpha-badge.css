@@ -1,0 +1,20 @@
+/* ALPHA badge on tablet and desktop (#458): the top-right corner belongs to .hud .tabs (and its .dot), so the badge
+   moves into the empty right end of the sidebar's brand card. It is absolute in .app (so it follows the frame on wide
+   screens) and scrolls away with the page. The title's h1 keeps clear of it. Phones keep the rules from
+   13-extras.css / 18-orders.css. */
+@media (min-width: 821px) {
+  .app { position: relative; }
+  .app > .alpha-badge {
+    position: absolute;
+    top: 20px;
+    right: auto;
+    left: calc(var(--side-w) - 28px);
+    transform: translateX(-100%);
+  }
+  .app > .alpha-badge.debug { top: 16px; margin: 0; padding: 4px 6px; }
+  .side .brand h1 { padding-inline-end: 56px; }
+}
+@media (orientation: landscape) and (min-width: 821px) and (max-height: 760px) {
+  .app > .alpha-badge { top: 14px; left: calc(var(--side-w) - 24px); }
+  .app > .alpha-badge.debug { top: 10px; }
+}
