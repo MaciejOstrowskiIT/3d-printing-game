@@ -3,8 +3,25 @@ import { weeklyAllDoneBonus, weeklyUnlocked } from '../../../systems/weeklyChall
 import { fmt, li, money, t } from '../../i18n';
 import { useS } from '../../store';
 import { Meter } from '../common';
+import { popHandlers, type PopControl } from '../hud/chip';
 
-/** Standalone Weekly challenges card in the Workshop support column (#360). */
+/** HUD button next to Notifications: shows weekly challenge progress and opens the Weekly challenges panel (#516). */
+export function WeeklyChallengesButton({ pop }: { pop: PopControl }) {
+  const v = useS(s => {
+    if (!weeklyUnlocked(s) || !s.wchal.length) return null;
+    const done = s.wchal.filter(c => c.claimed).length;
+    return { done, total: s.wchal.length, allDone: s.wbonus || done === s.wchal.length };
+  });
+  if (!v) return null;
+  return (
+    <div data-pop="weekly" class={'chip has-pop weekly-chip' + (v.allDone ? ' done' : '')} {...popHandlers(pop, 'weekly')}>
+      <small>{t('weeklyTitle')}</small>
+      <b><span aria-hidden="true">🎯</span> {fmt(v.done)}/{fmt(v.total)}</b>
+    </div>
+  );
+}
+
+/** Weekly challenges list, shown inside the HUD Weekly challenges panel (#516). */
 export function WeeklyChallenges() {
   const v = useS(s => {
     if (!weeklyUnlocked(s) || !s.wchal.length) return null;

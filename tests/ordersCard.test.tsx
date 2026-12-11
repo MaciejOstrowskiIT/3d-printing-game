@@ -158,7 +158,7 @@ describe.each(['pl', 'en'] as const)('Order client identities (%s)', lang => {
     fireEvent.click(button(c, pl ? 'Przyjmij' : 'Accept'));
     await waitFor(() => expect(game.s.clientNote).toEqual({ id, step: 0 }));
     expect(c.querySelector('.orders-card .story')).toBeNull();
-    fireEvent.click(c.querySelector('.hud-notif .chip')!);
+    fireEvent.click(c.querySelector('.hud-notif .chip.notif')!);
     const noteCard = await waitFor(() => {
       const el = c.querySelector('.hud-pop.pop-notif .ev.story');
       expect(el).not.toBeNull();
@@ -273,24 +273,31 @@ describe('getting to the Orders card', () => {
 
   it('the panel has a short entry that closes the panel and goes to the card', async () => {
     const c = renderHealthyApp(shop({ ord: { ...offer } }), 'en');
-    fireEvent.click(c.querySelector('.hud-notif .chip')!);
+    fireEvent.click(c.querySelector('.hud-notif .chip.notif')!);
     const entry = c.querySelector('.hud-pop.pop-notif .orders-link')!;
     expect(entry.textContent).toContain('Order from a dental clinic');
     fireEvent.click(entry.querySelector('button')!);
     await waitFor(() => expect(c.querySelector('.hud-pop.pop-notif')).toBeNull());
   });
 
-  it('renders Weekly challenges in its own Workshop card outside .orders-card (#360)', () => {
+  it('renders Weekly challenges in the HUD next to Notifications outside .workshop-tools (#516)', () => {
     const wchal = [
       { id: 'wPrint', target: 500, progress: 250, reward: 1200, claimed: false },
       { id: 'wEarn', target: 2000, progress: 2000, reward: 1800, claimed: true },
     ];
     const c = renderHealthyApp(shop({ wchal, wbonus: false }), 'en');
     expect(c.querySelector('.orders-card .weekly-card')).toBeNull();
-    expect(c.querySelector('.orders-card .wk-list')).toBeNull();
+    expect(c.querySelector('.workshop-tools .weekly-card')).toBeNull();
     expect(rows(c)).toHaveLength(2);
 
-    const card = c.querySelector('.workshop-support .weekly-card');
+    const hudActions = [...c.querySelectorAll('.hud-notif > .chip')];
+    expect(hudActions).toHaveLength(2);
+    expect(hudActions[0].getAttribute('data-pop')).toBe('weekly');
+    expect(hudActions[0].textContent).toContain('1/2');
+    expect(hudActions[1].getAttribute('data-pop')).toBe('notif');
+
+    fireEvent.click(hudActions[0]);
+    const card = c.querySelector('.hud-pop.pop-weekly .weekly-card');
     expect(card).not.toBeNull();
     expect(card?.querySelector('#weekly-title')?.textContent).toContain('Weekly');
     expect(card?.querySelector('.wk-bonus')?.textContent).toBeTruthy();

@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { HudIcon, type IconName } from './icons';
 
-export type PopId = 'funds' | 'stock' | 'fil' | 'notif';
+export type PopId = 'funds' | 'stock' | 'fil' | 'notif' | 'weekly';
 
 /** Chip that can open a panel on hover (mouse), tap or Enter (touch and keyboard). */
 export interface PopControl { open: PopId | null; toggle: (id: PopId, el: HTMLElement) => void; show: (id: PopId, el: HTMLElement) => void; hideSoon: () => void }
