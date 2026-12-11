@@ -51,6 +51,7 @@ export const workshopTexts = {
   spaceHint: 'Capacities include active boosts and borrowed drones. Factories can use stored matter when mining falls short.',
   automation: 'Automation',
   amHint: 'switch off to take the wheel',
+  amSummary: '{0} of {1} on',
   hFast: 'Everything sells instantly. Try raising the price.',
   salesPriceRaise: 'Consider raising the price',
   salesPriceLower: 'Consider lowering the price',

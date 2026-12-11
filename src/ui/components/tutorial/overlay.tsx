@@ -3,6 +3,7 @@ import { TUTORIAL_STEPS } from '../../../content/tutorial';
 import { li, t } from '../../i18n';
 import { advanceTutorial, completeTutorial, dialog, exitTutorial, hudPop, pageVisible, tutorial, tutorialStepDone, useS } from '../../store';
 import { uiZoomFactor } from '../../uiScale';
+import { revealFold } from '../workshop/fold';
 
 interface Box { left: number; top: number; width: number; height: number }
 
@@ -54,6 +55,8 @@ export function TutorialOverlay() {
       let r = el.getBoundingClientRect();
       if (el !== target) {
         target = el;
+        // A step that points at a collapsed Workshop card (Settings option) opens it once, so its controls show.
+        revealFold(el);
         if (r.top < 0 || r.bottom > window.innerHeight || r.left < 0 || r.right > window.innerWidth) {
           el.scrollIntoView?.({ block: r.height > window.innerHeight * 0.5 ? 'start' : 'center', behavior: 'auto' });
           r = el.getBoundingClientRect();

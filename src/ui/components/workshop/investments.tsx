@@ -2,8 +2,9 @@ import { MATERIAL } from '../../../content/materials';
 import { autoCost, clickCost, clickPower, farmCost, mktCost, printerRate } from '../../../core/formulas';
 import { act, useS } from '../../store';
 import { count, dur, fmt, li, mass, money, t } from '../../i18n';
-import { BuyButton, CardHead, Item } from '../common';
+import { BuyButton, Item } from '../common';
 import { filamentNotice } from './events';
+import { Fold } from './fold';
 import { LoanOffer } from './loan';
 import { RewardedRows } from './rewarded';
 import { openSales } from './salesPick';
@@ -27,12 +28,11 @@ export function Investments() {
     goal: s.goal, sales: s.ph === 1 && s.goal >= 1, auto: s.auto, printerRate: printerRate(s), autoCost: autoCost(s), farmOn: s.farmOn, farm: s.farm, farmCost: farmCost(s), mkt: s.mkt, mktCost: mktCost(s),
   }));
   return (
-    <section class="card workshop-production v-p">
-      <CardHead title={t(v.goal >= 2 ? 'investTitle' : 'production')} aside={v.sales && (
+    <Fold id="investments" class="workshop-production v-p" title={t(v.goal >= 2 ? 'investTitle' : 'production')} startOpen aside={v.sales && (
         <button type="button" class="workshop-sales-button" data-tut="sales" aria-haspopup="dialog" onClick={() => openSales()}>
           {t('navSales')}
         </button>
-      )} />
+      )}>
       <RewardedRows />
       {v.goal >= 1 && (
         <Item name={t('toolItem')} sub={t('toolSub', fmt(v.clk), count('figurines', v.clickPow, 2))}>
@@ -54,6 +54,6 @@ export function Investments() {
           <BuyButton action="farm" cost={v.farmCost} have={v.zl} label={money(v.farmCost)} />
         </Item>
       )}
-    </section>
+    </Fold>
   );
 }

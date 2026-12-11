@@ -34,6 +34,10 @@ export interface Prefs {
   theme?: Theme;
   /** Text size percentage (default 100). */
   textScale?: TextScale;
+  /** Collapsible cards in the Workshop's right column (default off, #359). */
+  foldCards?: boolean;
+  /** Which collapsible Workshop cards are open, by card id; set once when a card first shows, then by the player. */
+  folds?: Record<string, boolean>;
 }
 
 function loadPrefs(): Prefs {
@@ -43,12 +47,17 @@ function loadPrefs(): Prefs {
     const saved: Partial<Prefs> | null = JSON.parse(platform.loadPrefs() || '{}');
     const theme = saved?.theme;
     const textScale = saved?.textScale;
+    const folds = saved?.folds && typeof saved.folds === 'object' && !Array.isArray(saved.folds)
+      ? Object.fromEntries(Object.entries(saved.folds).filter(([, open]) => typeof open === 'boolean'))
+      : undefined;
     return {
       ...base,
       ...saved,
       lang: saved?.lang === 'pl' || saved?.lang === 'en' ? saved.lang : base.lang,
       theme: theme === 'light' || theme === 'dark' || theme === 'contrast' ? theme : 'system',
       textScale: textScale === 115 || textScale === 130 ? textScale : 100,
+      foldCards: saved?.foldCards === true,
+      folds,
     };
   } catch { return base; }
 }
