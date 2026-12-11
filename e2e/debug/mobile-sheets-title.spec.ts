@@ -44,6 +44,9 @@ async function scrollAppTo(page: Page, top: number | 'stick-hud') {
 async function expectSheetClear(page: Page, id: (typeof PANELS)[number]) {
   const panel = page.locator(`.hud-pop.pop-${id}`);
   await expect(panel).toBeVisible();
+  // Measure where the sheet comes to rest: during its drop-in animation it sits a few pixels higher, which hid a 1 px
+  // overlap with the Print button whenever the check ran early (one worker) and exposed it when it ran late.
+  await panel.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)).then(() => undefined));
   await waitForLayout(page);
 
   const m = await page.evaluate(sel => {
