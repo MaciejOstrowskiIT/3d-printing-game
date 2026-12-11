@@ -32,10 +32,10 @@ const filamentGuidance = {
 };
 
 const stockOpen = (ui: TutorialUi) => ui.pop === 'stock';
+const stockSalesButton = ['.pop-stock .pop-go'];
+const salesTargets = ['.workshop-production [data-tut=sales]', '.dock [data-tut=sales]', '[data-pop=stock]'];
 const salesGuidance = {
-  targets: (ui: TutorialUi) => stockOpen(ui)
-    ? ['.pop-stock .pop-go']
-    : ['.workshop-production [data-tut=sales]', '.dock [data-tut=sales]', '[data-pop=stock]'],
+  targets: (ui: TutorialUi) => stockOpen(ui) ? stockSalesButton : salesTargets,
   accent: stockOpen,
 };
 
