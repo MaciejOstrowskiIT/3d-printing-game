@@ -36,12 +36,7 @@ for (const [name, size] of [
     await step('print');
     await tap('.pbtn');
     await step('sell');
-    // Sales is a dialog: the phone dock opens it; on a wide screen the stock tile's panel does.
-    if (await page.locator('.dock [data-tut=sales]').isVisible()) await tap('.dock [data-tut=sales]');
-    else {
-      await tap('[data-pop=stock]');
-      await tap('.pop-stock .pop-go');
-    }
+    await tap(size.width <= 820 ? '.dock [data-tut=sales]' : '.workshop-production [data-tut=sales]');
     await expect(page.locator('dialog.sales-dialog[open]')).toBeVisible();
     await step('filament');
     await page.keyboard.press('Escape'); // closes Sales, not the tutorial

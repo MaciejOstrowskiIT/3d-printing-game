@@ -114,6 +114,28 @@ test('a model tile opens its Sales dialog without moving the page; Escape and th
   await expectHealthy(page);
 });
 
+test('Sales is reachable from the Workshop as soon as it unlocks', async ({ page, isMobile }) => {
+  await load(page);
+  const shortcut = page.locator('.workshop-production [data-tut=sales]');
+  const dock = page.locator('.dock [data-tut=sales]');
+
+  await page.evaluate(save => window.__drk!.load(save), createState());
+  await expect(shortcut).toHaveCount(0);
+
+  await page.evaluate(save => window.__drk!.load(save), { ...createState(), goal: 1, total: 10 });
+  await expect(page.locator('.line')).toHaveCount(0);
+  const trigger = isMobile ? dock : shortcut;
+  await expect(isMobile ? shortcut : dock).toBeHidden();
+  await expect(trigger).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+  await press(trigger, isMobile);
+  const sales = page.getByRole('dialog', { name: 'Sales: Figurine' });
+  await expect(sales).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sales).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test('the phone dock and the stock panel open Sales for the main model', async ({ page, isMobile }) => {
   await load(page);
   const sales = page.getByRole('dialog', { name: 'Sales: Figurine' });

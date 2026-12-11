@@ -9,6 +9,7 @@ import { GAME_KEY } from '../src/platform/Platform';
 import { TUTORIAL_KEY, tutorialBase, tutorialState } from '../src/systems/tutorial';
 import { nodeShown, nodeStatus } from '../src/systems/research';
 import { TutorialOverlay } from '../src/ui/components/tutorial/overlay';
+import { openSales } from '../src/ui/components/workshop/salesPick';
 import { t } from '../src/ui/i18n';
 import { platform } from '../src/ui/platform';
 import { act, advanceTutorial, completeTutorial, dialog, exitTutorial, game, loadSavedGame, renameWorkshop, saveConflict, screen, startTutorial, tutorial, tutorialStepDone } from '../src/ui/store';
@@ -55,9 +56,8 @@ describe('tutorial mode', () => {
     expect(tutorialStepDone()).toBe(true);
     advanceTutorial();
     expect(tutorial.value?.step).toBe(1);
+    openSales();
     game.s.sold += 1;
-    expect(tutorialStepDone()).toBe(false); // a sale alone is not enough: the player opens Sales
-    dialog.value = 'sales';
     expect(tutorialStepDone()).toBe(true);
     dialog.value = null;
     advanceTutorial();
@@ -78,6 +78,21 @@ describe('tutorial mode', () => {
     }
   });
 
+  it('waits for a sale with Sales open even if customers already bought the initial stock', () => {
+    startTutorial();
+    act('print');
+    advanceTutorial();
+    expect(TUTORIAL_STEPS[tutorial.value!.step].id).toBe('sell');
+    game.s.sold += game.s.inv;
+    game.s.inv = 0;
+    expect(tutorialStepDone()).toBe(false);
+    openSales();
+    expect(tutorialStepDone()).toBe(false);
+    expect(game.s.inv).toBeGreaterThanOrEqual(1);
+    game.s.sold += 1;
+    expect(tutorialStepDone()).toBe(true);
+  });
+
   it.each(['filament', 'out'])('guides the %s step from the Filament tile to the first spool button', id => {
     const step = TUTORIAL_STEPS.find(step => step.id === id)!;
     const targets = step.targets;
@@ -94,18 +109,21 @@ describe('tutorial mode', () => {
     expect(step.accent?.(open)).toBe(true);
   });
 
-  it('guides the sell step to the Sales dialog through the phone dock or the stock panel', () => {
+  it('prioritizes the Workshop and dock Sales buttons and guides through the stock panel when open', () => {
     const step = TUTORIAL_STEPS.find(step => step.id === 'sell')!;
     const targets = step.targets;
     expect(typeof targets).toBe('function');
     if (typeof targets !== 'function') return;
 
     const page = document.createElement('div');
-    page.innerHTML = '<nav class="dock"><button data-tut="sales"></button></nav><button data-pop="stock"></button><div class="pop-stock"><button class="pop-go"></button></div>';
+    page.innerHTML = '<section class="workshop-production"><button data-tut="sales"></button></section><nav class="dock"><button data-tut="sales"></button></nav><button data-pop="stock"></button><div class="pop-stock"><button class="pop-go"></button></div>';
     const closed = { dialog: null, pop: null };
     const stock = { dialog: null, pop: 'stock' };
-    // Phone dock first; on a wide screen the dock is hidden and the stock tile is the first target on screen.
-    expect(targets(closed).map(sel => page.querySelector(sel))).toEqual([page.querySelector('.dock button'), page.querySelector('[data-pop=stock]')]);
+    expect(targets(closed).map(sel => page.querySelector(sel))).toEqual([
+      page.querySelector('.workshop-production button'),
+      page.querySelector('.dock button'),
+      page.querySelector('[data-pop=stock]'),
+    ]);
     expect([...page.querySelectorAll(targets(stock).join(','))]).toEqual([page.querySelector('.pop-go')]);
     expect(step.accent?.(closed)).toBe(false);
     expect(step.accent?.(stock)).toBe(true);
