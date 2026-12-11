@@ -251,6 +251,16 @@ export function advanceTutorial() {
   bump();
 }
 
+/** Start counting sales when the player opens Sales during the selling lesson. */
+export function prepareTutorialSales() {
+  const lesson = tutorial.peek();
+  const step = lesson && TUTORIAL_STEPS[lesson.step];
+  if (!lesson || step?.id !== 'sell' || dialog.peek() === 'sales') return;
+  // Customers can clear the initial stock while the player is still reading the instructions.
+  if (game.s.inv < 1) step.prepare?.(game.s);
+  tutorial.value = { ...lesson, base: { ...lesson.base, sold: game.s.sold } };
+}
+
 /** True when the current step's action has been done. */
 export function tutorialStepDone() {
   const t = tutorial.value;

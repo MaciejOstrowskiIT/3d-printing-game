@@ -73,21 +73,39 @@ export function presetPrices(best: number): { id: PresetId; price: number }[] {
   return PRESETS.map(({ id, factor }) => ({ id, price: cents(best * factor) }));
 }
 
-/** The preset a price matches (within a cent or 0.5%), if any. */
+/** The closest preset within half a slider step, preferring Best if rounded presets coincide. */
 export function presetOf(price: number, best: number | null): PresetId | null {
-  if (best === null) return null;
-  return presetPrices(best).find(p => Math.abs(price - p.price) <= Math.max(0.01, p.price * 0.005) + 1e-9)?.id ?? null;
+  if (best === null || !(price > 0)) return null;
+  let match: PresetId | null = null;
+  let nearest = sliderStep(best) / 2;
+  for (const preset of presetPrices(best)) {
+    const distance = Math.abs(Math.log2(price / preset.price) * SLIDER_RANGE);
+    if (distance > nearest || (distance === nearest && match !== null && preset.id !== 'best')) continue;
+    nearest = distance;
+    match = preset.id;
+  }
+  return match;
 }
 
-/** The price slider spans half to double the best price on a log scale: one step of SLIDER_STEP is ~3.5%, and the
- *  best price sits in the middle. */
+/** The price slider spans half to double the best price on a log scale. */
 export const SLIDER_RANGE = 100;
-export const SLIDER_STEP = 5;
+
+/** Use wider steps for cheap models so adjacent prices are at least a cent apart, even at the low end. */
+export function sliderStep(best: number): number {
+  return [5, 10, 20, 25, 50].find(step => best / 2 * (2 ** (step / SLIDER_RANGE) - 1) >= 0.01) ?? SLIDER_RANGE;
+}
+
+/** At the one-cent price floor only the upper half has a distinct price. */
+export const sliderMinimum = (best: number) => best <= 0.01 ? 0 : -SLIDER_RANGE;
 
 export function sliderPosition(price: number, best: number): number {
   if (!(price > 0) || !(best > 0)) return 0;
-  const position = Math.round(Math.log2(price / best) * SLIDER_RANGE);
-  return Math.max(-SLIDER_RANGE, Math.min(SLIDER_RANGE, position));
+  const position = Math.log2(price / best) * SLIDER_RANGE;
+  const clamped = Math.max(sliderMinimum(best), Math.min(SLIDER_RANGE, position));
+  const step = sliderStep(best);
+  const lower = Math.floor(clamped / step) * step;
+  const upper = Math.ceil(clamped / step) * step;
+  return price - priceAtPosition(lower, best) < priceAtPosition(upper, best) - price ? lower : upper;
 }
 
 export function priceAtPosition(position: number, best: number): number {

@@ -6,6 +6,7 @@ import { BuyButton, CardHead, Item } from '../common';
 import { filamentNotice } from './events';
 import { LoanOffer } from './loan';
 import { RewardedRows } from './rewarded';
+import { openSales } from './salesPick';
 
 /** Filament about to run out, or out: how long it lasts, and a one-click switch to a material still in stock. */
 export function FilamentAlert() {
@@ -23,11 +24,15 @@ export function FilamentAlert() {
 export function Investments() {
   const v = useS(s => ({
     clk: s.clk, clickPow: clickPower(s), clickCost: clickCost(s), zl: s.zl,
-    goal: s.goal, auto: s.auto, printerRate: printerRate(s), autoCost: autoCost(s), farmOn: s.farmOn, farm: s.farm, farmCost: farmCost(s), mkt: s.mkt, mktCost: mktCost(s),
+    goal: s.goal, sales: s.ph === 1 && s.goal >= 1, auto: s.auto, printerRate: printerRate(s), autoCost: autoCost(s), farmOn: s.farmOn, farm: s.farm, farmCost: farmCost(s), mkt: s.mkt, mktCost: mktCost(s),
   }));
   return (
     <section class="card workshop-production v-p">
-      <CardHead title={t(v.goal >= 2 ? 'investTitle' : 'production')} />
+      <CardHead title={t(v.goal >= 2 ? 'investTitle' : 'production')} aside={v.sales && (
+        <button type="button" class="workshop-sales-button" data-tut="sales" aria-haspopup="dialog" onClick={() => openSales()}>
+          {t('navSales')}
+        </button>
+      )} />
       <RewardedRows />
       {v.goal >= 1 && (
         <Item name={t('toolItem')} sub={t('toolSub', fmt(v.clk), count('figurines', v.clickPow, 2))}>

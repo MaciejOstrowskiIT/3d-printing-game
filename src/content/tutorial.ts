@@ -31,10 +31,11 @@ const filamentGuidance = {
   accent: filamentOpen,
 };
 
-// Sales is a dialog: the phone dock opens it, on a wide screen the stock tile's panel does.
 const stockOpen = (ui: TutorialUi) => ui.pop === 'stock';
+const stockSalesButton = ['.pop-stock .pop-go'];
+const salesTargets = ['.workshop-production [data-tut=sales]', '.dock [data-tut=sales]', '[data-pop=stock]'];
 const salesGuidance = {
-  targets: (ui: TutorialUi) => stockOpen(ui) ? ['.pop-stock .pop-go'] : ['.dock [data-tut=sales]', '[data-pop=stock]'],
+  targets: (ui: TutorialUi) => stockOpen(ui) ? stockSalesButton : salesTargets,
   accent: stockOpen,
 };
 
@@ -51,7 +52,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: ['Sprzedaż', 'Selling'],
     text: ui => stockOpen(ui) ? 'tutOpenSales' : 'tutFindSales',
     prepare: s => { s.inv = Math.max(s.inv, 6); },
-    // Done once the player has Sales open and a customer has bought something since the step began.
+    // Opening Sales resets the sales baseline for this step.
     done: (s, b, ui) => ui.dialog === 'sales' && s.sold > b.sold,
   },
   {

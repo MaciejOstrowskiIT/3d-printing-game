@@ -2,7 +2,7 @@
    Saves vertical room on whitespace and imagery while keeping >=44px touch targets.
    Threshold (<761px) leaves portrait phones (max-width:820px) and desktop (>800px, incl. 1280x800) untouched. */
 @media (orientation: landscape) and (min-width: 821px) and (max-height: 760px) {
-  .app { grid-template-columns: 316px minmax(0, 1fr); }
+  .app { --side-w: 316px; grid-template-columns: var(--side-w) minmax(0, 1fr); }
 
   /* Sidebar: turn the printer picture into a compact thumbnail next to the title and counter; tapping expands it. */
   .side { padding: 8px 12px 10px; gap: 8px; }

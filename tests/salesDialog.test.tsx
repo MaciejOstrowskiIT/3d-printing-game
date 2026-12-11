@@ -183,7 +183,7 @@ describe('Sales dialog', () => {
     const dlg = salesDialog(c);
     await waitFor(() => expect(dlg.hasAttribute('open')).toBe(true));
     expect([...dlg.querySelectorAll('.price-forecast dt')].map(d => d.textContent))
-      .toEqual(['Sells, pcs/min', 'Income /min', 'At best price /min']);
+      .toEqual(['Steady sales, pcs/min', 'Income /min', 'At best price /min']);
     const presets = () => [...dlg.querySelectorAll<HTMLButtonElement>('.price-presets button')];
     expect(dlg.querySelector('.price-presets')?.getAttribute('aria-label')).toBe('Quick prices');
     expect(presets().map(b => b.querySelector('b')?.textContent)).toEqual(['Cheap', 'Best', 'Premium']);

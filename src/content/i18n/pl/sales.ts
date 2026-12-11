@@ -11,7 +11,7 @@ export const salesTexts = {
   priceBestMark: 'najlepsza',
   priceCheaperEnd: 'taniej · więcej klientów',
   pricePricierEnd: 'drożej · więcej za sztukę',
-  forecastSells: 'Sprzedaż, szt./min',
+  forecastSells: 'Stała sprzedaż, szt./min',
   forecastIncome: 'Przychód /min',
   forecastBest: 'Przy najlepszej cenie /min',
   forecastNoBest: 'brak druku',

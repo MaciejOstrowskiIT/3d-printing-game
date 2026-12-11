@@ -5,7 +5,7 @@ import { demand } from '../src/core/formulas';
 import { createState } from '../src/core/state';
 import {
   bestPrice, demandAt, incomeAt, marketOf, presetOf, presetPrices, priceAtPosition, salesAt, sliderPosition,
-  SLIDER_RANGE, type Market,
+  sliderMinimum, sliderStep, SLIDER_RANGE, type Market,
 } from '../src/ui/components/workshop/salesForecast';
 
 const market = (over: Partial<Market> = {}): Market => ({ price: 10, demand: 30, production: 20, stock: 0, premium: 0, ...over });
@@ -72,6 +72,15 @@ describe('sales forecast', () => {
     expect(presetPrices(0.01).every(p => p.price >= 0.01)).toBe(true);
   });
 
+  it('keeps Best selected through small market changes and clears it beyond half a step', () => {
+    expect(presetOf(50, 49.4)).toBe('best');
+    expect(presetOf(50, 50.6)).toBe('best');
+    expect(presetOf(50, 51)).toBeNull();
+    expect(presetOf(0.2, 0.19)).toBe('best');
+    expect(presetOf(0.2, 0.21)).toBe('best');
+    expect(presetOf(0.01, 0.01)).toBe('best');
+  });
+
   it('maps the slider to half … double the best price with the best price in the middle', () => {
     expect(sliderPosition(12.5, 12.5)).toBe(0);
     expect(sliderPosition(25, 12.5)).toBe(SLIDER_RANGE);
@@ -84,5 +93,20 @@ describe('sales forecast', () => {
     for (const position of [-100, -55, -5, 5, 40, 95]) {
       expect(Math.abs(sliderPosition(priceAtPosition(position, 12.5), 12.5) - position)).toBeLessThanOrEqual(1);
     }
+  });
+
+  it.each([0.01, 0.05, 0.2, 50])('moves by at least a cent at every step with best = %s', best => {
+    const min = sliderMinimum(best);
+    const step = sliderStep(best);
+    let previousCents = 0;
+    for (let position = min; position <= SLIDER_RANGE; position += step) {
+      const price = priceAtPosition(position, best);
+      const cents = Math.round(price * 100);
+      expect(cents - previousCents).toBeGreaterThanOrEqual(1);
+      expect(sliderPosition(price, best)).toBe(position);
+      previousCents = cents;
+    }
+    expect(priceAtPosition(0, best)).toBe(best);
+    expect(priceAtPosition(SLIDER_RANGE, best)).toBe(best * 2);
   });
 });
