@@ -52,15 +52,17 @@ test.describe('phone', () => {
     await showBreakdownToast(page, 'top');
     const toast = page.locator('.note-toast', { hasText: /breakdown/i });
     await expect(toast).toBeVisible();
-    const start = await box(toast);
+    // The stack, not the toast: the toast itself slides in (toastIn) for its first .3 s.
+    const stack = page.locator('.note-toasts');
+    const start = await box(stack);
     const hudTop = await page.evaluate(() => document.querySelector('.hud')!.getBoundingClientRect().top);
     // From the HUD sitting low on the screen, up to where it sticks at the top.
     for (const y of [0, hudTop - 300, hudTop - 200, hudTop - 150, hudTop - 100, hudTop - 50, hudTop, hudTop + 100]) {
       await scrollPhone(page, y);
       await page.waitForTimeout(200);
-      const t = await box(toast), hud = await box(page.locator('.hud'));
+      const t = await box(stack), hud = await box(page.locator('.hud'));
       expect(t.top, `toast moved at scroll ${Math.round(y)}`).toBeCloseTo(start.top, 0);
-      const shown = await page.locator('.note-toasts').evaluate(e => getComputedStyle(e).visibility === 'visible');
+      const shown = await stack.evaluate(e => getComputedStyle(e).visibility === 'visible');
       const overlap = Math.min(t.bottom, hud.bottom) - Math.max(t.top, hud.top);
       if (shown) expect(overlap, `toast overlaps the HUD at scroll ${Math.round(y)}`).toBeLessThanOrEqual(0);
       else expect(overlap, `toast hidden at scroll ${Math.round(y)} with the HUD clear of it`).toBeGreaterThan(-12);

@@ -145,6 +145,9 @@ test('a click on the New order toast scrolls to the Orders card instead of openi
   await page.evaluate(() => window.__drk!.step(0.5));
   const toast = page.locator('.note-toast', { hasText: /New order/ });
   await expect(toast).toBeVisible();
+  // Let it finish sliding in: a click on a moving toast is retried with the page scrolled to other spots, which can bring
+  // the HUD into the toast's strip on a phone, where the toast hides until the bar moves on (#540).
+  await toast.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)));
   await toast.click();
   await expect(page.locator('.orders-card')).toBeInViewport();
   await expect(page.locator('.hud-pop.pop-notif')).toHaveCount(0);
