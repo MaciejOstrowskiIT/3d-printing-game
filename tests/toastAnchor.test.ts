@@ -1,20 +1,28 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toastTop } from '../src/ui/components/hud/toastAnchor';
+import { hudCoversToast, toastMaxHeight, toastTop } from '../src/ui/components/hud/toastAnchor';
 import { handleAppScrollKey, scrollPageToTop } from '../src/ui/scroll';
 
-describe('toastTop (#316)', () => {
-  it('stays at the top of the screen while the HUD is far below or stuck above it', () => {
-    expect(toastTop({ top: 423, bottom: 532 }, 56)).toBe(116);
-    expect(toastTop({ top: 0, bottom: 109 }, 56)).toBe(116);
+describe('phone toast anchor (#316, #540)', () => {
+  it('sits just under the stuck HUD bar, at 116 px on every stage', () => {
+    expect(toastTop(109)).toBe(116);
+    expect(toastTop(80)).toBe(116);
   });
-  it('hangs under the HUD while it scrolls up through the strip where the toast sits', () => {
-    expect(toastTop({ top: 150, bottom: 259 }, 56)).toBe(265);
-    expect(toastTop({ top: 40, bottom: 149 }, 56)).toBe(155);
+  it('moves lower only when the stuck bar itself is taller (larger text)', () => {
+    expect(toastTop(131.4)).toBe(137);
   });
-  it('makes room for a taller stack of toasts', () => {
-    expect(toastTop({ top: 220, bottom: 329 }, 56)).toBe(116);
-    expect(toastTop({ top: 220, bottom: 329 }, 120)).toBe(335);
+  it('bounds the stack by the room above the dock', () => {
+    expect(toastMaxHeight(560, 116)).toBe(438);
+    expect(toastMaxHeight(100, 116)).toBe(0);
+  });
+  it('is hidden only while the HUD passes through the strip where the toast sits', () => {
+    const toast = { top: 116, bottom: 172 };
+    expect(hudCoversToast({ top: 423, bottom: 532 }, toast)).toBe(false); // HUD low on the screen
+    expect(hudCoversToast({ top: 0, bottom: 109 }, toast)).toBe(false); // HUD stuck at the top
+    expect(hudCoversToast({ top: 150, bottom: 259 }, toast)).toBe(true);
+    expect(hudCoversToast({ top: 40, bottom: 149 }, toast)).toBe(true);
+    expect(hudCoversToast({ top: 175, bottom: 284 }, toast)).toBe(true); // within the gap under the toast
+    expect(hudCoversToast({ top: 179, bottom: 288 }, toast)).toBe(false);
   });
 });
 

@@ -31,7 +31,7 @@
 .note-toast-go svg{flex:none;transition:transform .15s}
 .note-toast-open:hover .note-toast-go,.note-toast-open:focus-visible .note-toast-go{background:rgb(92 232 255/.16);border-color:#5ce8ff}
 .note-toast-open:hover .note-toast-go svg,.note-toast-open:focus-visible .note-toast-go svg{transform:translateX(2px)}
-@media(prefers-reduced-motion:reduce){:root:not([data-motion=full]) .note-toast{animation:none}:root:not([data-motion=full]) .note-toast-go svg,:root:not([data-motion=full]) .notif-go svg{transition:none}}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=full]) .note-toast{animation:none}:root:not([data-motion=full]) .note-toasts{transition:none}:root:not([data-motion=full]) .note-toast-go svg,:root:not([data-motion=full]) .notif-go svg{transition:none}}
 .notif-sub{font:700 0.875rem Barlow,sans-serif;color:var(--mute);margin:12px 0 6px;text-transform:none}
 .notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .notif-clear-all{min-height:44px;padding:2px 10px;font-size:0.8125rem}
@@ -56,10 +56,11 @@
   .hud-notif .chip.notif::after{content:'';position:absolute;inset:-8px 0}
   .hud-notif .chip.notif small{display:none}
   /* The bar only reaches the top of the screen once the page scrolls, so a toast hung under it popped up mid-screen
-     (#316). It is fixed where the stuck bar ends instead (109 px on every stage), at the top of the screen whatever the scroll; while the bar scrolls up through that
-     strip hud/toastAnchor.ts moves the toast under it (--toast-top) so it never covers the tiles (e2e/debug/toast-position.spec). The bar's backdrop filter would be its containing block, so it is dropped
-     while a toast shows, as for the panels (03-hud-cards.css). */
+     (#316). It is fixed where the stuck bar ends instead (hud/toastAnchor.ts: 116 px, lower only if the bar is taller),
+     so it never moves while the page scrolls (#540). While the bar scrolls up through that strip the toast fades out in
+     place ([data-under-hud]) rather than covering the tiles (e2e/debug/toast-position.spec). The bar's backdrop filter
+     would be its containing block, so it is dropped while a toast shows, as for the panels (03-hud-cards.css). */
   .hud:has(>.note-toasts){-webkit-backdrop-filter:none;backdrop-filter:none}
-  .note-toasts{position:fixed;top:var(--toast-top,116px);max-height:var(--toast-max-h,none);align-content:start;overflow-y:auto;overscroll-behavior:contain}
-  .note-toasts[data-no-room]{visibility:hidden}
+  .note-toasts{position:fixed;top:var(--toast-top,116px);max-height:var(--toast-max-h,none);align-content:start;overflow-y:auto;overscroll-behavior:contain;transition:opacity .15s,visibility .15s}
+  .note-toasts:is([data-no-room],[data-under-hud]){visibility:hidden;opacity:0}
 }

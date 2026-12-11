@@ -45,20 +45,49 @@ test.describe('phone', () => {
     });
   }
 
-  // While the HUD scrolls up through the strip where the toast sits, the toast must never cover its tiles.
-  test('a notification toast never covers the HUD while the page scrolls', async ({ page }) => {
+  // #540: the toast used to be moved under the HUD from scroll events, a frame behind the scroll, and jumped between two
+  // spots. Now it stays put at every scroll offset, and while the HUD passes through its strip it is hidden instead of
+  // covering the tiles.
+  test('a notification toast stays in place and never covers the HUD while the page scrolls', async ({ page }) => {
     await showBreakdownToast(page, 'top');
     const toast = page.locator('.note-toast', { hasText: /breakdown/i });
     await expect(toast).toBeVisible();
+    const start = await box(toast);
     const hudTop = await page.evaluate(() => document.querySelector('.hud')!.getBoundingClientRect().top);
     // From the HUD sitting low on the screen, up to where it sticks at the top.
     for (const y of [0, hudTop - 300, hudTop - 200, hudTop - 150, hudTop - 100, hudTop - 50, hudTop, hudTop + 100]) {
       await scrollPhone(page, y);
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(200);
       const t = await box(toast), hud = await box(page.locator('.hud'));
+      expect(t.top, `toast moved at scroll ${Math.round(y)}`).toBeCloseTo(start.top, 0);
+      const shown = await page.locator('.note-toasts').evaluate(e => getComputedStyle(e).visibility === 'visible');
       const overlap = Math.min(t.bottom, hud.bottom) - Math.max(t.top, hud.top);
-      expect(overlap, `toast overlaps the HUD at scroll ${Math.round(y)}`).toBeLessThanOrEqual(0);
+      if (shown) expect(overlap, `toast overlaps the HUD at scroll ${Math.round(y)}`).toBeLessThanOrEqual(0);
+      else expect(overlap, `toast hidden at scroll ${Math.round(y)} with the HUD clear of it`).toBeGreaterThan(-12);
     }
+    // Stuck at the top, the HUD is clear of the toast again and the toast shows.
+    await expect(toast).toBeVisible();
+  });
+
+  test('a notification toast does not move during a smooth scroll', async ({ page }) => {
+    await showBreakdownToast(page, 'top');
+    const toast = page.locator('.note-toast', { hasText: /breakdown/i });
+    await expect(toast).toBeVisible();
+    // Scroll 12 px a frame from the top to the end and read the toast's top every frame.
+    const tops = await page.evaluate(() => new Promise<number[]>(done => {
+      const app = document.querySelector<HTMLElement>('.app')!;
+      const toast = document.querySelector('.note-toasts')!;
+      const seen: number[] = [];
+      const step = () => {
+        seen.push(toast.getBoundingClientRect().top);
+        if (app.scrollTop + app.clientHeight >= app.scrollHeight - 1 || seen.length > 200) return done(seen);
+        app.scrollTop += 12;
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }));
+    expect(tops.length).toBeGreaterThan(10);
+    expect(Math.max(...tops) - Math.min(...tops), 'toast top range while scrolling').toBeLessThanOrEqual(0.5);
   });
 
   test('an achievement toast shows right above the dock and the Print button', async ({ page }) => {
