@@ -6,10 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only by default: build and e2e also run on pull requests. Only the deploy job gets the Pages permissions.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -117,6 +116,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: [build, e2e]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
