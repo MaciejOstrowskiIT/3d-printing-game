@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { seededRng } from '../../src/core/ctx';
+import { newPeriod, PERIOD_SECONDS } from '../../src/systems/workshopStats';
 import { loadStage, type Stage } from '../fixtures';
 import { expectHealthy, openFundsPanel, openNotifications, test } from '../helpers';
 
@@ -33,15 +34,47 @@ async function openFrozenStage(page: Page, isMobile: boolean, stage: Stage, extr
 test('prestige / run summary matches the baseline', async ({ page, isMobile }) => {
   await openFrozenStage(page, isMobile, 'space');
   const card = page.locator('section.card.wide.prestige');
-  await card.scrollIntoViewIfNeeded();
-  await expect(card).toHaveScreenshot('prestige.png');
+  if (!isMobile) {
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveScreenshot('prestige.png');
+    return;
+  }
+
+  // The card is taller than the phone scroller. Capture the introduction below the sticky HUD and the actions above the dock.
+  await card.evaluate(element => {
+    const scroller = element.closest<HTMLElement>('.app')!;
+    const hudHeight = scroller.querySelector('.hud')!.getBoundingClientRect().height;
+    scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - hudHeight - 8;
+  });
+  await expect(card.getByRole('heading', { name: 'New production line' })).toBeInViewport();
+  await expect(page).toHaveScreenshot('prestige.png');
+
+  await card.evaluate(element => {
+    const scroller = element.closest<HTMLElement>('.app')!;
+    scroller.scrollTop += element.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom + 24;
+  });
+  await expect(card.getByRole('button', { name: /New realistic line/ })).toBeInViewport();
+  await expect(page).toHaveScreenshot('prestige-actions.png');
 });
 
 test('end screen matches the baseline', async ({ page, isMobile }) => {
   await openFrozenStage(page, isMobile, 'space', { end: true });
-  const box = page.locator('.end .end-box');
-  await expect(box).toBeVisible();
-  await expect(box).toHaveScreenshot('end-screen.png');
+  const end = page.getByRole('dialog', { name: 'Everything is a figurine' });
+  await expect(end).toBeVisible();
+  const heading = end.getByRole('heading', { level: 2 });
+  await expect(heading).toBeFocused();
+  if (!isMobile) {
+    await expect(end.locator('.end-box')).toHaveScreenshot('end-screen.png');
+    return;
+  }
+
+  // A full element screenshot cannot stretch the scrollable dialog past the phone viewport.
+  await expect(heading).toBeInViewport();
+  await expect(page).toHaveScreenshot('end-screen.png');
+
+  await end.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect(end.getByRole('button', { name: 'Play again' })).toBeInViewport();
+  await expect(page).toHaveScreenshot('end-screen-actions.png');
 });
 
 test('settings dialog matches the baseline', async ({ page, isMobile }) => {
@@ -72,9 +105,19 @@ test('notifications panel matches the baseline', async ({ page, isMobile }) => {
 });
 
 test('HUD funds panel matches the baseline', async ({ page, isMobile }) => {
-  await openFrozenStage(page, isMobile, 'factory');
+  const finance = [newPeriod(0), newPeriod(1), newPeriod(2)];
+  finance[0].cash.sales = 140;
+  finance[1].cash.filament = 36;
+  finance[2].cash.sales = 200;
+  await openFrozenStage(page, isMobile, 'factory', { finance, financeTime: 2 * PERIOD_SECONDS });
   await openFundsPanel(page);
-  await expect(page.locator('.hud-pop.pop-funds')).toHaveScreenshot('hud-funds.png');
+  const panel = page.locator('.hud-pop.pop-funds');
+  if (isMobile) {
+    const heights = await panel.getByRole('combobox').evaluateAll(selects => selects.map(select => select.getBoundingClientRect().height));
+    expect(heights).toHaveLength(2);
+    for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(panel).toHaveScreenshot('hud-funds.png');
 });
 
 test('HUD filament panel matches the baseline', async ({ page, isMobile }) => {
