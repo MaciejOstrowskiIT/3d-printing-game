@@ -74,6 +74,8 @@ test.describe('phone', () => {
     const box = (await panel.boundingBox())!;
     await page.touchscreen.tap(box.x + box.width / 2, box.y - 24);
     await expect(panel).toHaveCount(0);
+    // The dismissing tap must not also hit what lies under it (a model tile there opens the Sales dialog).
+    await expect(page.locator('dialog.sales-dialog[open]')).toHaveCount(0);
 
     await tile(page, 'Funds').tap();
     await expect(panel).toHaveClass(/\bpop-funds\b/);

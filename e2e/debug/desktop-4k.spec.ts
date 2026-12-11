@@ -57,7 +57,8 @@ test.describe('wide desktop layout', () => {
         return {
           borders: [style.borderInlineStartStyle, style.borderInlineEndStyle],
           toastGap: app.getBoundingClientRect().right - rect('.toasts').right,
-          badgeGap: app.getBoundingClientRect().right - rect('.alpha-badge').right,
+          // #458: the badge sits in the right end of the sidebar's brand card, clear of the HUD tabs.
+          badgeInBrand: (() => { const b = rect('.alpha-badge'), c = rect('.side .brand'); return b.left >= c.left - 1 && b.right <= c.right + 1 && b.top >= c.top - 1 && b.bottom <= c.bottom + 1; })(),
           sideBottom: rect('.side').bottom,
           settingsGap: rect('.side').bottom - rect('.side .settings').bottom,
           journalGap: rect('.side .settings').top - rect('.side-journal').bottom,
@@ -69,8 +70,7 @@ test.describe('wide desktop layout', () => {
       const zoom = scale / 100;
       expect(bounds.borders).toEqual(['solid', 'solid']);
       expect(Math.abs(bounds.toastGap - 16 * zoom)).toBeLessThanOrEqual(1);
-      expect(bounds.badgeGap).toBeGreaterThan(0);
-      expect(bounds.badgeGap).toBeLessThanOrEqual(7 * zoom);
+      expect(bounds.badgeInBrand).toBe(true);
       expect(Math.abs(bounds.sideBottom - desktop4k.height)).toBeLessThanOrEqual(1);
       expect(Math.abs(bounds.settingsGap - 14 * zoom)).toBeLessThanOrEqual(1);
       expect(Math.abs(bounds.journalGap - 10 * zoom)).toBeLessThanOrEqual(1);

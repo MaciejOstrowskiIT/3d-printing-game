@@ -18,6 +18,7 @@ import { NoteToasts, NotificationPanel, NotificationsButton } from './hud/notifi
 import { StockPanel } from './hud/panels';
 import { FilamentPanel } from './hud/filamentPanel';
 import { goToResearch } from './hud/goTo';
+import { swallowNextClick } from './hud/lightDismiss';
 import { PlaytimeChip } from './hud/playtime';
 import { useHudRates } from './hud/rates';
 import { Tabs, useResearchUnlocked } from './hud/tabs';
@@ -96,7 +97,13 @@ export function Hud() {
   useLayoutEffect(() => {
     if (!pop) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-    const away = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('.hud-pop, .chip.has-pop')) close(); };
+    const away = (e: PointerEvent) => {
+      if ((e.target as HTMLElement).closest('.hud-pop, .chip.has-pop')) return;
+      close();
+      // On a touch screen the panel is a sheet: a tap outside only dismisses it. Without this, the click that follows
+      // the tap would also hit what lies under it (a model tile opens the Sales dialog).
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') swallowNextClick();
+    };
     document.addEventListener('keydown', key);
     document.addEventListener('pointerdown', away);
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); };
