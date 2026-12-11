@@ -20,9 +20,10 @@ export default defineConfig({
   outputDir: './e2e/out',
   forbidOnly: ci,
   // Every test opens its own page, so tests of one file can run side by side; shards then split by test, not by file,
-  // which keeps them even (the two playthroughs no longer wait for each other). CI runners have 4 cores: use them all.
+  // which keeps them even (the two playthroughs no longer wait for each other). CI runners have 4 cores: 3 workers
+  // (4 starved the live game clock enough to change what some specs saw).
   fullyParallel: true,
-  workers: ci ? 4 : undefined,
+  workers: ci ? 3 : undefined,
   // A known flaky spec (#322) must not block the release deploy at random: CI retries a failed test once. A second
   // retry only made real failures cost three full runs (a stuck 40 s step × 3) before the shard gave up.
   retries: ci ? 1 : 0,
