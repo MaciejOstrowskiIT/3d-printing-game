@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAME_KEY } from '../src/platform/Platform';
 import {
+  appInstalled,
+  deferredInstallPrompt,
   INSTALL_DISMISSED_KEY,
   resetInstallPromptForTests,
   startInstallPrompt,
@@ -283,9 +285,74 @@ describe('PWA TitleInstallHint', () => {
     setStandalone(true);
     hidden();
     setStandalone(false);
-    // After install.
+    // During the tutorial.
+    tutorial.value = { step: 0, base: tutorialBase(game.s) };
+    hidden();
+    tutorial.value = null;
+    // Installed, with the captured prompt still there: the installed gate alone hides both.
+    appInstalled.value = true;
+    expect(deferredInstallPrompt.value).not.toBeNull();
+    hidden();
+    appInstalled.value = false;
+    // After the appinstalled event (which also drops the prompt).
     window.dispatchEvent(new Event('appinstalled'));
     hidden();
+  });
+
+  it('reserves its slot before beforeinstallprompt so the link appears without a layout shift', async () => {
+    Object.defineProperty(window, 'onbeforeinstallprompt', { value: null, configurable: true, writable: true });
+    try {
+      startInstallPrompt();
+      const { container, findByRole } = render(<TitleInstallHint enabled />);
+      const slot = container.querySelector('.title-install');
+      expect(slot).not.toBeNull();
+      expect(slot!.getAttribute('aria-hidden')).toBe('true');
+      expect(container.querySelectorAll('button:not([tabindex="-1"])').length).toBe(0);
+
+      fireBeforeInstallPrompt();
+      await findByRole('button', { name: HINT });
+      // Same element, now the live hint: nothing was inserted above or below the title actions.
+      expect(container.querySelector('.title-install')).toBe(slot);
+      expect(slot!.getAttribute('aria-hidden')).toBeNull();
+    } finally {
+      Reflect.deleteProperty(window, 'onbeforeinstallprompt');
+    }
+  });
+
+  it('reserves no slot when the gate fails or the browser cannot prompt', () => {
+    startInstallPrompt();
+    expect(render(<TitleInstallHint enabled />).container.innerHTML).toBe('');
+    Object.defineProperty(window, 'onbeforeinstallprompt', { value: null, configurable: true, writable: true });
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+      startInstallPrompt();
+      expect(render(<TitleInstallHint enabled />).container.innerHTML).toBe('');
+    } finally {
+      Reflect.deleteProperty(window, 'onbeforeinstallprompt');
+    }
+  });
+
+  it('moves focus back through onClose after dismissal and after the install prompt', async () => {
+    startInstallPrompt();
+    fireBeforeInstallPrompt('dismissed');
+    const onClose = vi.fn();
+    const first = render(<TitleInstallHint enabled onClose={onClose} />);
+    fireEvent.click(first.getByRole('button', { name: HINT }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    first.unmount();
+
+    fireBeforeInstallPrompt();
+    const second = render(<TitleInstallHint enabled onClose={onClose} />);
+    fireEvent.click(second.getByRole('button', { name: 'Dismiss install offer' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+  });
+
+  it('uses a labelled group, not a landmark', () => {
+    startInstallPrompt();
+    fireBeforeInstallPrompt();
+    const { getByRole, queryByRole } = render(<TitleInstallHint enabled />);
+    expect(getByRole('group', { name: 'Install the game' })).toBeTruthy();
+    expect(queryByRole('region')).toBeNull();
   });
 
   it('shares the dismissal with the in-game offer', async () => {
@@ -318,14 +385,22 @@ describe('PWA TitleInstallHint', () => {
     setUserAgent(IOS_SAFARI_UA);
     startInstallPrompt();
     const en = render(<TitleInstallHint enabled />);
-    expect(en.container.textContent).not.toContain('Share → Add to Home Screen');
-    fireEvent.click(en.getByRole('button', { name: HINT }));
-    await waitFor(() => expect(en.container.textContent).toContain('Share → Add to Home Screen'));
+    const link = en.getByRole('button', { name: HINT });
+    const steps = en.container.querySelector('.pwa-install-ios') as HTMLElement;
+    expect(steps.textContent).toContain('Share → Add to Home Screen');
+    expect(steps.hidden).toBe(true);
+    expect(link.getAttribute('aria-expanded')).toBe('false');
+    expect(link.getAttribute('aria-controls')).toBe(steps.id);
+    fireEvent.click(link);
+    await waitFor(() => expect(steps.hidden).toBe(false));
+    expect(link.getAttribute('aria-expanded')).toBe('true');
     en.unmount();
 
     prefs.value = { lang: 'pl', mute: true };
     const pl = render(<TitleInstallHint enabled />);
     fireEvent.click(pl.getByRole('button', { name: 'Zainstaluj grę: działa offline, startuje jednym kliknięciem' }));
-    await waitFor(() => expect(pl.container.textContent).toContain('Udostępnij → Dodaj do ekranu początkowego'));
+    const plSteps = pl.container.querySelector('.pwa-install-ios') as HTMLElement;
+    await waitFor(() => expect(plSteps.hidden).toBe(false));
+    expect(plSteps.textContent).toContain('Udostępnij → Dodaj do ekranu początkowego');
   });
 });

@@ -63,7 +63,7 @@ export function Title() {
             <button class="ghost" onClick={() => startTutorial()}>{resume ? t('tutContinue') : t('tutOpen')}</button>
             <button class="ghost" onClick={() => { dialog.value = 'save'; }}>{t('sOpen')}</button>
           </div>
-          {__PAGES_PWA__ && <TitleInstallHint />}
+          {__PAGES_PWA__ && <TitleInstallHint onClose={() => playRef.current?.focus()} />}
           <Settings class="settings title-settings" />
         </div>
       </div>
