@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { CountUp, countText } from './hud/countUp';
 import { useS } from '../store';
 import { Goal } from './side/goal';
+import { InstallOffer } from './side/install';
 import { Log } from './side/log';
 import { Picture } from './side/picture';
 import { PrintButton, PrintProgress } from './side/printControls';
@@ -30,6 +31,7 @@ export function Side() {
       <PrintButton />
       <Goal />
       <Log />
+      {__PAGES_PWA__ && <InstallOffer />}
       <Settings class="settings" />
     </aside>
   );

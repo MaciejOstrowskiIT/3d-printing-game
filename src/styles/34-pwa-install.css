@@ -1,0 +1,8 @@
+/* Pages-only PWA install offer card in the sidebar. */
+.pwa-install{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.pwa-install-btn{flex:1 1 auto;min-height:36px;padding:6px 12px;border:1px solid var(--acc);border-radius:9px;background:var(--accS);color:var(--ink);font-weight:700;cursor:pointer}
+.pwa-install-btn:hover{border-color:var(--ink)}
+.pwa-install-ios{flex:1 1 auto;margin:0;font-size:0.8125rem;line-height:1.35;color:var(--mute)}
+.pwa-install-x{flex:none;min-width:32px;min-height:32px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--mute);font-size:1.125rem;line-height:1;cursor:pointer}
+.pwa-install-x:hover{color:var(--ink);border-color:var(--line)}
+@media(max-width:820px){.pwa-install-btn,.pwa-install-x{min-height:44px}.pwa-install-x{min-width:44px}}
