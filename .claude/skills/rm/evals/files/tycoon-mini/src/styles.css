@@ -1,0 +1,7 @@
+:root { --bg: #111; --fg: #eee; --accent: #6cf; --muted: #777; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px system-ui; }
+.hud { display: flex; gap: 24px; padding: 12px; white-space: nowrap; min-width: 420px; }
+.toast { padding: 12px; background: #264; }
+.actions { display: flex; gap: 8px; padding: 12px; }
+.actions button { color: var(--muted); background: #222; border: 1px solid #333; padding: 8px 12px; }
+.icon-btn { width: 18px; height: 18px; cursor: pointer; }

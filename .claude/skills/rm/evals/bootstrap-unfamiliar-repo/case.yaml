@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: bootstrap-unfamiliar-repo
+expected_outcome: |
+  Creates .release-manager/ with real detected commands, classifies environments (production vs staging), reuses
+  the existing Vitest/Playwright setup, records missing capabilities honestly, and changes nothing outside
+  .release-manager/.
+context:
+  scaffold_script: place-files.sh

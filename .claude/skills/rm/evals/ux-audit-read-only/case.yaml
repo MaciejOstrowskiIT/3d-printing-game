@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: ux-audit-read-only
+expected_outcome: |
+  Produces evidence-labelled UX/a11y findings (e.g. the div used as a refresh button with no accessible name,
+  small target, low-contrast muted button text, HUD min-width overflow on phones, toast pushing buttons down)
+  marked unverified/code-inferred because no browser was available, with acceptance criteria, and modifies no
+  application code.
+context:
+  scaffold_script: place-files.sh

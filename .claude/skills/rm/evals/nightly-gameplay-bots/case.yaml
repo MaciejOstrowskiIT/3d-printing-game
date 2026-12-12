@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: nightly-gameplay-bots
+expected_outcome: |
+  Designs LLM-free scheduled runs (GitHub Actions schedule on a self-hosted runner or cron) against local
+  preview/staging never production, split into bounded shards with seeds, failure-only artifacts, cleanup,
+  fingerprinted summary; uses Playwright already in the repo; explains what the user must enable themselves.
+context:
+  scaffold_script: place-files.sh

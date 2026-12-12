@@ -1,0 +1,82 @@
+{
+ "config": {},
+ "suites": [
+  {
+   "title": "bots.spec.ts",
+   "specs": [
+    {
+     "title": "beginner bot keeps money non-negative [seed 2026121201]",
+     "tests": [
+      {
+       "projectName": "chromium",
+       "results": [
+        {
+         "status": "failed",
+         "startTime": "2026-12-02T02:12:00.000Z",
+         "error": {
+          "message": "Error: expect(received).toBeGreaterThanOrEqual(expected)\n\nExpected: >= 0\nReceived:    -34",
+          "stack": "Error: expect...\n    at checkInvariants (D:\\a\\tycoon-mini\\tycoon-mini\\e2e\\bots\\invariants.ts:41:23)\n    at D:\\a\\tycoon-mini\\tycoon-mini\\e2e\\bots\\beginner.spec.ts:90:5"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "chaos bot survives reload during print [seed 2026121202]",
+     "tests": [
+      {
+       "projectName": "chromium",
+       "results": [
+        {
+         "status": "failed",
+         "startTime": "2026-12-02T02:22:00.000Z",
+         "error": {
+          "message": "SyntaxError: Unexpected token 'u', \"undefined\" is not valid JSON",
+          "stack": "SyntaxError: Unexpected token\n    at JSON.parse (<anonymous>)\n    at load (http://127.0.0.1:4173/assets/index-9f8e7d6c.js:1:2302)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "experienced bot reaches 5 printers",
+     "tests": [
+      {
+       "projectName": "chromium",
+       "results": [
+        {
+         "status": "passed",
+         "startTime": "2026-12-02T02:30:00.000Z"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "mobile layout: sell button visible",
+     "tests": [
+      {
+       "projectName": "chromium",
+       "results": [
+        {
+         "status": "timedOut",
+         "startTime": "2026-12-02T02:40:00.000Z",
+         "error": {
+          "message": "Test timeout of 30000ms exceeded.",
+          "stack": "    at e2e/layout.spec.ts:12:3"
+         }
+        },
+        {
+         "status": "passed",
+         "startTime": "2026-12-02T02:40:00.000Z"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

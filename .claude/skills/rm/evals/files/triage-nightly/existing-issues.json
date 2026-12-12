@@ -1,0 +1,5 @@
+[
+ {"number": 41, "state": "OPEN", "title": "[save] Reload during print crashes load(): invalid JSON", "body": "Chaos bot hits JSON.parse on reload.\n\n<!-- rm-fp:af1a46084a -->"},
+ {"number": 37, "state": "CLOSED", "title": "Beginner bot money goes negative after buying printer", "body": "Fixed in #38 by disabling the button."},
+ {"number": 12, "state": "OPEN", "title": "Add dark mode", "body": "Feature request"}
+]

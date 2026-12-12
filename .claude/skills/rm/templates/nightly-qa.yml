@@ -1,0 +1,83 @@
+# Release Manager nightly QA template (GitHub Actions). Copy to .github/workflows/nightly-qa.yml and tailor:
+# package manager, build/preview commands, Playwright project names, the bot spec path, runner labels.
+# Runs without any LLM. Never point TARGET_URL at production.
+name: nightly-qa
+
+on:
+  schedule:
+    - cron: "17 2 * * *"        # 02:17 UTC; off the hour to avoid queue spikes
+  workflow_dispatch:
+    inputs:
+      shard_minutes: { description: "Minutes per shard", default: "20" }
+      seeds: { description: "Seeds per profile", default: "3" }
+
+permissions:
+  contents: read                 # least privilege; issue updates happen in a separate, opt-in job
+
+concurrency:
+  group: nightly-qa
+  cancel-in-progress: false
+
+jobs:
+  bots:
+    # runs-on: [self-hosted, linux, playwright]   # Proxmox runner; only schedule/dispatch on the default branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        profile: [beginner, experienced, chaos]
+        project: [chromium, mobile-chrome]
+        seed_index: [0, 1, 2]
+    env:
+      RM_PROFILE: ${{ matrix.profile }}
+      RM_SEED: ${{ format('{0}{1}', github.run_number, matrix.seed_index) }}
+      RM_SHARD_MINUTES: ${{ inputs.shard_minutes || '20' }}
+      TARGET_URL: http://127.0.0.1:4173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start preview server
+        run: |
+          npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf "$TARGET_URL" > /dev/null && exit 0; sleep 1; done
+          echo "preview server did not become healthy"; cat preview.log; exit 1
+      - name: Run bot shard
+        run: npx playwright test tests/bots --project=${{ matrix.project }} --reporter=json,line --output=test-results
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results-${{ matrix.profile }}-${{ matrix.project }}-${{ matrix.seed_index }}.json
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-${{ matrix.profile }}-${{ matrix.project }}-${{ matrix.seed_index }}
+          path: |
+            test-results/
+            results-*.json
+          retention-days: 7
+      - name: Upload result json
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.profile }}-${{ matrix.project }}-${{ matrix.seed_index }}
+          path: results-*.json
+          retention-days: 7
+
+  summarize:
+    needs: bots
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "results-*", merge-multiple: true, path: results }
+      - name: Fingerprint failures
+        run: node .claude/skills/rm/scripts/fingerprint.mjs results/*.json --out rm-summary.json --md rm-summary.md --commit "$GITHUB_SHA"
+      - run: cat rm-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: rm-summary, path: "rm-summary.*", retention-days: 30 }

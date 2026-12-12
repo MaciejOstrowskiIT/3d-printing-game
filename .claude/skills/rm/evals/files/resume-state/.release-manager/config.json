@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "project": { "name": null, "kind": null, "repo": null },
+  "commands": { "install": null, "build": null, "test": null, "typecheck": null, "lint": null, "e2e": null, "preview": null },
+  "environments": [
+    { "name": "local", "kind": "local", "url": null, "destructiveTestsAllowed": true }
+  ],
+  "capabilities": {
+    "browserAutomation": "unknown",
+    "playwrightInRepo": "unknown",
+    "node": "unknown",
+    "githubCli": "unknown",
+    "projectAgents": "unknown",
+    "ciScheduling": "unknown",
+    "staging": "unknown"
+  },
+  "budget": {
+    "maxConcurrentAgents": 2,
+    "maxAttemptsBeforeEscalation": 2,
+    "opusAuthorized": false,
+    "preferInline": true
+  },
+  "github": { "autoPublishIssues": false, "issueLabels": [], "fingerprintMarker": "rm-fp" },
+  "viewports": [[360, 800], [768, 1024], [1366, 768]],
+  "visualStability": { "tolerancePx": 2, "shiftEntryMax": 0.01, "settleMs": 600, "minTarget": 24, "clipTolerancePx": 1, "maxDiffPixelRatio": 0.002 },
+  "nightly": {
+    "target": "local-preview",
+    "profiles": ["beginner", "experienced", "chaos"],
+    "projects": ["chromium", "mobile-chrome"],
+    "seedsPerProfile": 3,
+    "shardMinutes": 20,
+    "maxParallel": 2,
+    "timeoutMinutes": 30,
+    "artifactRetentionDays": 7,
+    "artifactsOnFailureOnly": true
+  },
+  "links": { "roadmap": null, "issues": null, "ci": null }
+}
