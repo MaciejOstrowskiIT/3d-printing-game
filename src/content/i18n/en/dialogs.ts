@@ -25,6 +25,7 @@ export const dialogsTexts = {
   setNotationFull: 'Full',
   setMotion: 'Reduce motion',
   setMotionHint: 'Stops the printer animation and moving elements. Until you change it, this follows your system setting.',
+  setWorkshopAccordion: 'Collapsible Workshop cards',
   setHints: 'Show hints at the start of the game',
   rOpen: 'Report a bug',
   rTitle: 'Report a bug',

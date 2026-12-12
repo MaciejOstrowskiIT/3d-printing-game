@@ -82,6 +82,27 @@ describe('Settings dialog', () => {
     }
   });
 
+  it('switches Workshop cards in place and persists the setting', async () => {
+    const c = renderHealthyApp(game(), 'en');
+    fireEvent.click(within(c.querySelector('.side .settings')!).getByRole('button', { name: 'Settings' }));
+    const settings = within(c.querySelector('.settings-dialog')!);
+    const toggle = settings.getByRole<HTMLInputElement>('checkbox', { name: 'Collapsible Workshop cards' });
+    expect(toggle.checked).toBe(false);
+    expect(c.querySelector('.workshop-tools .fold-btn')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(prefs.value.workshopAccordion).toBe(true);
+    await waitFor(() => expect(c.querySelector('.workshop-tools .fold-btn')).not.toBeNull());
+    prefs.value = { lang: 'en', mute: true };
+    reloadPrefs();
+    expect(prefs.value.workshopAccordion).toBe(true);
+
+    fireEvent.click(toggle);
+    expect(prefs.value.workshopAccordion).toBe(false);
+    await waitFor(() => expect(c.querySelector('.workshop-tools .fold-btn')).toBeNull());
+    localStorage.removeItem(PREF_KEY);
+  });
+
   it('requires confirmation each time Settings opens before resetting the workshop', async () => {
     const c = renderHealthyApp({ ...game(), total: 42 }, 'en');
     const open = within(c.querySelector('.side .settings')!).getByRole('button', { name: 'Settings' });

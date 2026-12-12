@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { supportsHaptics } from '../../platform/haptics';
-import { fmt, fmtAs, prefs, reducedMotion, setPrefs, t, type Notation, type TextScale, type Theme } from '../i18n';
+import { fmt, fmtAs, prefs, reducedMotion, setPrefs, t, workshopAccordionEnabled, type Notation, type TextScale, type Theme } from '../i18n';
 import { dialog, resetGame } from '../store';
 import { useModalDialog } from './common';
 import { WorkshopNameSetting } from './WorkshopNameSetting';
@@ -110,6 +110,10 @@ export function SettingsDialog() {
 
         <div class="set-row">
           <label class="set-check"><input type="checkbox" checked={p.hints !== false} onChange={e => setPrefs({ hints: e.currentTarget.checked })} />{t('setHints')}</label>
+        </div>
+
+        <div class="set-row">
+          <label class="set-check"><input type="checkbox" checked={workshopAccordionEnabled()} onChange={e => setPrefs({ workshopAccordion: e.currentTarget.checked })} />{t('setWorkshopAccordion')}</label>
         </div>
 
         {open && <WorkshopNameSetting />}
