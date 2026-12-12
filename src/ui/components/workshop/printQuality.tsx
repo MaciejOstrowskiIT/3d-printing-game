@@ -2,15 +2,17 @@ import { BAL } from '../../../content/balance';
 import { qualityUnlocked } from '../../../systems/printQuality';
 import { act, useS } from '../../store';
 import { money, t } from '../../i18n';
-import { BuyButton, CardHead, Item } from '../common';
+import { BuyButton, Item } from '../common';
+import { Fold } from './fold';
 import { RewardedRow } from '../RewardedOffer';
 
 export function PrintQuality() {
   const v = useS(s => ({ unlocked: qualityUnlocked(s), precision: s.precision, bed: s.bedCalibrated, dryer: s.dryerInstalled, money: s.zl }));
   if (!v.unlocked) return null;
+  const affordable = (!v.bed && v.money >= BAL.bedCalibrationCost) || (!v.dryer && v.money >= BAL.filamentDryerCost);
   return (
-    <section class="card wide">
-      <CardHead title={t('qualityTitle')} />
+    <Fold id="quality" class="wide" title={t('qualityTitle')} startOpen={affordable}
+      summary={t('precisionTitle') + ' · ' + t(v.precision ? 'qualityOn' : 'qualityOff')}>
       <Item name={t('calibrateBed')} sub={t('calibrateHint')}>
         {v.bed ? t('qualityInstalled') : <BuyButton action="calibrate" cost={BAL.bedCalibrationCost} have={v.money} label={money(BAL.bedCalibrationCost)} />}
       </Item>
@@ -23,6 +25,6 @@ export function PrintQuality() {
         </button>
       </Item>
       <RewardedRow id="polish" />
-    </section>
+    </Fold>
   );
 }

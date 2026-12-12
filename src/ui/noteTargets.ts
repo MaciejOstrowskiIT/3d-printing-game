@@ -4,6 +4,7 @@ import { surveysUnlocked } from '../systems/beltSurvey';
 import { researchUnlocked } from '../systems/research';
 import { racksUnlocked } from '../systems/serverRacks';
 import { openHudPanel } from './components/hud/goTo';
+import { revealFoldTarget } from './components/workshop/fold';
 import { ordersShown, showOrdersCard } from './components/workshop/orders';
 import { openSales } from './components/workshop/salesPick';
 import { reducedMotion } from './i18n';
@@ -28,7 +29,7 @@ const inboxTarget: NoteTargetDef = {
   short: [pl.notifGo, en.notifGo],
 };
 
-function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:enabled') {
+function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:enabled:not(.fold-btn)') {
   ui(s => { s.tab = tab; });
   // Give the tab time to render before looking for the card.
   requestAnimationFrame(() => {
@@ -37,9 +38,14 @@ function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:ena
       inboxTarget.go();
       return;
     }
-    const destination = card.querySelector<HTMLElement>(controls) ?? card;
-    destination.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    destination.focus({ preventScroll: true });
+    const focus = () => {
+      if (!card.isConnected) return;
+      const destination = card.querySelector<HTMLElement>(controls) ?? card;
+      destination.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      destination.focus({ preventScroll: true });
+    };
+    if (revealFoldTarget(card)) requestAnimationFrame(focus);
+    else focus();
   });
 }
 

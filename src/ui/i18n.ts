@@ -30,6 +30,10 @@ export interface Prefs {
   motion?: boolean;
   /** Show the onboarding hints (default on). */
   hints?: boolean;
+  /** Fold the cards in the Workshop's right column (default off). */
+  workshopAccordion?: boolean;
+  /** Open state of each collapsible Workshop card. */
+  workshopFolds?: Record<string, boolean>;
   /** Colour scheme (default follows the system). */
   theme?: Theme;
   /** Text size percentage (default 100). */
@@ -54,6 +58,7 @@ function loadPrefs(): Prefs {
 }
 
 export const prefs = signal<Prefs>(loadPrefs());
+export const workshopAccordionEnabled = () => prefs.value.workshopAccordion ?? false;
 /** Re-reads preferences once the platform is ready (a portal SDK may hold them). */
 export function reloadPrefs() {
   const next = loadPrefs();

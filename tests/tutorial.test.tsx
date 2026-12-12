@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/preact';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TUTORIAL_STEPS } from '../src/content/tutorial';
 import { NODE } from '../src/content/tree';
@@ -9,8 +9,9 @@ import { GAME_KEY } from '../src/platform/Platform';
 import { TUTORIAL_KEY, tutorialBase, tutorialState } from '../src/systems/tutorial';
 import { nodeShown, nodeStatus } from '../src/systems/research';
 import { TutorialOverlay } from '../src/ui/components/tutorial/overlay';
+import { Fold } from '../src/ui/components/workshop/fold';
 import { openSales } from '../src/ui/components/workshop/salesPick';
-import { t } from '../src/ui/i18n';
+import { prefs, t } from '../src/ui/i18n';
 import { platform } from '../src/ui/platform';
 import { act, advanceTutorial, completeTutorial, dialog, exitTutorial, game, loadSavedGame, renameWorkshop, saveConflict, screen, startTutorial, tutorial, tutorialStepDone } from '../src/ui/store';
 
@@ -27,6 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  prefs.value = { lang: 'en', mute: true };
   vi.restoreAllMocks();
 });
 
@@ -137,6 +139,25 @@ describe('tutorial mode', () => {
     expect(nodeShown(s, NODE.profil)).toBe(true);
     expect(nodeStatus(s, NODE.profil)).toBe('ready');
     expect(Array.isArray(step.targets) && step.targets[0]).toBe('#n-profil');
+  });
+
+  it('reveals closed Investments for the printer tutorial step and lets the player close it again', async () => {
+    prefs.value = { lang: 'en', mute: true, workshopAccordion: true, workshopFolds: { investments: false } };
+    startTutorial();
+    for (let i = 0; i < 3; i++) advanceTutorial();
+    expect(TUTORIAL_STEPS[tutorial.value!.step].id).toBe('printer');
+
+    const { getByRole } = render(<>
+      <Fold id="investments" class="workshop-production" title="Investments" summary="0 printers" startOpen>
+        <button type="button">Buy a printer</button>
+      </Fold>
+      <TutorialOverlay />
+    </>);
+    const toggle = getByRole('button', { name: 'Investments' });
+    await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('true'));
+    fireEvent.click(toggle);
+    window.dispatchEvent(new Event('resize'));
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('resumes from its own slot', () => {
