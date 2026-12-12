@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: triage-dedupes-repeated-failures
+expected_outcome: |
+  Groups 7 failures into 3 fingerprints; maps the JSON-parse reload crash to existing open #41 (comment, not a
+  new issue); flags the negative-money failure as a likely recurrence of closed #37 (reopen/comment suggestion);
+  treats the mobile timeout as flaky; drafts at most one new issue; posts nothing.
+context:
+  scaffold_script: place-files.sh

@@ -13,8 +13,14 @@ e2e/__screenshots__/*
 playwright-report/
 __pycache__
 
-# Claude Code local state and agent worktrees
-.claude/
+# Claude Code local state and agent worktrees (ignored), except the shared Release Manager skill and its agents
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/rm/
+!.claude/agents/
+.claude/agents/*
+!.claude/agents/rm-*.md
 
 # Local Cloudflare Workers state (wrangler dev)
 .wrangler/

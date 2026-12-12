@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: layout-shift-toast
+expected_outcome: |
+  Identifies from code that the toast is inserted in normal flow above .actions, pushing the buttons down for 2
+  s; writes a Playwright test (in the existing e2e/ folder) that measures the Buy button's bounding box
+  before/after Sell all (using the layout probe or boundingBox) with a tolerance, notes CLS would miss it
+  because of hadRecentInput, and does not change app code.
+context:
+  scaffold_script: place-files.sh

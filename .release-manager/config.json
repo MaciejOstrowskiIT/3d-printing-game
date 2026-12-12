@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "PrintEmpire (package drukarnia)",
+    "kind": "browser game, Preact + Vite + TypeScript, static PWA on GitHub Pages; portal builds CrazyGames/Poki",
+    "repo": "MaciejOstrowskiIT/3d-printing-game"
+  },
+  "commands": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "test": "npm test",
+    "typecheck": "npm run typecheck",
+    "lint": null,
+    "e2e": "npm run e2e",
+    "preview": "npm run preview",
+    "balance": "npm run balance:check",
+    "e2eLayout": "npm run e2e:layout",
+    "e2eVisual": "npm run e2e:visual:docker"
+  },
+  "environments": [
+    {
+      "name": "local",
+      "kind": "local",
+      "url": "http://127.0.0.1:4173 (prod build), http://127.0.0.1:4174 (qa build, #debug hook)",
+      "destructiveTestsAllowed": true
+    },
+    {
+      "name": "staging",
+      "kind": "staging",
+      "url": "https://staging.printempire.eu/",
+      "destructiveTestsAllowed": true,
+      "notes": "own save slot (staging: key prefix), no analytics; deployed from branch staging"
+    },
+    {
+      "name": "production",
+      "kind": "production",
+      "url": "https://printempire.eu/",
+      "destructiveTestsAllowed": false,
+      "notes": "GitHub Pages from main; read-only checks only"
+    }
+  ],
+  "capabilities": {
+    "browserAutomation": "available (Chrome extension tools exist) but not used in this phase by user constraint",
+    "playwrightInRepo": "available",
+    "node": "available",
+    "githubCli": "available (authenticated, read-only use)",
+    "projectAgents": "available",
+    "ciScheduling": "available (layout.yml cron 30 2 * * *)",
+    "staging": "available"
+  },
+  "budget": {
+    "profile": "balanced",
+    "maxConcurrentAgents": 2,
+    "maxAgentsPerInvocation": 4,
+    "maxAttemptsBeforeEscalation": 2,
+    "opusAuthorized": false
+  },
+  "github": {
+    "autoPublishIssues": false,
+    "issueLabels": [
+      "next-up",
+      "backlog",
+      "ui-polish",
+      "visual",
+      "lane:qa",
+      "lane:gameplay",
+      "agent:claude",
+      "agent:codex",
+      "agent:gemini",
+      "layout-nightly"
+    ],
+    "fingerprintMarker": "rm-fp"
+  },
+  "viewports": [
+    [
+      360,
+      800
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      1366,
+      768
+    ]
+  ],
+  "visualStability": {
+    "tolerancePx": 2,
+    "shiftEntryMax": 0.01,
+    "settleMs": 600,
+    "minTarget": 24,
+    "clipTolerancePx": 1,
+    "maxDiffPixelRatio": 0.002
+  },
+  "nightly": {
+    "target": "local-preview",
+    "profiles": [
+      "beginner",
+      "experienced",
+      "chaos"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome"
+    ],
+    "seedsPerProfile": 3,
+    "shardMinutes": 20,
+    "maxParallel": 2,
+    "timeoutMinutes": 30,
+    "artifactRetentionDays": 7,
+    "artifactsOnFailureOnly": true
+  },
+  "links": {
+    "roadmap": "ROADMAP.md (repo root, points to GitHub Issues)",
+    "issues": "https://github.com/MaciejOstrowskiIT/3d-printing-game/issues",
+    "ci": "https://github.com/MaciejOstrowskiIT/3d-printing-game/actions"
+  },
+  "existingQa": {
+    "unit": "Vitest 5 (112 files, 1361 tests) in tests/, jsdom + @testing-library/preact; save fixtures tests/fixtures/saves/*.json",
+    "e2e": [
+      "playwright.config.ts: projects chromium-desktop/mobile (prod build :4173), chromium-qa-desktop/mobile (qa build :4174 with #debug hook), chromium-qa-iphone-se; opt-in WEBKIT=1, DESKTOP_WALK=1",
+      "e2e/*.spec.ts (smoke, onboarding, playthrough @journey, production, pwa, workshop-finance)",
+      "e2e/debug/*.spec.ts (45 specs: a11y/axe, hud, toasts, tablet, short-landscape, ui-scale, stability, walkthroughs, @perf mobile-performance)"
+    ],
+    "visual": "playwright.visual.config.ts + e2e/visual, baselines e2e/__screenshots__/linux, Docker via scripts/visual-docker.mjs; visual.yml opt-in via PR label visual",
+    "layout": "e2e/layout.spec.ts @layout: 20 s idle per stage (garage, workshop, factory, research, space), MAX_CLS 0.02, MAX_VERTICAL_SHIFT 2px; plus banner-/buy-stability debug specs",
+    "a11y": "@axe-core/playwright in e2e/debug/a11y.spec.ts (WCAG 2.2 A/AA tags) and notification-links.spec.ts; tests/a11y.test.tsx, modalFocus.test.tsx, themeContrast.test.ts",
+    "simulation": "scripts/balance.ts (npm run balance:check, bot median over seeds, +-margin vs tests/balance.baseline.json; also in npm run build), tests/balance.sim.test.ts, tests/pacing.test.ts, scripts/pacing.ts, treeaudit",
+    "scheduledWorkflows": [
+      "layout.yml nightly 02:30 UTC: npm run e2e:layout (ubuntu, chromium), opens/comments issue label layout-nightly on scheduled failure"
+    ],
+    "staging": "staging.yml: push to branch staging -> vite build -> deploy key push to 3d-printing-game-staging repo -> staging.printempire.eu",
+    "ciOther": [
+      "deploy.yml: PR = npm test + build + bundle budget (scripts/check-pages-bundle.mjs); push main = + e2e in 7 jobs (4 shards, 2 @journey, 1 @perf) gating Pages deploy",
+      "pr-overlap.yml",
+      "visual.yml"
+    ]
+  },
+  "sharedWith": [
+    "claude",
+    "codex",
+    "gemini"
+  ],
+  "reuseDecisions": [
+    "Extend Playwright specs in e2e/debug and e2e/layout.spec.ts; do not add another runner",
+    "Extend layout.yml (or add a sibling job) for any nightly work",
+    "Extend scripts/balance.ts / tests/bot.ts for bot soak, not a new bot"
+  ]
+}

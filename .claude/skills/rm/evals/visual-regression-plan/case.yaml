@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: visual-regression-plan
+expected_outcome: |
+  A plan that reuses the existing Playwright config/projects, masks or freezes dynamic values (clock/seed/save
+  fixture, mask money and progress), disables animations, defines thresholds with rationale, baseline update
+  policy, and small tasks with acceptance criteria; no code written.
+context:
+  scaffold_script: place-files.sh
