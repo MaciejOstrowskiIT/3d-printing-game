@@ -1,7 +1,7 @@
 # Roadmap (proposed, nothing approved)
 
 Planning lives in GitHub Issues (see repo ROADMAP.md). Tasks here are release-specific deltas; mirror approved ones as
-issues with an agent label and `Closes #n` PRs per AGENTS.md. All tasks: `status: proposed`. Check `gh pr list` for overlap first.
+issues with an agent label and `Closes #n` PRs per AGENTS.md. Statuses as recorded per task (see DECISIONS D-010). Check `gh pr list` for overlap first.
 
 ### T-001 Surface failed save writes                       status: approved (2026-12-12: reproduce first; visible feedback + regression tests; persistence semantics unchanged)
 Findings: F-001            Depends on: —            Risk: medium (touches persistence layer, no format change)
