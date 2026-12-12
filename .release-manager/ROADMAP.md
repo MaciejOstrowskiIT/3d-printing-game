@@ -103,3 +103,71 @@ Test: workflow run on a labelled draft PR
 Suggested: rm-engineer (sonnet), ~45 min        Approval needed: yes (CI change)
 
 Suggested order: T-002, T-001, T-005, T-003, T-004, T-006, T-009, T-008, T-007, then the rest.
+
+## UX tasks from the browser audit (/rm ux, 2026-12-12; evidence in ux/UI-UX-AUDIT.md). Priority = player impact, highest first.
+
+### T-014 Accessible names must contain the visible text         status: proposed
+Findings: F-021            Depends on: —            Risk: low (no visible change)
+Scope: src/ui/components/hud/notifications.tsx (notif-go label), src/ui/components/research/tree.tsx (rqchip label), i18n keys in src/content/i18n/{pl,en}/
+Acceptance criteria: axe `label-content-name-mismatch` = 0 on a Notifications panel holding a targeted note and a story note, and on a research tree with a `.met` chip (en, pl); target name stays as accessible description; existing tests green
+Test: extend e2e/debug/a11y.spec.ts (push a targeted note with `window.__drk.pushNote` before the scan; `npx playwright test e2e/debug/a11y.spec.ts`), tests/modalFocus.test.tsx unaffected
+Suggested: rm-engineer (sonnet), ~1 h        Approval needed: no (names only; confirm if wording changes)
+
+### T-015 Decide and tune early-game pacing and the first hint    status: proposed (needs-decision)
+Findings: F-025, F-026            Depends on: a DECISIONS.md entry (economy)            Risk: medium (balance)
+Scope: after decision only: src/content/hints.ts, src/content/balance.ts, banner gating; first add the timing log below
+Acceptance criteria: (step 1, no behaviour change) onboarding spec prints time and clicks to first piece, goal 1 and first purchase (today 4 to 6 s, 40 to 50 s, not within 80 s); (step 2, if approved) target times stated by the maintainer are met and tests/balance.sim.test.ts baseline updated via npm run balance:update
+Test: extend e2e/onboarding.spec.ts; npm test
+Suggested: step 1 rm-engineer (sonnet), ~1 h; step 2 maintainer        Approval needed: yes
+
+### T-016 Filament chip marker must not cover the value on phones   status: proposed
+Findings: F-022            Depends on: —            Risk: low
+Scope: src/styles/NN-*.css for the HUD chips (file that styles `.chip` filament/auto-buy), src/ui/components/hud/ chip component
+Acceptance criteria: at 360x800 and 390x844 with auto-buy unlocked the marker does not intersect the value text (probe overlaps empty); desktop unchanged within 2 px
+Test: extend e2e/debug/hud-fit.spec.ts (factory stage, bbox intersection)
+Suggested: rm-engineer (sonnet), ~1 h        Approval needed: yes (visible UI)
+
+### T-017 Phone first viewport: fewer stacked banners             status: proposed (recommendation)
+Findings: F-024, F-026            Depends on: maintainer opinion            Risk: low to medium
+Scope: src/ui/components/App.tsx composition, Orders/banner cards, styles
+Acceptance criteria: fresh save before goal 1 shows hint and goal only; at 360x800 the production card top is above 60% of the viewport in factory stage; no overflow
+Test: extend e2e/debug/phone-chrome.spec.ts and e2e/onboarding.spec.ts
+Suggested: rm-engineer (sonnet), ~2 h        Approval needed: yes (visible UI)
+
+### T-018 Notifications panel: Clear all overlap                 status: proposed
+Findings: F-023            Depends on: —            Risk: low
+Scope: src/ui/components/hud/notifications.tsx, its CSS
+Acceptance criteria: at 360 and 390 with a breakdown alert open, `.notif-clear` bbox does not intersect the alert card or section header
+Test: extend e2e/debug/notification-links.spec.ts
+Suggested: rm-engineer (sonnet), ~45 min        Approval needed: yes (visible UI)
+
+### T-019 Truncated numbers on phone model tiles and chips         status: proposed
+Findings: F-027, F-029            Depends on: —            Risk: low
+Scope: model tile `.mt-head small` styles, space HUD "Reputation p…" label, chip min-widths
+Acceptance criteria: no ellipsis on the stock count at 360 with 4-digit stock; `.chips` width drift <= 2 px over 60 s idle at 1366 factory
+Test: extend e2e/debug/mobile-text.spec.ts and e2e/layout.spec.ts (width of `.chips`)
+Suggested: rm-engineer (sonnet), ~1.5 h        Approval needed: yes (visible UI)
+
+### T-020 Research chip target size                               status: proposed
+Findings: F-028            Depends on: —            Risk: low
+Scope: styles for `.rqchip` (src/styles research area)
+Acceptance criteria: `.rqchip` min height 24 px, probe smallTargets empty in the research tab at 360 and 1920
+Test: extend e2e/debug/research-filter.spec.ts or hud-taps.spec.ts
+Suggested: rm-engineer (sonnet), ~30 min        Approval needed: yes (visible UI)
+
+### T-021 Widen the stability and a11y nets using the UX harness findings   status: proposed
+Findings: F-010, F-020, F-030            Depends on: —            Risk: low (CI cost)
+Scope: e2e/layout.spec.ts and playwright.config.ts (360x800 and 768x1024 projects), e2e/debug/buy-stability.spec.ts (Research tab first-input pair, 20 repetitions), a keyboard journey in e2e/debug/a11y.spec.ts
+Acceptance criteria: layout nightly reports per viewport; probe diff for the research buy buttons is empty over 20 repetitions or F-030 is closed as artifact; mid-game Tab journey asserts focus visibility and Esc
+Test: npx playwright test e2e/layout.spec.ts e2e/debug/a11y.spec.ts
+Suggested: rm-engineer (sonnet), ~3 h        Approval needed: yes (CI change)
+
+UX order by player impact: T-015 (decision), T-016, T-014, T-017, T-018, T-019, T-020, T-021.
+
+## Task groups kept in their own plan files (status: proposed unless noted there)
+
+- **T-030 … T-037 Overnight gameplay QA engine**: phases, acceptance criteria and approval flags in
+  `QA-ENGINE-PLAN.md`. Folds in T-003 (viewports, WebKit), T-004 (two-tab), T-006 (offline), T-007 (soak).
+  Order: T-003 and T-004 first (approved, small), then T-030, T-031 (no CI change), then the rest with approval.
+- **T-040 … T-049 Design consistency cleanup**: the 10 tasks at the end of `ux/DESIGN-CONSISTENCY.md`, each measured
+  by re-running `node .release-manager/tools/css-census.mjs`. Any visible change needs approval.
