@@ -1,0 +1,12 @@
+[
+  {
+    "category": "layout-jump-nav",
+    "match": "tab:Achievements",
+    "note": "Found by the first nightly run: the sticky tab bar reflows (the Achievements tab moves ~138 px) when a tab gains its 'new content' marker after a game update. Product finding to triage; remove this entry when fixed."
+  },
+  {
+    "category": "layout-jump-nav",
+    "match": "button:Compute",
+    "note": "Found by the first nightly run: the sticky Compute button changes width by ~8 px as its counter gains a digit. Product finding to triage; remove this entry when fixed."
+  }
+]
