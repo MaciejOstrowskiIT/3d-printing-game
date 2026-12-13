@@ -180,7 +180,7 @@ jobs:
       - name: Group and deduplicate
         run: |
           shopt -s nullglob
-          node scripts/nightly-summary.mjs results/results-*.json --repro results/repro-*.json
+          node scripts/nightly-summary.mjs results/results-*.json --repro results/repro/repro-*.json results/repro-*.json
           cat rm-summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Issue drafts (nothing is created here)
         run: node scripts/nightly-issues.mjs rm-summary.json >> "$GITHUB_STEP_SUMMARY"
