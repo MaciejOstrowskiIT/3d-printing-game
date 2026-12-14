@@ -398,7 +398,7 @@ describe('PWA TitleInstallHint', () => {
 
     prefs.value = { lang: 'pl', mute: true };
     const pl = render(<TitleInstallHint enabled />);
-    fireEvent.click(pl.getByRole('button', { name: 'Zainstaluj grę: działa offline, startuje jednym kliknięciem' }));
+    fireEvent.click(pl.getByRole('button', { name: 'Zainstaluj grę: działa offline, startuje od razu' }));
     const plSteps = pl.container.querySelector('.pwa-install-ios') as HTMLElement;
     await waitFor(() => expect(plSteps.hidden).toBe(false));
     expect(plSteps.textContent).toContain('Udostępnij → Dodaj do ekranu początkowego');
