@@ -4,6 +4,12 @@ import styles from '../../styles/13-debug-menu.css?inline';
 import { GIFTS, TEXT, jumpToGoal, unlockResearch } from '../debugMenu';
 import { debugChangesSaved, debugEdit, debugStep, dialog, useS } from '../store';
 import { useModalDialog } from './common';
+import { Inspector } from './debug/Inspector';
+import { Presets } from './debug/Presets';
+import { QaOverlay, QaTools } from './debug/QaTools';
+import { TimeControls } from './debug/TimeControls';
+import { Triggers } from './debug/Triggers';
+import { Unlocks } from './debug/Unlocks';
 
 const SKIPS: [string, number][] = [['+1 min', 60], ['+10 min', 600], ['+1 h', 3600]];
 const close = () => { dialog.value = null; };
@@ -21,6 +27,7 @@ export function DebugMenu() {
         onClick={e => { if (e.target === e.currentTarget) close(); }}>
         {open && <DebugBody />}
       </dialog>
+      <QaOverlay />
     </>
   );
 }
@@ -54,6 +61,13 @@ function DebugBody() {
       <div class="debug-row">
         {SKIPS.map(([label, seconds]) => <button key={seconds} class="pbtn" onClick={() => debugStep(seconds)}>{label}</button>)}
       </div>
+      {/* Debug menu v2 (#557): one section per file in ./debug, each owned by its own issue. */}
+      <Presets />
+      <Triggers />
+      <TimeControls />
+      <Inspector />
+      <Unlocks />
+      <QaTools />
     </div>
   );
 }

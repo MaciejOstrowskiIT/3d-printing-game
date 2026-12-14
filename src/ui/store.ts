@@ -537,6 +537,13 @@ export function debugEdit(change: (s: GameState) => void) {
   bump();
 }
 
+/** Debug menu: replace the whole state (a preset, snapshot or pasted JSON), and stop saving for this page as
+ *  `debugEdit` does (staging keeps it only if it loads back). The persisted save is never read or touched here. */
+export function debugLoad(s: GameState) {
+  freezeOrMarkDebug();
+  loadDebugState(s);
+}
+
 /** Debug menu: skip game time, and stop saving for this page. */
 export function debugStep(seconds: number) {
   freezeOrMarkDebug();
