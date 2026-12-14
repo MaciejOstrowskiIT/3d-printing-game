@@ -521,11 +521,19 @@ export function loadDebugState(s: GameState) {
   bump();
 }
 
+/** Debug QA overlay: time of the last game tick in ms, measured only while the overlay is open. */
+let tickTiming = false;
+let lastTickMs = 0;
+export const setTickTiming = (on: boolean) => { tickTiming = on; lastTickMs = 0; };
+export const lastTickTime = () => lastTickMs;
+
 function tickGame(seconds: number, maxStep = seconds, shouldStop?: () => boolean) {
   for (let remaining = seconds; remaining > 0;) {
     const dt = Math.min(remaining, maxStep);
     const sample = import.meta.env.MODE === 'qa' ? startTickSample() : 0;
+    const timed = tickTiming ? performance.now() : 0;
     game.tick(dt);
+    if (timed) lastTickMs = performance.now() - timed;
     if (import.meta.env.MODE === 'qa') finishTickSample(sample);
     if (shouldStop?.()) break;
     remaining -= dt;

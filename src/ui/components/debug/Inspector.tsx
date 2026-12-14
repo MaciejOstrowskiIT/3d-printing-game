@@ -102,7 +102,7 @@ export function Inspector() {
   };
 
   return (
-    <>
+    <section class="debug-inspector" aria-label={TEXT.heading}>
       <style>{styles}</style>
       <h3>{TEXT.exactHeading}</h3>
       <div class="insp-exact">
@@ -228,6 +228,6 @@ export function Inspector() {
           </button>
         </div>
       </div>
-    </>
+    </section>
   );
 }
