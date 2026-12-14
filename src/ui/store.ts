@@ -200,6 +200,7 @@ const currentSave = () => mainState ?? game.s;
 export const portableSave = () => diagnosticSaveBlocked() ? null : currentSave();
 
 function saveTutorial() {
+  if (savesFrozen) return;
   const t = tutorial.value;
   if (t) storageSet(TUTORIAL_KEY, JSON.stringify({ step: t.step, base: t.base, state: serialize(game.s) }));
 }
@@ -520,21 +521,23 @@ export function loadDebugState(s: GameState) {
   bump();
 }
 
-function tickGame(seconds: number, maxStep = seconds) {
+function tickGame(seconds: number, maxStep = seconds, shouldStop?: () => boolean) {
   for (let remaining = seconds; remaining > 0;) {
     const dt = Math.min(remaining, maxStep);
     const sample = import.meta.env.MODE === 'qa' ? startTickSample() : 0;
     game.tick(dt);
     if (import.meta.env.MODE === 'qa') finishTickSample(sample);
+    if (shouldStop?.()) break;
     remaining -= dt;
   }
 }
 
 /** Debug menu: change the live state, and stop saving for this page. */
-export function debugEdit(change: (s: GameState) => void) {
+export function debugEdit<T>(change: (s: GameState) => T): T {
   freezeOrMarkDebug();
-  change(game.s);
+  const result = change(game.s);
   bump();
+  return result;
 }
 
 /** Debug menu: replace the whole state (a preset, snapshot or pasted JSON), and stop saving for this page as
@@ -545,9 +548,40 @@ export function debugLoad(s: GameState) {
 }
 
 /** Debug menu: skip game time, and stop saving for this page. */
-export function debugStep(seconds: number) {
+export function debugStep(seconds: number, shouldStop?: () => boolean) {
   freezeOrMarkDebug();
-  stepDebugState(seconds);
+  stepDebugState(seconds, shouldStop);
+}
+
+function catchUpAndReport(seconds: number) {
+  const report = game.catchUp(seconds);
+  if (report) awayReport.value = report;
+  return report;
+}
+
+/** Debug menu: simulate a resume through the workshop's offline path. */
+export function debugSimulateAway(seconds: number) {
+  const report = debugEdit(() => catchUpAndReport(seconds));
+  lastT = performance.now();
+  return report;
+}
+
+export type DebugSpeed = 0 | 1 | 5 | 20;
+const liveDebugSpeed = signal<DebugSpeed>(1);
+export const debugSpeed = computed(() => liveDebugSpeed.value);
+let manualDebugTime = false;
+export const pauseDebugLoop = () => { manualDebugTime = true; };
+const loopSpeed = () => (__PAGES_PWA__ || import.meta.env.DEV || import.meta.env.MODE === 'qa') ? liveDebugSpeed.peek() : 1;
+const debugTimePaused = () => loopSpeed() === 0 || (import.meta.env.MODE === 'qa' && manualDebugTime);
+
+/** Debug menu: the multiplier belongs to this page session. */
+export function setDebugSpeed(speed: DebugSpeed) {
+  if (speed === liveDebugSpeed.peek() && !manualDebugTime) return;
+  freezeOrMarkDebug();
+  lastT = performance.now();
+  manualDebugTime = false;
+  if (speed === 0) pendingSync = null;
+  liveDebugSpeed.value = speed;
 }
 
 function freezeOrMarkDebug() {
@@ -555,11 +589,11 @@ function freezeOrMarkDebug() {
   else savesFrozen = true;
 }
 
-export function stepDebugState(seconds: number) {
+export function stepDebugState(seconds: number, shouldStop?: () => boolean) {
   if (!Number.isSafeInteger(Math.ceil(seconds * 4)) || seconds < 0) {
     throw new RangeError('Expected a finite, non-negative step duration');
   }
-  tickGame(seconds, 0.25);
+  tickGame(seconds, 0.25, shouldStop);
   lastT = performance.now();
   bump();
 }
@@ -574,7 +608,7 @@ function restartClock() {
 const inWorkshopSession = () => screen.peek() === 'game' && !tutorial.peek();
 const canSynchronizeClock = () =>
   inWorkshopSession() && pageVisible.peek() && !document.hidden &&
-  !saveConflict.peek() && !adState.playing && !suspendedDuringAd;
+  !saveConflict.peek() && !adState.playing && !suspendedDuringAd && !debugTimePaused();
 
 async function synchronizeClock() {
   const current = clock;
@@ -592,8 +626,7 @@ async function synchronizeClock() {
     const now = performance.now();
     const missing = current.synchronize(sample, now);
     if (missing > 0) {
-      const report = game.catchUp(missing);
-      if (report) awayReport.value = report;
+      catchUpAndReport(missing);
       bump();
     }
     // The next tick still owns the monotonic interval since lastT.
@@ -606,9 +639,6 @@ async function synchronizeClock() {
 /** Count only foreground simulation time toward the active-play heartbeat. */
 const HEARTBEAT_S = 300;
 
-let manualDebugTime = false;
-export const pauseDebugLoop = () => { manualDebugTime = true; };
-
 export function startLoop() {
   let timer: ReturnType<typeof setInterval> | undefined;
   let lastSave = performance.now();
@@ -617,7 +647,6 @@ export function startLoop() {
   let sinceBeat = 0, sinceDay = 0;
 
   function advance(resuming = false) {
-    if (import.meta.env.MODE === 'qa' && manualDebugTime) return;
     const now = performance.now();
     const dt = (now - lastT) / 1000;
     // Some mobile clocks pause during sleep. The device date is only a hint
@@ -626,8 +655,9 @@ export function startLoop() {
     const gap = Math.abs((wall - lastWall) / 1000 - dt);
     lastWall = wall;
     lastT = now;
+    if (debugTimePaused()) return;
     if (saveConflict.value || screen.value !== 'game' || adState.playing || dt <= 0) return;
-    if (resuming && !tutorial.value && !debugStateLoaded && checkStoredSaves()) return;
+    if (resuming && !tutorial.value && !debugStateLoaded && !savesFrozen && checkStoredSaves()) return;
     if (retrySync) void synchronizeClock();
     if (gap > 5 || now - lastClockCheck > 5 * 60_000) {
       lastClockCheck = now;
@@ -636,10 +666,12 @@ export function startLoop() {
     // A long gap with a visible tab can also mean the device was asleep.
     if (resuming || dt > 2) {
       void synchronizeClock();
-      const report = game.catchUp(dt);
-      if (report) awayReport.value = report;
+      catchUpAndReport(dt);
     } else {
-      tickGame(tutorial.value ? dt * TUTORIAL_PACE : dt);
+      const speed = loopSpeed();
+      const seconds = dt * speed * (tutorial.value ? TUTORIAL_PACE : 1);
+      if (speed === 1) tickGame(seconds);
+      else tickGame(seconds, 0.25);
       sinceBeat += dt;
       if (sinceBeat >= HEARTBEAT_S) {
         sinceBeat -= HEARTBEAT_S;
