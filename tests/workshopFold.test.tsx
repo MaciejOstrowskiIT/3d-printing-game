@@ -88,7 +88,11 @@ describe('collapsible Workshop cards (Settings option)', () => {
   it('a collapsed Materials card shows the active filament stock and flags it when printers run out', async () => {
     const c = renderHealthyApp(shop({ fil: 0 }), 'en');
     setPrefs({ foldCards: true, folds: { materials: false } });
-    const head = await waitFor(() => tools(c).querySelector<HTMLElement>('[data-fold=materials] .fold-head')!);
+    const head = await waitFor(() => {
+      const h = tools(c).querySelector<HTMLElement>('[data-fold=materials] .fold-head');
+      if (!h) throw new Error('Materials is not collapsible yet');
+      return h;
+    });
     expect(head.querySelector('.fold-btn')!.getAttribute('aria-expanded')).toBe('false');
     expect(head.querySelector('.fold-sum')!.textContent).toMatch(/^PLA · 0 g$/);
     expect(head.querySelector('.fold-out')).not.toBeNull();
@@ -98,7 +102,11 @@ describe('collapsible Workshop cards (Settings option)', () => {
   it('a stocked Materials card has no warning in its header', async () => {
     const c = renderHealthyApp(shop(), 'en');
     setPrefs({ foldCards: true, folds: { materials: false } });
-    const head = await waitFor(() => tools(c).querySelector<HTMLElement>('[data-fold=materials] .fold-head')!);
+    const head = await waitFor(() => {
+      const h = tools(c).querySelector<HTMLElement>('[data-fold=materials] .fold-head');
+      if (!h) throw new Error('Materials is not collapsible yet');
+      return h;
+    });
     expect(head.querySelector('.fold-out, .dot')).toBeNull();
     expect(head.querySelector('.fold-sum')!.textContent).toMatch(/^PLA · /);
   });
