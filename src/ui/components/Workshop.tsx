@@ -1,9 +1,10 @@
 import { ResearchPreview } from './research/preview';
 import { useResearchUnlocked } from './hud/tabs';
+import { EXTRA_PRINTER_TYPES } from '../../content/printerTypes';
 import { AUTOMATIONS } from '../../content/tree';
 import { has } from '../../core/state';
 import { qualityUnlocked } from '../../systems/printQuality';
-import { weeklyUnlocked } from '../../systems/weeklyChallenges';
+import { typeVisible } from '../../systems/printerTypes';
 import { useS } from '../store';
 import { PrestigeCard } from './Prestige';
 import { Automation } from './workshop/automation';
@@ -17,17 +18,15 @@ import { ProductionLine } from './workshop/productionLine';
 import { SalesDialog } from './workshop/sales';
 import { Space } from './workshop/space';
 import { BeltSurvey } from './workshop/beltSurvey';
-import { WeeklyChallenges } from './workshop/weekly';
 
-/** Research, equipment, power and automation: always visible, no collapsible wrapper. */
-function WorkshopSupport({ research, farm }: { research: boolean; farm: boolean }) {
+/** Power, print quality, specialised printer types and automation: secondary column cards (#516). */
+function WorkshopSupport({ farm }: { farm: boolean }) {
   return (
     <div class="workshop-support">
       <div class="workshop-stack">
-        {research && <ResearchPreview />}
-        <WeeklyChallenges />
-        <PrintQuality />
         {farm && <Energy />}
+        <PrintQuality />
+        <PrinterTypes />
         <Automation />
       </div>
     </div>
@@ -37,7 +36,7 @@ function WorkshopSupport({ research, farm }: { research: boolean; farm: boolean 
 export function Workshop() {
   const v = useS(s => ({
     sp: s.ph === 2, sales: s.goal >= 1, farm: s.farmOn,
-    support: qualityUnlocked(s) || s.farmOn || AUTOMATIONS.some(id => has(s, id)) || (weeklyUnlocked(s) && s.wchal.length > 0),
+    support: s.farmOn || qualityUnlocked(s) || EXTRA_PRINTER_TYPES.some(type => typeVisible(s, type)) || AUTOMATIONS.some(id => has(s, id)),
   }));
   const research = useResearchUnlocked();
 
@@ -53,7 +52,6 @@ export function Workshop() {
     </div>
   );
 
-  const support = research || v.support;
   return (
     <div class="workshop-layout">
       <OrdersSlot />
@@ -63,11 +61,11 @@ export function Workshop() {
         </div>
         <div class="workshop-tools v-p">
           <div class="workshop-stack">
-            <Materials />
             <Investments />
-            <PrinterTypes />
+            <Materials />
+            {research && <ResearchPreview />}
           </div>
-          {support && <WorkshopSupport research={research} farm={v.farm} />}
+          {v.support && <WorkshopSupport farm={v.farm} />}
         </div>
       </div>
       {v.sales && <SalesDialog />}

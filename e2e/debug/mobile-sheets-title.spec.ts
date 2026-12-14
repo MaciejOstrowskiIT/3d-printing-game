@@ -12,6 +12,9 @@ const CONSENT_TEXTS = { pl: consentPl, en: consentEn } as const;
 
 async function waitForLayout(page: Page) {
   await page.evaluate(async () => {
+    // Load every declared face, not only those in use: a panel that opens later (Funds) would otherwise start loading
+    // its font after fonts.ready has resolved, and a fresh browser (fully parallel runs) would measure the fallback.
+    await Promise.all([...document.fonts].map(face => face.load().catch(() => undefined)));
     await document.fonts.ready;
     await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
   });
@@ -41,6 +44,9 @@ async function scrollAppTo(page: Page, top: number | 'stick-hud') {
 async function expectSheetClear(page: Page, id: (typeof PANELS)[number]) {
   const panel = page.locator(`.hud-pop.pop-${id}`);
   await expect(panel).toBeVisible();
+  // Measure where the sheet comes to rest: during its drop-in animation it sits a few pixels higher, which hid a 1 px
+  // overlap with the Print button whenever the check ran early (one worker) and exposed it when it ran late.
+  await panel.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)).then(() => undefined));
   await waitForLayout(page);
 
   const m = await page.evaluate(sel => {

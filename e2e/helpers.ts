@@ -2,9 +2,21 @@ import { expect, test as base, type Page } from '@playwright/test';
 
 const errorsByPage = new WeakMap<Page, string[]>();
 
+/** Smallest tap target the specs accept: 44 px, less a hair for sub-pixel layout (a 44 px rule can measure
+ *  43.99997 px after zoom or text scaling). Use it instead of a bare 44 in `toBeGreaterThanOrEqual`. */
+export const MIN_TAP = 44 - 0.01;
+
 // Register listeners before navigation so startup errors are included.
 export const test = base.extend({
   page: async ({ page }, use) => {
+    // Start loading every declared font face as soon as the page has loaded, not only the faces on screen. A panel or
+    // dialog opened later would otherwise start its font after `document.fonts.ready` has resolved, and a fresh browser
+    // (tests run fully parallel, so nothing is cached from an earlier test) would be measured with the fallback font.
+    await page.addInitScript(() => {
+      addEventListener('load', () => {
+        document.fonts.forEach(face => { if (face.status === 'unloaded') face.load().catch(() => undefined); });
+      });
+    });
     const errors: string[] = [];
     errorsByPage.set(page, errors);
     page.on('console', message => {

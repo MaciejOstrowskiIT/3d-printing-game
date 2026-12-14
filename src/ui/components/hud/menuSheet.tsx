@@ -60,7 +60,7 @@ export function MenuSheet() {
             <li><button onClick={to('stats')}><span>{t('statsOpen')}</span></button></li>
             <li><button onClick={to('settings')}><span>{t('setOpen')}</span></button></li>
             <li><button onClick={to('save')}><span>{t('menuSave')}</span><small>{t('menuSaveHint')}</small></button></li>
-            {reporter.enabled && <li><button onClick={to('report')}><span>{t('menuReport')}</span></button></li>}
+            {reporter.enabled && <li><button class="report-btn" onClick={to('report')}><span>{t('menuReport')}</span></button></li>}
           </ul>
         </div>
       )}

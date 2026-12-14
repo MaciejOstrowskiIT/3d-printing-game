@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { createState } from '../../src/core/state';
-import { expectHealthy, test } from '../helpers';
+import { expectHealthy, test, MIN_TAP } from '../helpers';
 
 /** Figurine (main) and a resin miniature owned; keychain, bust and dragon visible as designs to buy. */
 const SHOP = { ...createState(), goal: 5, total: 25_000, mdls: ['fig', 'miniature'], zl: 1e5, fil: 1e6 };
@@ -58,8 +58,8 @@ test('the type filter has a fixed row and never moves the tiles', async ({ page,
   if (isMobile) {
     for (const target of [...await filters.getByRole('button').all(), ...await tiles.locator('.mt-head:enabled').all()]) {
       const box = (await target.boundingBox())!;
-      expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(44);
-      expect(box.width, await target.innerText()).toBeGreaterThanOrEqual(44);
+      expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(MIN_TAP);
+      expect(box.width, await target.innerText()).toBeGreaterThanOrEqual(MIN_TAP);
     }
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -93,7 +93,7 @@ test('a model tile opens its Sales dialog without moving the page; Escape and th
     expect(await targets.count()).toBeGreaterThan(0);
     for (const target of await targets.all()) {
       const box = (await target.boundingBox())!;
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(MIN_TAP);
     }
   }
 
@@ -143,7 +143,7 @@ test('the phone dock and the stock panel open Sales for the main model', async (
 
   if (isMobile) {
     const dock = page.locator('.dock [data-tut=sales]');
-    expect((await dock.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await dock.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TAP);
     await dock.tap();
     await expect(sales).toBeVisible();
     await close.tap();

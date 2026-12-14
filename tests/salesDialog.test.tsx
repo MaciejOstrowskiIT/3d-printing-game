@@ -246,6 +246,20 @@ describe('Sales dialog', () => {
     expect(dlg.querySelector('.sales-colour')?.textContent).not.toMatch(/\d+\s*(s|min|h)\b|changes in/);
   });
 
+  it('names the trending colour in Polish without saying when the trend changes', async () => {
+    const c = renderHealthyApp(shop({ col: 0, trend: 2, trendT: 45 }), 'pl');
+    fireEvent.click(tile(c, 'Figurka bitewna'));
+    const dlg = salesDialog(c);
+    await waitFor(() => expect(dlg.hasAttribute('open')).toBe(true));
+    const colour = () => dlg.querySelector('.sales-colour')!;
+    expect(colour().querySelector('.hint')?.textContent).toBe('Modny jest teraz czerwony: przełącz, żeby mieć 30% więcej klientów na każdy model.');
+    expect(colour().textContent).not.toMatch(/\d+\s*(s|sek|min|h)\b|zmieni|za \d/);
+
+    fireEvent.click(colour().querySelectorAll<HTMLButtonElement>('.sw button')[2]);
+    await waitFor(() => expect(colour().querySelector('.hint')?.textContent).toBe('Trafiasz w modę: 30% więcej klientów na każdy model.'));
+    expect(colour().textContent).not.toMatch(/\d+\s*(s|sek|min|h)\b|zmieni|za \d/);
+  });
+
   it('says colour is only the look before colour trends start', async () => {
     const c = renderHealthyApp(shop({ goal: 1, total: 10, mdls: ['fig'] }), 'en');
     openSales();

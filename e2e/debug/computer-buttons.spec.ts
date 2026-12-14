@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { loadStage } from '../fixtures';
-import { expectHealthy, test } from '../helpers';
+import { expectHealthy, test, MIN_TAP } from '../helpers';
 
 const LANGS = [
   { lang: 'pl', locale: 'pl-PL' },
@@ -102,8 +102,8 @@ for (const { lang, locale } of LANGS) {
         for (const cell of m.cells) {
           expect(cell.buttons).toHaveLength(2);
           const [b1, b2] = cell.buttons;
-          expect(b1.height, `+1 height at ${viewport.width}`).toBeGreaterThanOrEqual(44);
-          expect(b2.height, `all height at ${viewport.width}`).toBeGreaterThanOrEqual(44);
+          expect(b1.height, `+1 height at ${viewport.width}`).toBeGreaterThanOrEqual(MIN_TAP);
+          expect(b2.height, `all height at ${viewport.width}`).toBeGreaterThanOrEqual(MIN_TAP);
           expect(Math.abs(b1.top - b2.top), `same row at ${viewport.width}`).toBeLessThanOrEqual(1);
           expect(b2.right - b1.left, `pair span >= 80% of cell at ${viewport.width}`).toBeGreaterThanOrEqual(cell.width * 0.8);
           expect(b1.width + b2.width, `sum of button widths >= 80% of cell at ${viewport.width}`).toBeGreaterThanOrEqual(cell.width * 0.8);
@@ -157,7 +157,7 @@ for (const { lang, locale } of LANGS) {
         expect(m.docOverflow, `no overflow at textScale ${textScale}`).toBeLessThanOrEqual(1);
         for (const cell of m.cells) {
           for (const b of cell.buttons) {
-            expect(b.height, `height >= 44 at textScale ${textScale}`).toBeGreaterThanOrEqual(44);
+            expect(b.height, `height >= 44 at textScale ${textScale}`).toBeGreaterThanOrEqual(MIN_TAP);
             expect(b.right, `fits inside cell at textScale ${textScale}`).toBeLessThanOrEqual(cell.right + 1);
             expect(b.textOverflow, `no text clipping at textScale ${textScale}`).toBeLessThanOrEqual(1);
           }
@@ -223,7 +223,7 @@ for (const { lang, locale } of LANGS) {
       expect(m100.docOverflow, 'no overflow at 360 px').toBeLessThanOrEqual(1);
       for (const cell of m100.cells) {
         for (const b of cell.buttons) {
-          expect(b.height, 'phone button height >= 44').toBeGreaterThanOrEqual(44);
+          expect(b.height, 'phone button height >= 44').toBeGreaterThanOrEqual(MIN_TAP);
           expect(b.right, 'phone button fits inside cell').toBeLessThanOrEqual(cell.right + 1);
           expect(b.textOverflow, `no text clipping on "${b.text}" at 360 px`).toBeLessThanOrEqual(1);
         }

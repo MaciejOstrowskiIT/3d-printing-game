@@ -4,6 +4,7 @@ import { surveysUnlocked } from '../systems/beltSurvey';
 import { researchUnlocked } from '../systems/research';
 import { racksUnlocked } from '../systems/serverRacks';
 import { openHudPanel } from './components/hud/goTo';
+import { revealFold } from './components/workshop/fold';
 import { ordersShown, showOrdersCard } from './components/workshop/orders';
 import { openSales } from './components/workshop/salesPick';
 import { reducedMotion } from './i18n';
@@ -28,19 +29,25 @@ const inboxTarget: NoteTargetDef = {
   short: [pl.notifGo, en.notifGo],
 };
 
-function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:enabled') {
+function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:enabled:not(.fold-btn)') {
   ui(s => { s.tab = tab; });
   // Give the tab time to render before looking for the card.
-  requestAnimationFrame(() => {
+  const find = (opened = false) => {
     const card = document.getElementById(MAIN_PANEL_ID)?.querySelector<HTMLElement>(selector);
     if (!card) {
       inboxTarget.go();
       return;
     }
+    // A collapsed Workshop card (Settings option) opens first; look again once it has rendered.
+    if (!opened && revealFold(card)) {
+      requestAnimationFrame(() => find(true));
+      return;
+    }
     const destination = card.querySelector<HTMLElement>(controls) ?? card;
     destination.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     destination.focus({ preventScroll: true });
-  });
+  };
+  requestAnimationFrame(() => find());
 }
 
 /** Breakdowns, market offers and story messages live as cards in the notification panel, so the Workshop page never

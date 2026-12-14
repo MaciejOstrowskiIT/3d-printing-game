@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import workshop from '../../promo/states/workshop.json' with { type: 'json' };
 import type { NoteTarget } from '../../src/ui/noteTargets';
-import { expectHealthy, test } from '../helpers';
+import { expectHealthy, test, MIN_TAP } from '../helpers';
 
 // #460: every target toast must leave at least 55% of the toast width to the message text,
 // keep its action pill <= 40% of the toast width, preserve 44 px touch targets, and cause no CLS.
@@ -69,9 +69,9 @@ async function checkAllTargetToasts(page: Page, locale: 'pl-PL' | 'en-US') {
     expect(m.pillShare, `${target} (${lang}) pill share of toast width`).toBeLessThanOrEqual(0.40);
     expect(m.pillTruncated, `${target} (${lang}) pill must not truncate`).toBe(false);
     expect(m.pillInsideToast, `${target} (${lang}) pill must stay inside toast`).toBe(true);
-    expect(m.openHeight, `${target} (${lang}) toast open target >= 44 px`).toBeGreaterThanOrEqual(44);
-    expect(m.dismissWidth, `${target} (${lang}) dismiss width >= 44 px`).toBeGreaterThanOrEqual(44);
-    expect(m.dismissHeight, `${target} (${lang}) dismiss height >= 44 px`).toBeGreaterThanOrEqual(44);
+    expect(m.openHeight, `${target} (${lang}) toast open target >= 44 px`).toBeGreaterThanOrEqual(MIN_TAP);
+    expect(m.dismissWidth, `${target} (${lang}) dismiss width >= 44 px`).toBeGreaterThanOrEqual(MIN_TAP);
+    expect(m.dismissHeight, `${target} (${lang}) dismiss height >= 44 px`).toBeGreaterThanOrEqual(MIN_TAP);
     expect(m.pageOverflow, `${target} (${lang}) must not overflow viewport`).toBe(false);
   }
 
