@@ -18,6 +18,8 @@ import styles from './Inspector.css?inline';
 const TEXT = {
   exactHeading: 'Exact resources',
   heading: 'State inspector',
+  fieldsRegion: 'State fields',
+  copyLabel: 'Copy state JSON',
   searchLabel: 'Search state fields',
   searchPlaceholder: 'Filter fields (e.g. zl, ops, loan)…',
   set: 'Set',
@@ -146,7 +148,7 @@ export function Inspector() {
       {error && <p class="hint insp-err" role="alert">{error}</p>}
 
       <div class="insp-cols">
-        <div class="insp-fields" role="region" aria-label="State fields">
+        <div class="insp-fields" role="region" aria-label={TEXT.fieldsRegion}>
           {fields.length === 0 ? (
             <p class="insp-empty">{TEXT.noMatch}</p>
           ) : (
@@ -221,7 +223,7 @@ export function Inspector() {
               value={snap.json}
             />
           </details>
-          <button type="button" class="pbtn insp-copy" aria-label="Copy state JSON" onClick={() => void copyJson()}>
+          <button type="button" class="pbtn insp-copy" aria-label={TEXT.copyLabel} onClick={() => void copyJson()}>
             {copyStatus === 'ok' ? TEXT.copied : copyStatus === 'fail' ? TEXT.copyFailed : TEXT.copyJson}
           </button>
         </div>

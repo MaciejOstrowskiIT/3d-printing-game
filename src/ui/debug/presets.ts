@@ -1,15 +1,18 @@
 import { migrate, serialize } from '../../core/save';
 import { createState, type GameState } from '../../core/state';
 
+type SavedPresetId = 'garage' | 'workshop' | 'research' | 'factory' | 'space' | 'mid-space' | 'after-prestige' | 'v8';
+const savedPreset = (id: SavedPresetId) => () => import('./presetData').then(module => module.PRESET_DATA[id] as unknown);
+
 const presetLoaders = {
-  garage: () => import('../../../promo/states/garage.json').then(module => module.default),
-  workshop: () => import('../../../promo/states/workshop.json').then(module => module.default),
-  research: () => import('../../../promo/states/research.json').then(module => module.default),
-  factory: () => import('../../../promo/states/factory.json').then(module => module.default),
-  space: () => import('../../../promo/states/space.json').then(module => module.default),
-  'mid-space': () => import('../../../tests/fixtures/saves/mid-space.json').then(module => module.default),
-  'after-prestige': () => import('../../../tests/fixtures/saves/after-prestige.json').then(module => module.default),
-  v8: () => import('../../../tests/fixtures/saves/v8.json').then(module => module.default),
+  garage: savedPreset('garage'),
+  workshop: savedPreset('workshop'),
+  research: savedPreset('research'),
+  factory: savedPreset('factory'),
+  space: savedPreset('space'),
+  'mid-space': savedPreset('mid-space'),
+  'after-prestige': savedPreset('after-prestige'),
+  v8: savedPreset('v8'),
   fresh: createState,
 };
 
