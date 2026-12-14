@@ -11,15 +11,18 @@ const initialState = { ...createState(), goal: 2, ts: 123 };
 const mainSave = exportDebugJson(initialState);
 
 const button = (name: string) => dom.getByRole('button', { name, exact: true });
-const openMenu = () => act(() => { dialog.value = 'debug'; });
+// The menu opens on its first tab (#564); presets live in the State tab.
+const showStateTab = () => { const tab = dom.queryByRole('tab', { name: 'State' }); if (tab) fireEvent.click(tab); };
+const openMenu = () => { act(() => { dialog.value = 'debug'; }); showStateTab(); };
 const closeMenu = () => act(() => { dialog.value = null; });
 
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem(GAME_KEY, mainSave);
   debugLoad(structuredClone(initialState));
-  openMenu();
+  act(() => { dialog.value = 'debug'; });
   render(<DebugMenu />);
+  showStateTab();
 });
 
 afterEach(() => {
