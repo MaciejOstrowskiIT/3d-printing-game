@@ -3,6 +3,7 @@ import { MATERIAL, MATERIALS, materialDemand } from '../../../content/materials'
 import { spoolPrice } from '../../../core/formulas';
 import { act, useS } from '../../store';
 import { li, mass, money, t } from '../../i18n';
+import { filamentWarning } from '../../../systems/filament';
 import { markMaterialSeen, newContent } from '../../newContent';
 import { Item, WalletBuyButton } from '../common';
 import { Fold, foldsOn } from './fold';
@@ -20,8 +21,9 @@ function AutoMaterialToggle() {
 }
 
 export function Materials() {
-  const { rows, grams, priceChange } = useS(s => ({
+  const { rows, grams, priceChange, stock, active, warn } = useS(s => ({
     grams: s.spoolG,
+    stock: s.fil, active: s.materialId, warn: filamentWarning(s),
     priceChange: Math.round(s.spoolD * 100),
     rows: MATERIALS.filter(m => s.total >= m.unlockAt).map(m => ({
       id: m.id, selected: s.materialId === m.id,
@@ -47,7 +49,8 @@ export function Materials() {
 
   return (
     <Fold id="materials" class="wide v-p materials" sectionRef={section} title={t('materialsTitle')} startOpen
-      aside={pending.length > 0 ? <NewContentDot /> : undefined}>
+      aside={pending.length > 0 ? <NewContentDot /> : undefined} alert={warn !== null}
+      summary={<>{pending.length > 0 && <NewContentDot />}{MATERIAL[active]?.name[li()] ?? active} · <span class={warn === 'out' ? 'fold-out' : undefined}>{mass(stock)}</span></>}>
       <p class="hint material-shortcuts">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
       {canSwitch && <AutoMaterialToggle />}

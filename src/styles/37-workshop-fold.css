@@ -1,6 +1,15 @@
 /* Collapsible cards of the Workshop's right column (workshop/fold.tsx, Settings option, #359).
    The header has a fixed height and never wraps, so opening or closing moves only what is below it. */
-.fold .fold-head{align-items:center;gap:8px;min-height:28px;flex-wrap:nowrap}
+.fold .fold-head{position:relative;align-items:center;gap:8px;min-height:28px;flex-wrap:nowrap}
+/* The whole header toggles the card: the button's ::after covers it (one control for keyboard and screen readers).
+   The summary sits above it but lets clicks through, except its own controls (the Sales button). */
+.fold-btn::after{content:'';position:absolute;inset:0;border-radius:6px}
+.fold .fold-head .fold-sum{position:relative;z-index:1;pointer-events:none}
+.fold-sum :is(button,a,input,[role=button],[tabindex]){pointer-events:auto}
+.fold-head .dot,.fold-chev{pointer-events:none}
+.fold-head:hover .fold-chev{border-color:var(--ink)}
+/* Touch: a 44 px row (constant height, so the column does not move when cards open or close). */
+@media (pointer:coarse){.fold .fold-head{min-height:44px}}
 .fold.closed .fold-head{margin-bottom:0}
 .fold-head h2{margin:0;flex:0 1 auto;min-width:0}
 .fold-btn{font:inherit;color:inherit;background:none;border:0;padding:2px 0;min-height:24px;cursor:pointer;text-align:left;border-radius:6px}
@@ -10,3 +19,4 @@
 .fold-chev{flex:none;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
 .fold.closed .fold-chev{transform:rotate(-45deg)}
 .fold-body[hidden]{display:none}
+.fold-sum .fold-out{color:var(--bad)}

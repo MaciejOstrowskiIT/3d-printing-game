@@ -84,4 +84,22 @@ describe('collapsible Workshop cards (Settings option)', () => {
     expect(card.querySelector('.fold-btn')!.getAttribute('aria-expanded')).toBe('true');
     expect(prefs.value.folds?.energy).toBe(true);
   });
+
+  it('a collapsed Materials card shows the active filament stock and flags it when printers run out', async () => {
+    const c = renderHealthyApp(shop({ fil: 0 }), 'en');
+    setPrefs({ foldCards: true, folds: { materials: false } });
+    const head = await waitFor(() => tools(c).querySelector<HTMLElement>('[data-fold=materials] .fold-head')!);
+    expect(head.querySelector('.fold-btn')!.getAttribute('aria-expanded')).toBe('false');
+    expect(head.querySelector('.fold-sum')!.textContent).toMatch(/^PLA · 0 g$/);
+    expect(head.querySelector('.fold-out')).not.toBeNull();
+    expect(head.textContent).toContain('(needs attention)');
+  });
+
+  it('a stocked Materials card has no warning in its header', async () => {
+    const c = renderHealthyApp(shop(), 'en');
+    setPrefs({ foldCards: true, folds: { materials: false } });
+    const head = await waitFor(() => tools(c).querySelector<HTMLElement>('[data-fold=materials] .fold-head')!);
+    expect(head.querySelector('.fold-out, .dot')).toBeNull();
+    expect(head.querySelector('.fold-sum')!.textContent).toMatch(/^PLA · /);
+  });
 });
