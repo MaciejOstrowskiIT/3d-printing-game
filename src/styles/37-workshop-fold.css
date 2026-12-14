@@ -4,6 +4,10 @@
 /* The whole header toggles the card: the button's ::after covers it (one control for keyboard and screen readers).
    The summary sits above it but lets clicks through, except its own controls (the Sales button). */
 .fold-btn::after{content:'';position:absolute;inset:0;border-radius:6px}
+/* No press scale here: a transform makes the button the ::after's containing block, the hit area shrinks to the title
+   mid-click and the click lands on the header instead of the button. */
+.fold-btn:active:not(:disabled){transform:none}
+.fold-head:has(.fold-btn:active) .fold-chev{border-color:var(--acc)}
 .fold .fold-head .fold-sum{position:relative;z-index:1;pointer-events:none}
 .fold-sum :is(button,a,input,[role=button],[tabindex]){pointer-events:auto}
 .fold-head .dot,.fold-chev{pointer-events:none}
