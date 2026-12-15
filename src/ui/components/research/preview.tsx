@@ -8,12 +8,13 @@ import { act, game, useS } from '../../store';
 import { useShown } from '../../uiClock';
 import { Meter } from '../common';
 import { goToResearch } from '../hud/goTo';
-import { NewContentText } from '../hud/newContentDot';
+import { NewContentDot, NewContentText } from '../hud/newContentDot';
+import { Fold } from '../workshop/fold';
 import { nodeProgress } from './nodeProgress';
 import { costText } from './tree';
 
 /** The next few research nodes, shown in the Workshop so progression is visible without opening the tree. */
-export function ResearchPreview() {
+export function ResearchPreview({ collapsible = false }: { collapsible?: boolean }) {
   const v = useS(s => {
     const picks = nextResearch(s, 3);
     return {
@@ -43,19 +44,25 @@ export function ResearchPreview() {
   const shown = useShown(Object.fromEntries(rows.map(r => [r.n.id, r])));
   if (!picks.length && v.fp < 1) return null;
   const fresh = newContent.value.research;
+  const title = t('rpTitle');
+  const ready = t('rpReady', fmt(v.ready));
+  const researchLink = <button class="rp-all" onClick={goToResearch}>{t('rpAll')} →</button>;
+  const plainHead = (
+    <div class="head rp-head">
+      <h2>
+        {title}
+        {/* Phones show only the count, so the title and the tree link share one line. */}
+        <span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready} title={ready}>
+          <span class="rp-long">{ready}</span><span class="rp-short">{fmt(v.ready)}</span>
+        </span>
+        {fresh && <NewContentText />}
+      </h2>
+      {researchLink}
+    </div>
+  );
   return (
-    <section class="card wide rprev">
-      <div class="head rp-head">
-        <h2>
-          {t('rpTitle')}
-          {/* Phones show only the count, so the title and the tree link share one line. */}
-          <span class={'rp-badge' + (fresh ? ' new-ready' : '')} aria-hidden={!v.ready} title={t('rpReady', fmt(v.ready))}>
-            <span class="rp-long">{t('rpReady', fmt(v.ready))}</span><span class="rp-short">{fmt(v.ready)}</span>
-          </span>
-          {fresh && <NewContentText />}
-        </h2>
-        <button class="rp-all" onClick={goToResearch}>{t('rpAll')} →</button>
-      </div>
+    <Fold id="research-preview" class="wide rprev" title={title} summary={ready} collapsible={collapsible}
+      startOpen={v.ready > 0} plainHead={plainHead} aside={<>{fresh && <NewContentDot />}{researchLink}</>}>
       <div class="rp-points">
         <span><span class="rp-long">{t('rpPoints', fmt(v.fp))}</span><span class="rp-short">{t('rpPointsShort', fmt(v.fp))}</span></span>
         <span class="pts"><button disabled={v.fp < 1} onClick={() => act('proc1')}>{t('rpProc')}</button><button disabled={v.fp < 1} onClick={() => act('mem1')}>{t('rpMemBtn')}</button></span>
@@ -80,6 +87,6 @@ export function ResearchPreview() {
         );
       })}
       </div>
-    </section>
+    </Fold>
   );
 }

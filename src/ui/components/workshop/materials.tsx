@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { MATERIAL, MATERIALS, materialDemand } from '../../../content/materials';
-import { spoolPrice } from '../../../core/formulas';
+import { material, spoolPrice } from '../../../core/formulas';
 import { act, useS } from '../../store';
-import { li, mass, money, t } from '../../i18n';
-import { filamentWarning } from '../../../systems/filament';
+import { li, mass, money, t, workshopAccordionEnabled } from '../../i18n';
 import { markMaterialSeen, newContent } from '../../newContent';
 import { Item, WalletBuyButton } from '../common';
-import { Fold, foldsOn } from './fold';
+import { Fold } from './fold';
+import { filamentNotice } from './events';
 import { LoanOffer } from './loan';
 import { NewContentDot } from '../hud/newContentDot';
 
@@ -21,9 +21,13 @@ function AutoMaterialToggle() {
 }
 
 export function Materials() {
-  const { rows, grams, priceChange, stock, active, warn } = useS(s => ({
+  const accordion = workshopAccordionEnabled();
+  const { rows, grams, priceChange, materialId, stock, early, low } = useS(s => ({
     grams: s.spoolG,
-    stock: s.fil, active: s.materialId, warn: filamentWarning(s),
+    materialId: material(s).id,
+    stock: workshopAccordionEnabled() ? s.fil : 0,
+    early: s.goal < 3,
+    low: workshopAccordionEnabled() && !!filamentNotice(s),
     priceChange: Math.round(s.spoolD * 100),
     rows: MATERIALS.filter(m => s.total >= m.unlockAt).map(m => ({
       id: m.id, selected: s.materialId === m.id,
@@ -44,13 +48,12 @@ export function Materials() {
     const actions = section.current.querySelectorAll<HTMLElement>('[data-material]');
     for (const row of actions) if (pending.includes(row.dataset.material!)) observer.observe(row);
     return () => observer.disconnect();
-    // Switching collapsible cards on or off rebuilds the rows.
-  }, [pending, foldsOn()]);
+  }, [pending, accordion]);
 
   return (
-    <Fold id="materials" class="wide v-p materials" sectionRef={section} title={t('materialsTitle')} startOpen
-      aside={pending.length > 0 ? <NewContentDot /> : undefined} alert={warn !== null}
-      summary={<>{pending.length > 0 && <NewContentDot />}{MATERIAL[active]?.name[li()] ?? active} · <span class={warn === 'out' ? 'fold-out' : undefined}>{mass(stock)}</span></>}>
+    <Fold id="materials" class="wide v-p materials" sectionRef={section} title={t('materialsTitle')}
+      aside={pending.length > 0 ? <NewContentDot /> : undefined} alert={low} startOpen={early || low || pending.length > 0}
+      summary={MATERIAL[materialId].name[li()] + ' · ' + mass(stock)}>
       <p class="hint material-shortcuts">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
       {canSwitch && <AutoMaterialToggle />}

@@ -3,8 +3,8 @@ import { autoCost, clickCost, clickPower, farmCost, mktCost, printerRate } from 
 import { act, useS } from '../../store';
 import { count, dur, fmt, li, mass, money, t } from '../../i18n';
 import { BuyButton, Item } from '../common';
-import { filamentNotice } from './events';
 import { Fold } from './fold';
+import { filamentNotice } from './events';
 import { LoanOffer } from './loan';
 import { RewardedRows } from './rewarded';
 import { openSales } from './salesPick';
@@ -27,8 +27,11 @@ export function Investments() {
     clk: s.clk, clickPow: clickPower(s), clickCost: clickCost(s), zl: s.zl,
     goal: s.goal, sales: s.ph === 1 && s.goal >= 1, auto: s.auto, printerRate: printerRate(s), autoCost: autoCost(s), farmOn: s.farmOn, farm: s.farm, farmCost: farmCost(s), mkt: s.mkt, mktCost: mktCost(s),
   }));
+  const affordable = (v.goal >= 1 && v.zl >= v.clickCost) || (v.goal >= 2 && v.zl >= v.autoCost)
+    || (v.goal >= 4 && v.zl >= v.mktCost) || (v.farmOn && v.zl >= v.farmCost);
   return (
-    <Fold id="investments" class="workshop-production v-p" title={t(v.goal >= 2 ? 'investTitle' : 'production')} startOpen aside={v.sales && (
+    <Fold id="investments" class="workshop-production v-p" title={t(v.goal >= 2 ? 'investTitle' : 'production')}
+      summary={count('printers', v.auto)} startOpen={v.goal < 3 || affordable} aside={v.sales && (
         <button type="button" class="workshop-sales-button" data-tut="sales" aria-haspopup="dialog" onClick={() => openSales()}>
           {t('navSales')}
         </button>

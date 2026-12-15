@@ -257,3 +257,79 @@
     max-width: min(440px, calc((100vw - 340px - 56px) / 2));
   }
 }
+
+.workshop-tools .card .fold-head {
+  align-items: center;
+  block-size: max(44px, 2.5rem);
+  gap: 6px;
+}
+
+.workshop-tools .fold.closed .fold-head {
+  margin-bottom: 0;
+}
+
+.workshop-production.fold:has(> .fold-body:empty) {
+  display: none;
+}
+
+.fold-head h2 {
+  flex: 1;
+  margin: 0;
+}
+
+.fold-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: max(44px, 2.5rem);
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.fold-btn:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.fold-title,
+.fold-sum {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fold-sum {
+  flex: 1;
+  color: var(--mute);
+  font: 0.75rem Barlow, sans-serif;
+  text-align: right;
+}
+
+.fold-chev {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--mute);
+  border-bottom: 2px solid var(--mute);
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.fold.closed .fold-chev {
+  transform: rotate(-45deg);
+}
+
+.fold-aside {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.fold-body[hidden] {
+  display: none;
+}

@@ -4,12 +4,12 @@ import { act, useS } from '../../store';
 import { li, t } from '../../i18n';
 import { Fold } from './fold';
 
-export function Automation() {
+export function Automation({ collapsible = false }: { collapsible?: boolean }) {
   const list = useS(s => AUTOMATIONS.filter(id => has(s, id)).map(id => id + (s.amOn[id] ? '+' : '-')).join(','));
   if (!list) return null;
   return (
-    <Fold id="automation" class="wide" title={t('automation')} aside={t('amHint')} startOpen={false}
-      summary={t('amSummary', list.split(',').filter(x => x.endsWith('+')).length, list.split(',').length)}>
+    <Fold id="automation" class="wide" collapsible={collapsible} title={t('automation')} plainAside={t('amHint')}
+      summary={t('amSummary', list.split(',').filter(x => x.endsWith('+')).length, list.split(',').length)} startOpen={false}>
       <div class="am-list">
         {list.split(',').map(x => {
           const id = x.slice(0, -1), checked = x.endsWith('+');

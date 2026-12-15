@@ -12,8 +12,10 @@ export function Energy() {
     garage: garageSupply(s), panelOutput: panelOutput(s), farm: farmDraw(s), industrial: typeDraw(s), quantum: quantumDraw(s),
   }));
   const low = v.e < 1;
+  const coverage = t('effT', fmt(v.e * 100, 1));
   return (
-    <Fold id="energy" note="power" title={t('power')} aside={t('effT', fmt(v.e * 100, 1))} alert={low} startOpen={low}>
+    <Fold id="energy" note="power" title={t('power')} plainAside={coverage}
+      summary={t('panelsS') + ' ' + fmt(v.pan) + ' · ' + coverage} alert={low} startOpen={low || (v.pan === 0 && v.zl >= v.cost)}>
       <div class="tiles">
         <Tile label={t('supplyS')} value={kw(v.sup)} />
         <Tile label={t('drawS')} value={kw(v.drw)} />

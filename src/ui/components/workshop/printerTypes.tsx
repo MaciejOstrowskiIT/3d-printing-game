@@ -34,8 +34,12 @@ function PrinterTypeCard({ type }: { type: PrinterType }) {
     : v.missing === 'power' ? t('ptNeedPower', nodeName(POWER_NODE))
     : v.missing === 'technician' ? t('ptNeedTech')
     : t('ptOwned', fmt(v.owned), fmt(v.idle));
+  const owned = count('printers', v.owned);
+  const low = v.owned > 0 && (v.grams <= 0 || (type.power > 0 && v.eff < 100));
+  const firstPurchase = v.owned === 0 && ((!v.missing && v.zl >= v.cost) || (v.missing === 'technician' && v.zl >= type.technician));
   return (
-    <Fold id={'type-' + type.id} class="printer-type v-p" title={type.name[li()]} aside={count('printers', v.owned)} startOpen={v.owned === 0}>
+    <Fold id={'type-' + type.id} class="printer-type v-p" title={type.name[li()]} summary={owned} plainAside={owned}
+      alert={low} startOpen={firstPurchase || low}>
       <p class="hint">{type.desc[li()]}</p>
       <p class="hint pt-stats">{t('ptStats', fmt(type.detail, 1), fmt(type.speed, 1), type.plate[li()])}</p>
       {type.power > 0 && (
