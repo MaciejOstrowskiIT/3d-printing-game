@@ -68,7 +68,8 @@ export function nextTimer(s: GameState, now: Date, localDay: number, speed: numb
   if (weeklyUnlocked(s)) {
     const weeksAhead = s.wweek - weekOf(localDay);
     const daysUntilMonday = (8 - now.getDay()) % 7 || 7;
-    const days = weeksAhead < 0 ? 0 : daysUntilMonday + 7 * weeksAhead;
+    // Behind the calendar (e.g. a loaded preset): the game rolls the week at the next day change, i.e. midnight.
+    const days = weeksAhead < 0 ? 1 : daysUntilMonday + 7 * weeksAhead;
     const reset = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
     timers.push({ kind: 'weeklyReset', seconds: (reset.getTime() - now.getTime()) / 1000 });
   }

@@ -36,15 +36,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('loads a scenario from the debug menu and shows its current goal when reopened', async () => {
+it('loads a scenario from the debug menu, stays open and shows the new goal', async () => {
   fireEvent.change(presets().getByRole('combobox', { name: 'Scenario preset' }), { target: { value: 'space' } });
   fireEvent.click(button('Load preset'));
   expect(game.s.goal).toBe(2);
   confirm();
 
-  await waitFor(() => expect(dialog.value).toBeNull());
-  expect(game.s).toMatchObject({ goal: 18, ph: 2 });
-  openMenu();
+  await waitFor(() => expect(game.s).toMatchObject({ goal: 18, ph: 2 }));
+  expect(dialog.value).toBe('debug');
   expect(dom.getByText(`#${game.s.goal} /`, { exact: false })).toBeTruthy();
   expect(localStorage.getItem(GAME_KEY)).toBe(mainSave);
 });
@@ -58,16 +57,17 @@ it('keeps snapshots through a menu remount and restores and deletes them from th
   ]);
 
   act(() => { debugLoad({ ...createState(), goal: 9 }); });
+  closeMenu();
   expect(originalPanel.isConnected).toBe(false);
   openMenu();
   showStateTab();
   const restorePanel = presetsPanel();
   fireEvent.click(button('Restore'));
   expect(game.s).toEqual(initialState);
-  expect(restorePanel.isConnected).toBe(false);
+  // Restoring keeps DevTools open, on the same panel.
+  expect(dialog.value).toBe('debug');
+  expect(restorePanel.isConnected).toBe(true);
 
-  openMenu();
-  showStateTab();
   fireEvent.click(button('Delete'));
   expect(dom.queryByText('Before launch')).toBeNull();
   expect(localStorage.getItem(SNAPSHOT_KEY)).toBe('[]');
