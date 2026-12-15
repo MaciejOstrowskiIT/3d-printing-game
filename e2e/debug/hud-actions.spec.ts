@@ -39,6 +39,20 @@ test.describe('phone', () => {
     });
   }
 
+  test('the slim HUD controls respond across a 44 px touch area', async ({ page }) => {
+    await start(page, 'factory');
+    const hits = await page.locator('.hud').evaluate(hud => {
+      const scroller = hud.closest<HTMLElement>('.app')!;
+      scroller.scrollTop += hud.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      return Array.from(hud.querySelectorAll('.chips-more .has-act, .hud-notif .chip')).map(chip => {
+        const { left, right, top, bottom } = chip.getBoundingClientRect();
+        const x = (left + right) / 2;
+        return [top - 7.5, bottom + 7.5].every(y => chip.contains(document.elementFromPoint(x, y)));
+      });
+    });
+    expect(hits).toEqual([true, true, true]);
+  });
+
   test('a tap on Filament opens a panel that buys filament and turns auto-buy off and on', async ({ page }) => {
     await start(page);
     await tile(page, 'Filament').tap();
