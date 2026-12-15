@@ -34,6 +34,18 @@ describe('Production line tiles', () => {
     expect(parseFloat(bar.style.transform.replace('scaleX(', ''))).toBeGreaterThan(0);
   });
 
+  it('shows a streaming full bar instead of a restarting fill when pieces finish faster than once a second', () => {
+    // Keychain prints in 0.5 s: with 2 printers a piece finishes every 0.25 s, as often as the display refreshes.
+    const fast = renderHealthyApp(split({ keychain: 2 }), 'en');
+    const keychain = [...fast.querySelectorAll('.mtile')].find(t => t.textContent?.includes('Keychain'))!;
+    expect(keychain.querySelector('.meter')!.classList.contains('flow')).toBe(true);
+    expect(keychain.querySelector<HTMLElement>('.meter i')!.style.transform).toBe('scaleX(1)');
+    // Bust prints in 5 s: one printer shows the real per-piece progress.
+    const slow = renderHealthyApp(split({ bust: 1 }), 'en');
+    const bust = [...slow.querySelectorAll('.mtile')].find(t => t.textContent?.includes('Bust'))!;
+    expect(bust.querySelector('.meter')!.classList.contains('flow')).toBe(false);
+  });
+
   it('opens the model’s Sales dialog from its bars and leaves it closed when operating tile controls', () => {
     const c = renderHealthyApp(split({ keychain: 2 }), 'en');
     const tiles = within(c.querySelector<HTMLElement>('.mtiles')!);
