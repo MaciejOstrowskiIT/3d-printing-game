@@ -5,6 +5,7 @@ import { roomActivity, specialPrinterCount } from '../../scene/roomPrinters';
 import { mountPrinter } from '../../scene/printer';
 import { animateRoom, type RoomMotion } from '../../scene/roomMotion';
 import { game, printedListeners, useS, ver } from '../../store';
+import { PrintProgress } from './printControls';
 
 const STAGE_KEY = { garage: 'stGarage', shop: 'stShop', hall: 'stHall', space: 'stSpace' } as const;
 
@@ -70,6 +71,8 @@ export function Picture({ onToggleExpand }: { onToggleExpand: () => void }) {
         class={canRoom && view === 'room' ? 'inset' : ''} onClick={click('close')} onKeyDown={onKey('close')} />
       {canRoom && view === 'room' && <span class="cap">{cap}</span>}
       {canRoom && view === 'room' && info.hidden > 0 && <span class="more">+{fmt(info.hidden)}</span>}
+      {/* Over the picture, not a row of the card: showing or hiding it never moves the Print button (#575). */}
+      <PrintProgress />
     </figure>
   );
 }
