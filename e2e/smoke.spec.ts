@@ -48,8 +48,12 @@ test('starts a fresh workshop, prints and switches game tabs', async ({ page, is
   await expect(compare).toBeHidden();
   await save.getByRole('button', { name: 'Load', exact: true }).click();
   await compare.getByRole('button', { name: 'Use imported save' }).click();
-  await expect(save.getByRole('status')).toHaveText('Save loaded.');
-  await save.getByRole('button', { name: 'Close', exact: true }).click();
+  // Since #570 a successful load closes the Save dialog and shows a short confirmation instead.
+  await expect(save).toBeHidden();
+  const loaded = page.getByRole('dialog', { name: 'Save loaded' });
+  await expect(loaded.getByRole('status')).toHaveText('Save loaded.');  // in the game: no Continue hint
+  await loaded.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(loaded).toBeHidden();
   await expect(production).toBeVisible();
   await expectHealthy(page);
 

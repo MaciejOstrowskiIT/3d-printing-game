@@ -1,0 +1,10 @@
+/* Phone HUD second row (Compute, Power, the realistic badge): every value and label must stay whole (#319,
+   e2e/debug/hud-fit.spec.ts), and the 44 px touch areas must not overlap (#355). One forced row could only do the
+   second by cutting values on 360 px phones, which kept main's e2e red. The row may wrap again, with a row gap of
+   18 px: each chip's touch area reaches 9 px above and below it (12-workshop-line.css), so two rows never share
+   touch area. Where everything fits (most phones), it stays one row and nothing changes. */
+@media (max-width: 820px) {
+  .hud .chips-more { flex-wrap: wrap; row-gap: 18px; }
+  .hud .chips .chips-more > .chip { flex: none; max-width: 100%; }
+  .hud .chips-more .chip b { overflow: visible; text-overflow: clip; }
+}

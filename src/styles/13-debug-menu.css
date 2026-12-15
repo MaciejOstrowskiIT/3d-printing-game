@@ -6,5 +6,9 @@
 .debug-tab{min-height:44px;padding:0 12px;font:inherit;border:1.5px solid var(--line);border-radius:10px;background:var(--sub);color:var(--ink);cursor:pointer}
 .debug-tab[aria-selected="true"]{background:var(--or);border-color:var(--or);color:var(--onOr)}
 .debug-menu .modal-box{overflow-x:hidden}
+/* One size for every tab: the dialog is centred, so a box that followed its content grew or shrank on each tab
+   switch and the tab bar jumped away from the pointer. The content scrolls inside; the tab bar stays at the top. */
+.debug-menu .modal-box{height:min(720px,calc(100dvh - 32px));box-sizing:border-box}
+.debug-menu .debug-tabs{position:sticky;top:-18px;z-index:1;margin-top:0;padding:8px 0 4px;background:var(--card)}
 .debug-menu select,.debug-menu input:not([type="checkbox"]){min-height:44px;box-sizing:border-box;max-width:100%}
 .debug-menu textarea{max-width:100%;box-sizing:border-box}
