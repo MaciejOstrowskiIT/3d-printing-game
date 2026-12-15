@@ -1,0 +1,8 @@
+/* #575 item 3: on phones the HUD sits below the side card; journal entries that arrive while the journal is open
+   must not push it down, so the open log keeps one height and scrolls. */
+@media (max-width: 820px) {
+  .side-journal.open .log {
+    block-size: 9.5rem;
+    overflow-y: auto;
+  }
+}

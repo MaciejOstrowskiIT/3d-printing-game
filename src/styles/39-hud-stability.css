@@ -1,0 +1,6 @@
+/* #575 item 4: HUD chips keep their width when a counter gains a digit (digits share one width; the counters
+   reserve room for one digit more). */
+.hud .chip b,
+.hud .chip.notif .notif-count { font-variant-numeric: tabular-nums; }
+.hud .chip.notif .notif-count { display: inline-block; min-width: 2ch; text-align: end; }
+.hud .chip.power-chip > b { min-width: 4ch; }
