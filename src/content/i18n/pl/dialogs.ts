@@ -25,6 +25,7 @@ export const dialogsTexts = {
   setNotationFull: 'Pełny',
   setMotion: 'Ogranicz animacje',
   setMotionHint: 'Zatrzymuje animację drukarki i ruchome elementy. Dopóki tego nie zmienisz, ustawienie podąża za systemem.',
+  setWorkshopAccordion: 'Zwijane karty w Warsztacie',
   setHints: 'Pokazuj wskazówki na początku gry',
   rOpen: 'Zgłoś błąd',
   rTitle: 'Zgłoś błąd',

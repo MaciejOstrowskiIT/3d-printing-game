@@ -27,7 +27,7 @@ function WorkshopSupport({ farm }: { farm: boolean }) {
         {farm && <Energy />}
         <PrintQuality />
         <PrinterTypes />
-        <Automation />
+        <Automation collapsible />
       </div>
     </div>
   );
@@ -63,7 +63,7 @@ export function Workshop() {
           <div class="workshop-stack">
             <Investments />
             <Materials />
-            {research && <ResearchPreview />}
+            {research && <ResearchPreview collapsible />}
           </div>
           {v.support && <WorkshopSupport farm={v.farm} />}
         </div>
