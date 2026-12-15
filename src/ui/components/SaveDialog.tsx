@@ -3,6 +3,7 @@ import { exportSave, readSaveImport } from '../../core/save';
 import { normalizeCode } from '../../platform/transferCode';
 import { t } from '../i18n';
 import { platform } from '../platform';
+import { showSaveLoadedNotice } from '../saveLoadedNotice';
 import { dialog, portableSave, requestSaveImport, useS } from '../store';
 import { useModalDialog } from './common';
 import { SaveTransfer, TRANSFER_ERRORS } from './SaveTransfer';
@@ -86,7 +87,10 @@ export function SaveDialog() {
       return;
     }
     setMsg(null);
-    requestSaveImport(result.state, () => setMsg({ kind: 'ok', text: t('sOk') }));
+    requestSaveImport(result.state, () => {
+      close();
+      showSaveLoadedNotice();
+    });
   };
 
   return (
