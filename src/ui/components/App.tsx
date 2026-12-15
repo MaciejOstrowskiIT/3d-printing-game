@@ -14,6 +14,8 @@ import { NewContentDot } from './hud/newContentDot';
 import { NotificationToasts } from './hud/notifications';
 import { PlayerDialogs } from './PlayerDialogs';
 import { SaveConflictDialog } from './SaveConflictDialog';
+import { SaveLoadedNotice } from './SaveLoadedNotice';
+import { saveLoadedNotice } from '../saveLoadedNotice';
 import { Title } from './Title';
 import { End } from './End';
 import { Hud } from './Hud';
@@ -96,11 +98,11 @@ export function App() {
     // at once, then one every 170 ms after 380 ms. The key's own auto-repeat is ignored, so its rate does not matter.
     let wait = 0, every = 0;
     const release = () => { clearTimeout(wait); clearInterval(every); wait = every = 0; };
-    const press = () => pageVisible.peek() && screen.value === 'game' && !dialog.value && act('print');
+    const press = () => pageVisible.peek() && screen.value === 'game' && !dialog.value && !saveLoadedNotice.peek() && act('print');
     const onKey = (e: KeyboardEvent) => {
       // Space on a focused control activates that control instead (the HUD chips are role="button" elements).
       const editing = document.activeElement?.matches('button:enabled, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])');
-      if (screen.value !== 'game' || dialog.value || saveConflict.peek()) return;
+      if (screen.value !== 'game' || dialog.value || saveConflict.peek() || saveLoadedNotice.peek()) return;
       if (handleAppScrollKey(e)) return;
       if (e.code === 'Space' && !editing && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
@@ -124,7 +126,7 @@ export function App() {
     };
   }, []);
 
-  if (screen.value === 'title') return (<><Title /><PlayerDialogs /><SaveConflictDialog /></>);
+  if (screen.value === 'title') return (<><Title /><PlayerDialogs /><SaveConflictDialog /><SaveLoadedNotice /></>);
 
   return (
     <>
@@ -155,6 +157,7 @@ export function App() {
       <TutorialOverlay />
       <FxLayer />
       <SaveConflictDialog />
+      <SaveLoadedNotice />
     </>
   );
 }

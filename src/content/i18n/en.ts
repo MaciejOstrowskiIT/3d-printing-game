@@ -15,6 +15,7 @@ import { reportScreenshotTexts } from './en/reportScreenshot';
 import { researchTexts } from './en/research';
 import { researchFilterTexts } from './en/researchFilter';
 import { saveConflictTexts } from './en/saveConflict';
+import { saveLoadedTexts } from './en/saveLoaded';
 import { salesTexts } from './en/sales';
 import { saveTransferTexts } from './en/saveTransfer';
 import { sideTexts } from './en/side';
@@ -46,6 +47,7 @@ export const en: Dict = {
   ...researchFilterTexts,
   ...salesTexts,
   ...saveConflictTexts,
+  ...saveLoadedTexts,
   ...saveTransferTexts,
   ...sideTexts,
   ...statsTexts,
