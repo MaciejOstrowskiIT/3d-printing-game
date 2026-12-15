@@ -17,11 +17,13 @@ const run = process.env.RUN_URL || '(local run)';
 const sha = (process.env.GITHUB_SHA || '').slice(0, 7) || 'HEAD';
 const dry = process.env.DRY_RUN === '1';
 
+/** @param {...string} args */
 const gh = (...args) => {
   if (dry) { console.log('gh', args.map(a => (a.includes('\n') ? JSON.stringify(a.slice(0, 120) + '…') : a)).join(' ')); return ''; }
   return execFileSync('gh', args, { encoding: 'utf8' }).trim();
 };
 // dry run: DRY_ISSUE stands for the open issue number, DRY_SEEN for the text of its latest body or comment
+/** @param {...string} args */
 const read = (...args) => (!dry ? gh(...args) : (args[1] === 'view' ? process.env.DRY_SEEN : process.env.DRY_ISSUE) ?? '');
 
 /** `desktop/factory.png` for every `<test>-<project>/<name>-diff.png` Playwright wrote. */

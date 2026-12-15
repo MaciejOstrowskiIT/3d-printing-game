@@ -29,7 +29,7 @@ export function NotificationsButton({ pop }: { pop: PopControl }) {
   return (
     <div data-pop="notif" class={'chip has-pop notif' + (urgent ? ' urgent' : '') + (count ? ' some' : '')} {...popHandlers(pop, 'notif')}>
       <small>{t('notifTitle')}</small>
-      <b><span aria-hidden="true">🔔</span> {fmt(count)}</b>
+      <b><span aria-hidden="true">🔔</span> <span class="notif-count">{fmt(count)}</span></b>
     </div>
   );
 }
