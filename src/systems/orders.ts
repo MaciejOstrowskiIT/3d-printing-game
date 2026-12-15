@@ -75,7 +75,7 @@ export function fillOrder(s: GameState, ctx: Ctx, id: string, work: number, cost
   lot.reservedCost = reservedCost !== null && (!previouslyReserved || lot.reservedCost != null)
     ? (previouslyReserved ? lot.reservedCost ?? 0 : 0) + reservedCost
     : null;
-  if (id !== 'fig') s.orderStock[id] = (s.orderStock[id] ?? 0) + k / unitWork;
+  if (id !== 'fig') s.orderStock[id] = (s.orderStock[id] ?? 0) + Math.round(k / unitWork);
   o.got += k;
   if (o.got >= o.n) completeOrder(s, ctx);
   return work - k;
@@ -104,6 +104,9 @@ function releaseOrderStock(s: GameState) {
     figurines -= count * MODEL[id].seconds;
     putPieces(s, id, count, 0, s.modelStock[id]?.reservedCost ?? null);
   }
+  // Subtracting fractional work for other models can leave a rounding residue.
+  const whole = Math.round(figurines);
+  if (Math.abs(figurines - whole) <= 1e-9) figurines = whole;
   putPieces(s, 'fig', figurines, 0, s.modelStock.fig?.reservedCost ?? null);
   for (const stock of Object.values(s.modelStock)) delete stock.reservedCost;
   s.orderStock = {};
