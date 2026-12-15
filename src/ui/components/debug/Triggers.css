@@ -1,0 +1,25 @@
+.debug-triggers .debug-row {
+  align-items: flex-start;
+}
+
+.debug-triggers .debug-row select {
+  min-width: min(100%, 12rem);
+}
+
+.debug-triggers input {
+  min-width: 0;
+  max-width: 100%;
+  width: 10rem;
+  padding: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--sub);
+  color: var(--ink);
+  font: inherit;
+}
+
+.debug-trigger-action {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}

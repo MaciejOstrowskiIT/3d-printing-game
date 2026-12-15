@@ -45,4 +45,12 @@ export const TEXT = {
   goal: 'Goal', jump: 'Jump', allDone: 'all done', now: (n: number) => `Now: goal ${n}.`,
   research: 'Research', earth: 'Unlock Earth', space: 'Unlock all + liftoff',
   resources: 'Resources', time: 'Time',
+  basics: 'Basics', search: 'Search debug actions', searchHint: 'Search all actions…', noResults: 'No action matches.',
+  tabs: 'Debug sections',
 };
+
+/** Debug menu tabs (#564): the basics and one tab per debug-menu v2 part. */
+export const DEBUG_TABS = [
+  ['basics', 'Basics'], ['state', 'State'], ['trigger', 'Trigger'], ['time', 'Time'], ['unlock', 'Unlock'], ['qa', 'QA'],
+] as const;
+export type DebugTab = typeof DEBUG_TABS[number][0];

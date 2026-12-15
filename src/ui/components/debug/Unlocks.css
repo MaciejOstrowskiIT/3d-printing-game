@@ -1,0 +1,18 @@
+.debug-unlocks select,
+.debug-unlocks input {
+  min-width: 0;
+  padding: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--sub);
+  color: var(--ink);
+  font: inherit;
+}
+
+.debug-unlocks select {
+  flex: 1;
+}
+
+.debug-unlocks input {
+  width: 6em;
+}
