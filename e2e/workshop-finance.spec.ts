@@ -18,8 +18,12 @@ test('selects chart points and filters the workshop results by period', async ({
   await save.getByRole('textbox', { name: 'Import save' }).fill(JSON.stringify(state));
   await save.getByRole('button', { name: 'Load', exact: true }).click();
   await page.getByRole('dialog', { name: 'Compare saves' }).getByRole('button', { name: 'Use imported save' }).click();
-  await expect(save.getByRole('status')).toHaveText('Save loaded.');
-  await save.getByRole('button', { name: 'Close', exact: true }).click();
+  // Since #570 a successful load closes the Save dialog and shows a short confirmation instead.
+  await expect(save).toBeHidden();
+  const loaded = page.getByRole('dialog', { name: 'Save loaded' });
+  await expect(loaded.getByRole('status')).toHaveText('Save loaded. Click Continue to play.');
+  await loaded.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(loaded).toBeHidden();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   // The results live in the pop-up of the HUD funds chip.
   await openFundsPanel(page);
