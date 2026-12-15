@@ -5,14 +5,22 @@ name: Visual regression
 # - On a pull request: add the `visual` label (runs again on every push while the label is on).
 # - By hand: Actions -> Visual regression -> Run workflow; tick "update" to render new baselines and download them
 #   from the `visual-baselines` artifact.
+# - Every night on main: a red result opens (or updates) one `visual-drift` issue with the differing screens; the next
+#   green night closes it (scripts/visual-drift-report.mjs). "report" on a manual run does the same, for testing.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: '17 2 * * *'   # 02:17 UTC, about 03:17 in Poland; runs on the default branch (main)
   workflow_dispatch:
     inputs:
       update:
         description: Render new baselines (download them from the visual-baselines artifact)
+        type: boolean
+        default: false
+      report:
+        description: Report the result in the visual-drift issue, as the nightly run does
         type: boolean
         default: false
 
@@ -25,12 +33,16 @@ concurrency:
 
 jobs:
   visual:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'visual')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'visual')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write   # only the drift report below writes, and only on the nightly (or a "report") run
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: node scripts/visual-docker.mjs ${{ inputs.update && '--update-snapshots' || '' }}
+      - id: visual
+        run: node scripts/visual-docker.mjs ${{ inputs.update && '--update-snapshots' || '' }}
       - name: Upload the new baselines
         if: inputs.update
         uses: actions/upload-artifact@v4
@@ -47,3 +59,10 @@ jobs:
             playwright-report/
             e2e/out/visual/
           retention-days: 7
+      - name: Report drift in the visual-drift issue
+        if: always() && !inputs.update && (github.event_name == 'schedule' || inputs.report)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.visual.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/visual-drift-report.mjs

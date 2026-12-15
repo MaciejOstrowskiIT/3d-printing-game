@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { SAVE_VERSION } from '../src/core/state';
 
 test('Pages app has an installable manifest and starts a game with the network off', async ({ page, context }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -139,6 +140,39 @@ test('Pages displays a styled reload button when an update is waiting', async ({
   await reload.click();
   await expect(page.locator('html')).toHaveAttribute('data-worker-message', 'activate-update');
 });
+
+for (const viewport of [null, { width: 844, height: 390 }]) {
+  test(`Pages title install hint appears without moving the title menu${viewport ? ' (short landscape)' : ''}`, async ({ page }) => {
+    if (viewport) await page.setViewportSize(viewport);
+    await page.addInitScript(save => {
+      localStorage.setItem('drukarnia-v3', JSON.stringify(save));
+      localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'en', mute: true }));
+    }, { v: SAVE_VERSION, goal: 2, total: 120 });
+    await page.goto('/');
+    const continueButton = page.getByRole('button', { name: 'Continue', exact: true });
+    await expect(continueButton).toBeFocused();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const hint = page.getByRole('button', { name: 'Install the game: works offline, starts in one tap' });
+    // Headless Chromium may never fire the real event; a synthetic one goes through the same listener.
+    if (!await hint.isVisible()) {
+      const before = await continueButton.boundingBox();
+      await page.evaluate(() => {
+        const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+          prompt: async () => {},
+          userChoice: Promise.resolve({ outcome: 'dismissed' }),
+        });
+        window.dispatchEvent(event);
+      });
+      await expect(hint).toBeVisible();
+      expect(await continueButton.boundingBox()).toEqual(before);
+    }
+    await expect(continueButton).toBeFocused();
+    // Dismissing hands focus back to Continue instead of dropping it on the body.
+    await page.getByRole('button', { name: 'Dismiss install offer' }).click();
+    await expect(hint).toBeHidden();
+    await expect(continueButton).toBeFocused();
+  });
+}
 
 test('Pages manifest ships maskable icon, description, screenshots and precaches them', async ({ request }) => {
   const manifestRes = await request.get('/manifest.webmanifest');

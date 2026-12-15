@@ -51,6 +51,7 @@ export const workshopTexts = {
   spaceHint: 'Wydajność uwzględnia aktywne premie i wypożyczone drony. Gdy wydobycie spada, fabryki mogą korzystać z zapasów.',
   automation: 'Automatyka',
   amHint: 'wyłącz, by przejąć stery',
+  amSummary: 'włączone: {0} z {1}',
   hFast: 'Wszystko schodzi od ręki. Spróbuj podnieść cenę.',
   salesPriceRaise: 'Rozważ podniesienie ceny',
   salesPriceLower: 'Rozważ obniżenie ceny',

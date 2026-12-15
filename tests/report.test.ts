@@ -56,6 +56,30 @@ describe('bug reporter', () => {
     const [url, request] = fetch.mock.calls[0];
     expect(url).toBe(endpoint);
     expect(JSON.parse(String(request?.body))).toEqual({ ...context, type: 'bug_report', description, at: new Date(1_000_000).toISOString() });
+    expect(r.attachments).toBe(true);
+  });
+
+  it('sends multipart/form-data without keepalive when a screenshot is attached', async () => {
+    const { r, fetch } = setup(endpoint);
+    const shot = { blob: new Blob([new Uint8Array([0x52, 0x49, 0x46, 0x46])], { type: 'image/webp' }), mime: 'image/webp' as const };
+    expect(await r.send(description, context, shot)).toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledOnce();
+    const [url, request] = fetch.mock.calls[0];
+    expect(url).toBe(endpoint);
+    expect(request?.keepalive).toBeUndefined();
+    const form = request?.body as FormData;
+    expect(form).toBeInstanceOf(FormData);
+    expect(JSON.parse(String(form.get('report')))).toEqual({
+      ...context, type: 'bug_report', description, at: new Date(1_000_000).toISOString(),
+    });
+    const file = form.get('image') as File;
+    expect(file.name).toBe('screenshot.webp');
+    expect(file.type).toBe('image/webp');
+  });
+
+  it('disables attachments on the Umami fallback and without an endpoint', () => {
+    expect(setup().r.attachments).toBe(false);
+    expect(createReporter({ analytics: noAnalytics }).attachments).toBe(false);
   });
 
   it('sends a consented Umami event with context and 200-character text parts', async () => {

@@ -1,14 +1,22 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { EXPORT_PREFIX, exportSave, importSave } from '../../core/save';
+import { exportSave, readSaveImport } from '../../core/save';
 import { normalizeCode } from '../../platform/transferCode';
 import { t } from '../i18n';
 import { platform } from '../platform';
+import { showSaveLoadedNotice } from '../saveLoadedNotice';
 import { dialog, portableSave, requestSaveImport, useS } from '../store';
 import { useModalDialog } from './common';
 import { SaveTransfer, TRANSFER_ERRORS } from './SaveTransfer';
 import { transfer } from '../transfer';
 
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
+
+const IMPORT_ERRORS = {
+  unrecognized: 'sBad',
+  incomplete: 'sTruncated',
+  unsupportedVersion: 'sUnsupportedVersion',
+  invalidProgress: 'sInvalidProgress',
+} as const;
 
 /** Export the save as a text code (copy or download) and import one from text or a file. */
 export function SaveDialog() {
@@ -64,21 +72,25 @@ export function SaveDialog() {
     }
   };
   const load = async () => {
+    let text = input;
     // A short transfer code typed here instead of in "Move to another device" above: fetch the save it stands for.
     if (transfer.enabled && input.trim().length <= 24 && normalizeCode(input)) {
       setLoading(true); setMsg(null);
       const r = await transfer.redeem(input);
       setLoading(false);
-      const s = r.ok ? importSave(r.value) : null;
-      if (!s) { setMsg({ kind: 'bad', text: t(r.ok ? 'sBad' : TRANSFER_ERRORS[r.error]) }); return; }
-      requestSaveImport(s, () => setMsg({ kind: 'ok', text: t('sOk') }));
+      if (!r.ok) { setMsg({ kind: 'bad', text: t(TRANSFER_ERRORS[r.error]) }); return; }
+      text = r.value;
+    }
+    const result = readSaveImport(text);
+    if (!result.ok) {
+      setMsg({ kind: 'bad', text: t(IMPORT_ERRORS[result.reason]) });
       return;
     }
-    const s = importSave(input);
-    // A code with our prefix that does not decode was almost always cut off on the way (chat apps, phone clipboards).
-    if (!s) { setMsg({ kind: 'bad', text: t(input.trim().startsWith(EXPORT_PREFIX) ? 'sTruncated' : 'sBad') }); return; }
     setMsg(null);
-    requestSaveImport(s, () => setMsg({ kind: 'ok', text: t('sOk') }));
+    requestSaveImport(result.state, () => {
+      close();
+      showSaveLoadedNotice();
+    });
   };
 
   return (

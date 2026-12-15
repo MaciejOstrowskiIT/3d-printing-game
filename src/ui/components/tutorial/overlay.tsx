@@ -3,13 +3,23 @@ import { TUTORIAL_STEPS } from '../../../content/tutorial';
 import { li, t } from '../../i18n';
 import { advanceTutorial, completeTutorial, dialog, exitTutorial, hudPop, pageVisible, tutorial, tutorialStepDone, useS } from '../../store';
 import { uiZoomFactor } from '../../uiScale';
+import { revealFoldTarget } from '../workshop/fold';
 
 interface Box { left: number; top: number; width: number; height: number }
 
 /** The first target that is on screen (the phone dock and the desktop tabs have different elements). */
-function findTarget(selectors: string[]): HTMLElement | null {
+function findTarget(selectors: string[], visited: WeakSet<HTMLElement>): HTMLElement | null {
   for (const sel of selectors) {
-    for (const el of document.querySelectorAll<HTMLElement>(sel)) if (el.getClientRects().length > 0) return el;
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      if (!visited.has(el) && revealFoldTarget(el)) {
+        visited.add(el);
+        return null; // Measure after the open card has rendered.
+      }
+      if (el.getClientRects().length > 0) {
+        if (el.closest('.fold')) visited.add(el);
+        return el;
+      }
+    }
   }
   return null;
 }
@@ -28,6 +38,7 @@ export function TutorialOverlay() {
   const [measured, setMeasured] = useState<{ step: number; box: Box | null }>({ step: -1, box: null });
   const box = measured.step === step ? measured.box : null;
   const card = useRef<HTMLDivElement>(null);
+  const visited = useRef({ step, targets: new WeakSet<HTMLElement>() });
   // Re-check "done" on every game change; a short pause shows the finished step before the next one.
   const finished = useS(() => tutorialStepDone());
   const done = tutorialStepDone() || finished;
@@ -43,10 +54,11 @@ export function TutorialOverlay() {
   useLayoutEffect(() => {
     if (!targets) { setMeasured({ step, box: null }); return; }
     if (!visible) return;
+    if (visited.current.step !== step) visited.current = { step, targets: new WeakSet() };
     let last = '';
     let target: HTMLElement | null = null;
     const measure = () => {
-      const el = findTarget(targets);
+      const el = findTarget(targets, visited.current.targets);
       if (!el) { last = ''; target = null; setMeasured({ step, box: null }); return; }
       const z = uiZoomFactor();
       const vw = window.innerWidth / z;

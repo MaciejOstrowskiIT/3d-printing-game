@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GOALS } from '../src/content/goals';
 import { createState, type GameState } from '../src/core/state';
 import { installGoalUnlocks } from '../src/ui/goalUnlocks';
+import { setPrefs } from '../src/ui/i18n';
 import { NOTE_TARGETS, type NoteTarget } from '../src/ui/noteTargets';
 import { notifications } from '../src/ui/notifications';
 import { clearAllNotes, inbox, loadDebugState, stepDebugState } from '../src/ui/store';
@@ -72,6 +73,28 @@ describe.each(['desktop', 'phone'])('%s notification destinations', layout => {
     expect(chip.textContent).toContain('Open Power');
     fireEvent.click(chip);
     await waitFor(() => expect(document.activeElement).toBe(c.querySelector('[data-note-destination="power"]')));
+  });
+
+  it.each([
+    ['power', '[data-note-destination="power"]', '[data-note-destination="power"]'],
+    ['printers', '.workshop-production', '.printer-investment'],
+    ['marketing', '.workshop-production', '.marketing-investment'],
+  ] as const)('opens a collapsed card and focuses the %s destination', async (target, card, selector) => {
+    const c = renderShop(shop({ farmOn: true }));
+    setPrefs({ workshopAccordion: true });
+    const toggle = await waitFor(() => {
+      const button = c.querySelector(`${card} .fold-btn`)!;
+      expect(button).not.toBeNull();
+      return button;
+    });
+    if (toggle.getAttribute('aria-expanded') === 'true') fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    NOTE_TARGETS[target].go();
+    await waitFor(() => {
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement === c.querySelector(`${selector} .buy`)).toBe(true);
+    });
   });
 
   it('keeps the daily order link on the Orders card', async () => {

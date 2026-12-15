@@ -1,0 +1,13 @@
+/* Report dialog screenshot attachment and 44 px touch targets (issue #567). */
+.report-shot{margin-top:10px}
+.report-attach-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.report-shot .report-attach-btn{position:relative;flex:0 0 auto;min-height:44px;min-width:44px;border-color:var(--control-line);color:var(--ink)}
+.report-shot .report-attach-btn:hover:not(:has(input:disabled)){border-color:var(--acc)}
+.report-shot .report-attach-btn:has(input:disabled){opacity:.65;cursor:not-allowed}
+.report-shot-hint{margin:0;flex:1 1 180px}
+.report-preview{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--sub)}
+.report-preview-img{display:block;max-width:88px;max-height:56px;width:auto;height:auto;border-radius:6px;object-fit:contain;background:var(--card);border:1px solid var(--line);flex:none}
+.report-preview-meta{flex:1 1 auto;min-width:0;font-size:0.8125rem;color:var(--mute);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.report-shot-remove{flex:none;min-height:44px;min-width:44px}
+.report-actions button{min-height:44px;min-width:44px}
+.hint.bad{color:var(--bad)}
