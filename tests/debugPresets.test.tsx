@@ -7,8 +7,8 @@ import { DebugMenu } from '../src/ui/components/DebugMenu';
 import { exportDebugJson, SNAPSHOT_KEY } from '../src/ui/debug/presets';
 import { debugLoad, dialog, game } from '../src/ui/store';
 
-// The inspector renders a row for every state field on each menu mount.
-vi.mock('../src/ui/components/debug/Inspector', () => ({ Inspector: () => null }));
+// Keep the full DevTools dialog and its preset actions without mounting every raw state field in this suite.
+vi.mock('../src/ui/components/debug/Inspector', () => ({ Inspector: ({ children }: { children: unknown }) => children }));
 
 const initialState = { ...createState(), goal: 2, ts: 123 };
 const mainSave = exportDebugJson(initialState);
@@ -16,7 +16,8 @@ const mainSave = exportDebugJson(initialState);
 const presetsPanel = () => dom.getByLabelText('Presets', { selector: 'section' });
 const presets = () => within(presetsPanel());
 const button = (name: string) => presets().getByRole('button', { name, exact: true });
-const showStateTab = () => fireEvent.click(dom.getByRole('tab', { name: 'State' }));
+const showStateTab = () => fireEvent.click(dom.getByRole('tab', { name: 'State inspector' }));
+const confirm = () => fireEvent.click(dom.getByRole('button', { name: 'Confirm', exact: true }));
 const openMenu = () => act(() => { dialog.value = 'debug'; });
 const closeMenu = () => act(() => { dialog.value = null; });
 
@@ -38,11 +39,13 @@ afterEach(() => {
 it('loads a scenario from the debug menu and shows its current goal when reopened', async () => {
   fireEvent.change(presets().getByRole('combobox', { name: 'Scenario preset' }), { target: { value: 'space' } });
   fireEvent.click(button('Load preset'));
+  expect(game.s.goal).toBe(2);
+  confirm();
 
   await waitFor(() => expect(dialog.value).toBeNull());
   expect(game.s).toMatchObject({ goal: 18, ph: 2 });
   openMenu();
-  expect(dom.getByText('Now: goal 18.')).toBeTruthy();
+  expect(dom.getByText(`#${game.s.goal} /`, { exact: false })).toBeTruthy();
   expect(localStorage.getItem(GAME_KEY)).toBe(mainSave);
 });
 
@@ -92,6 +95,7 @@ it('shows a visible JSON field when clipboard access fails and imports pasted JS
   const imported = { ...initialState, goal: 7 };
   fireEvent.input(presets().getByRole('textbox', { name: 'JSON to import' }), { target: { value: exportDebugJson(imported) } });
   fireEvent.click(button('Import JSON'));
+  confirm();
   expect(game.s).toEqual(imported);
   expect(localStorage.getItem(GAME_KEY)).toBe(mainSave);
 });
@@ -102,6 +106,7 @@ it.each([
 ])('shows an import error and keeps the current state', (input, message) => {
   fireEvent.input(presets().getByRole('textbox', { name: 'JSON to import' }), { target: { value: input } });
   fireEvent.click(button('Import JSON'));
+  confirm();
   expect(presets().getByRole('alert').textContent).toContain(message);
   expect(game.s).toEqual(initialState);
 });
