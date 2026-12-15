@@ -8,7 +8,7 @@ import { MODEL, MODELS, type PrintModel } from '../../../content/models';
 import { designCost, designVisible } from '../../../systems/models';
 import { act, game, useDisplayS, useS } from '../../store';
 import { noun, count, fmt, li, money, t } from '../../i18n';
-import { CardHead, Meter, WalletBuyButton } from '../common';
+import { CardHead, Meter, WalletBuyButton, FLOW_CYCLE_S } from '../common';
 import { modelFilter, activeFilter, filterModels, typeChips } from './modelFilter';
 import { openSales } from './salesPick';
 
@@ -151,7 +151,7 @@ export function ProductionLine() {
                       <small class="mt-rate">{main || n > 0 ? t('fleetRate', fmt(60 * (d.rate[m.id] ?? 0) / m.seconds, 1)) : '\u00a0'}</small>
                     </div>
                   : <button class={main ? 'on' : ''} disabled={main} onClick={e => { if (act(`mdl:${m.id}`) && e.detail > 0) e.currentTarget.blur(); }}>{main ? t('mdlOn') : t('mdlUse')}</button>}
-              {have && (v.split || main || (!fdm && v.pool[type.id] > 0)) && <Meter pct={100 * (d.progress[m.id] ?? 0) / m.seconds} style={!main && n === 0 ? { opacity: '.35' } : undefined} />}
+              {have && (v.split || main || (!fdm && v.pool[type.id] > 0)) && <Meter pct={100 * (d.progress[m.id] ?? 0) / m.seconds} flow={(d.rate[m.id] ?? 0) > 0 && m.seconds / (d.rate[m.id] ?? 0) < FLOW_CYCLE_S} style={!main && n === 0 ? { opacity: '.35' } : undefined} />}
             </div>
           );
         })}

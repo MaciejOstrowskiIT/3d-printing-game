@@ -84,13 +84,19 @@ export const Item = ({ name, sub, children, className, tabIndex }: {
   <div class={className ? 'item ' + className : 'item'} tabIndex={tabIndex}><div class="it"><b>{name}</b><small>{sub}</small></div>{children}</div>
 );
 
+/** A piece every this many seconds or faster: a per-piece progress bar would only flicker (the display refreshes every
+ *  DISPLAY_MS, 250 ms), so tiles show a streaming bar instead. */
+export const FLOW_CYCLE_S = 1;
+
 /** Progress bar. The fill is scaled, not resized: its slide then runs on the compositor instead of laying out and
  *  repainting the page every frame (meters move several times a second). */
-export function Meter({ pct, tone, style }: { pct: number; tone?: 'or' | 'bad'; style?: Record<string, string> }) {
+export function Meter({ pct, tone, style, flow }: { pct: number; tone?: 'or' | 'bad'; style?: Record<string, string>; flow?: boolean }) {
   // The fill moves on the display clock; its linear slide is as long as the display interval, so a steady fill never
   // pauses. The shown value trails the game by up to one interval, so a restarted fill (a print finished) would
   // otherwise appear a few percent in: it is put at 0 without a transition first, then slides to the shown value.
-  const shown = Math.max(0, Math.min(100, useShown(pct) || 0));
+  // `flow`: work completes faster than the display can follow (see FLOW_CYCLE_S), so the bar shows a steady full,
+  // streaming fill instead of a sawtooth of random phases that keeps restarting from 0.
+  const shown = flow ? 100 : Math.max(0, Math.min(100, useShown(pct) || 0));
   const fill = useRef<HTMLElement>(null);
   const last = useRef(shown);
   useLayoutEffect(() => {
@@ -104,7 +110,7 @@ export function Meter({ pct, tone, style }: { pct: number; tone?: 'or' | 'bad'; 
     el.style.transition = '';
     el.style.transform = `scaleX(${shown / 100})`;
   }, [shown]);
-  return <div class={'meter' + (tone ? ' ' + tone : '')} style={style}><i ref={fill as never} style={{ transform: `scaleX(${shown / 100})` }} /></div>;
+  return <div class={'meter' + (tone ? ' ' + tone : '') + (flow ? ' flow' : '')} style={style}><i ref={fill as never} style={{ transform: `scaleX(${shown / 100})` }} /></div>;
 }
 
 export const CardHead = ({ title, aside }: { title: string; aside?: ComponentChildren }) => (
