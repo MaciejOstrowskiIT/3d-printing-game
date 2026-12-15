@@ -2,7 +2,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { containsProfanity } from '../infra/report-worker/src/profanity';
 import * as entrypoint from '../infra/report-worker/src/index';
 import { DEFAULT_DAILY_LIMIT, capKey, type CounterStore } from '../infra/report-worker/src/dailyCap';
-import { MODERATION_MODEL, fence, handle, moderationOk, issueFrom, shortTitle, originAllowed, parseReport, type Env } from '../infra/report-worker/src/handler';
+import {
+  MAX_BODY,
+  MAX_IMAGE_BYTES,
+  MODERATION_MODEL,
+  detectImageType,
+  fence,
+  handle,
+  moderationOk,
+  issueFrom,
+  shortTitle,
+  originAllowed,
+  parseReport,
+  type Env,
+} from '../infra/report-worker/src/handler';
 
 const env: Env = { GITHUB_TOKEN: 't0ken', GITHUB_REPO: 'me/game', ALLOWED_ORIGINS: 'https://me.github.io,*.crazygames.com' };
 const post = (body: unknown, origin = 'https://me.github.io') =>
@@ -283,6 +296,131 @@ describe('report worker', () => {
       for (const t of ['Licznik pokazuje NaN po wydruku', 'dodaj achievement "klikacz" po 1k figurek', 'Ukończ grę trzykrotnie', 'Shift click does not work', 'recipe, principal, cockpit, Dickens', 'ciotka, fiolet, Scunthorpe']) {
         expect(containsProfanity(t), t).toBe(false);
       }
+    });
+  });
+
+  describe('screenshot attachments', () => {
+    const webpBytes = (size = 64) => {
+      const b = new Uint8Array(size);
+      b.set([0x52, 0x49, 0x46, 0x46, 0x24, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+      return b;
+    };
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+
+    const multipartPost = (reportJson: string | Record<string, unknown>, image?: Blob | string, origin = 'https://me.github.io') => {
+      const form = new FormData();
+      form.set('report', typeof reportJson === 'string' ? reportJson : JSON.stringify(reportJson));
+      if (image !== undefined) {
+        if (typeof image === 'string') form.set('image', image);
+        else form.set('image', image, 'screenshot.webp');
+      }
+      return new Request('https://w.example.com', { method: 'POST', headers: { Origin: origin }, body: form });
+    };
+
+    it('detects WebP, JPEG and PNG by magic bytes and rejects non-image payloads including WAV RIFF files', () => {
+      expect(detectImageType(webpBytes())).toBe('webp');
+      expect(detectImageType(jpegBytes)).toBe('jpg');
+      expect(detectImageType(pngBytes)).toBe('png');
+      const wavRiff = new TextEncoder().encode('RIFFxxxxWAVEfmt ');
+      expect(detectImageType(wavRiff)).toBeNull();
+      expect(detectImageType(new TextEncoder().encode('<html>not an image</html>'))).toBeNull();
+      expect(detectImageType(new Uint8Array([1, 2, 3]))).toBeNull();
+    });
+
+    it('uploads a valid screenshot to the private repo via GitHub Contents API and embeds it in the issue body', async () => {
+      const calls: { url: string; init: RequestInit }[] = [];
+      const priv: Env = { ...env, GITHUB_REPO: 'me/game-reports' };
+      const bytes = webpBytes(120);
+      const fetchFn = (async (url: unknown, init?: RequestInit) => {
+        const u = String(url);
+        calls.push({ url: u, init: init! });
+        if (u.includes('/contents/attachments/')) {
+          const path = u.split('/contents/')[1];
+          return new Response(JSON.stringify({
+            content: { html_url: `https://github.com/me/game-reports/blob/main/${path}` },
+            commit: { sha: 'abcdef1234567' },
+          }), { status: 201 });
+        }
+        return new Response('{}', { status: 201 });
+      }) as typeof fetch;
+
+      const req = multipartPost(
+        { description: 'Printer card overlaps the dock', build: '0.5.0+abc', view: '390x844' },
+        new Blob([bytes], { type: 'application/octet-stream' }),
+      );
+      const res = await handle(req, priv, fetchFn);
+      expect(res.status).toBe(202);
+      expect(calls).toHaveLength(2);
+
+      // 1. Contents API upload
+      expect(calls[0].init.method).toBe('PUT');
+      expect(calls[0].url).toMatch(/^https:\/\/api\.github\.com\/repos\/me\/game-reports\/contents\/attachments\/\d{4}-\d{2}-\d{2}-[0-9a-f]{16}\.webp$/);
+      const uploadedPath = calls[0].url.split('/contents/')[1];
+      const putBody = JSON.parse(calls[0].init.body as string) as { message: string; content: string };
+      expect(Uint8Array.from(atob(putBody.content), c => c.charCodeAt(0))).toEqual(bytes);
+
+      // 2. Issue creation with embedded private-repo blob?raw=true image URL
+      expect(calls[1].init.method).toBe('POST');
+      expect(calls[1].url).toBe('https://api.github.com/repos/me/game-reports/issues');
+      const issue = JSON.parse(calls[1].init.body as string) as { title: string; body: string; labels: string[] };
+      expect(issue.labels).toEqual(['bug-report']);
+      expect(issue.body).toContain(`![Screenshot](https://github.com/me/game-reports/blob/main/${uploadedPath}?raw=true)`);
+      expect(issue.body).toContain('Printer card overlaps the dock');
+      expect(issue.body).toContain('| view | 390x844 |');
+    });
+
+    it.each([
+      ['jpeg', jpegBytes, 'jpg'],
+      ['png', pngBytes, 'png'],
+    ] as const)('uploads %s attachments and falls back to blob/HEAD when Contents API body has no html_url', async (_label, bytes, ext) => {
+      const calls: { url: string; init: RequestInit }[] = [];
+      const req = multipartPost({ description: 'Screenshot format test report' }, new Blob([bytes]));
+      expect((await handle(req, env, ghOk(calls))).status).toBe(202);
+      expect(calls).toHaveLength(2);
+      expect(calls[0].url.endsWith(`.${ext}`)).toBe(true);
+      const path = calls[0].url.split('/contents/')[1];
+      const issue = JSON.parse(calls[1].init.body as string) as { body: string };
+      expect(issue.body).toContain(`![Screenshot](https://github.com/me/game/blob/HEAD/${path}?raw=true)`);
+    });
+
+    it('refuses an image over MAX_IMAGE_BYTES with 413 without calling GitHub', async () => {
+      const calls: { url: string; init: RequestInit }[] = [];
+      const tooBig = webpBytes(MAX_IMAGE_BYTES + 1);
+      const req = multipartPost({ description: 'Valid report text with huge image' }, new Blob([tooBig], { type: 'image/webp' }));
+      expect((await handle(req, env, ghOk(calls))).status).toBe(413);
+      expect(calls).toHaveLength(0);
+    });
+
+    it('refuses non-image bytes with 415 even when the multipart part claims image/webp', async () => {
+      const calls: { url: string; init: RequestInit }[] = [];
+      const spoofed = new Blob([new TextEncoder().encode('<script>alert(1)</script>')], { type: 'image/webp' });
+      const req = multipartPost({ description: 'Valid report text with spoofed file' }, spoofed);
+      expect((await handle(req, env, ghOk(calls))).status).toBe(415);
+      expect(calls).toHaveLength(0);
+    });
+
+    it('keeps the 4 KB text cap, profanity filter and 502 error handling on multipart requests without leaking orphaned uploads', async () => {
+      const calls: { url: string; init: RequestInit }[] = [];
+      const shot = new Blob([webpBytes()], { type: 'image/webp' });
+
+      // Text JSON part over 4096 bytes -> 413
+      const paddedJson = JSON.stringify({ description: 'Valid bug report', pad: 'x'.repeat(MAX_BODY) });
+      expect((await handle(multipartPost(paddedJson, shot), env, ghOk(calls))).status).toBe(413);
+
+      // Profanity -> 422 before uploading the image to GitHub
+      expect((await handle(multipartPost({ description: 'kurwa nie dziala nic' }, shot), env, ghOk(calls))).status).toBe(422);
+      expect(calls).toHaveLength(0);
+
+      // GitHub Contents API error (e.g. token missing Contents: write) -> 502, issue endpoint never called
+      const failUpload = (async (url: unknown, init?: RequestInit) => {
+        calls.push({ url: String(url), init: init! });
+        return new Response('Resource not accessible by personal access token', { status: 403 });
+      }) as typeof fetch;
+      const res = await handle(multipartPost({ description: 'Valid bug report text' }, shot), env, failUpload);
+      expect(res.status).toBe(502);
+      expect(await res.text()).toBe('');
+      expect(calls).toHaveLength(1);
     });
   });
 });

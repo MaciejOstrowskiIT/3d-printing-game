@@ -11,6 +11,7 @@ import { ordersTexts } from './en/orders';
 import { printersTexts } from './en/printers';
 import { progressTexts } from './en/progress';
 import { qualityTexts } from './en/quality';
+import { reportScreenshotTexts } from './en/reportScreenshot';
 import { researchTexts } from './en/research';
 import { researchFilterTexts } from './en/researchFilter';
 import { saveConflictTexts } from './en/saveConflict';
@@ -40,6 +41,7 @@ export const en: Dict = {
   ...printersTexts,
   ...progressTexts,
   ...qualityTexts,
+  ...reportScreenshotTexts,
   ...researchTexts,
   ...researchFilterTexts,
   ...salesTexts,
