@@ -24,6 +24,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # All three TypeScript projects: build's own tsc covers only tsconfig.json, not scripts/*.mjs (tsconfig.node.json)
+      # or the report worker (tsconfig.worker.json).
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
         env:
