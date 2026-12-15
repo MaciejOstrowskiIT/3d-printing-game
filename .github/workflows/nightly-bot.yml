@@ -1,0 +1,207 @@
+name: Nightly bot
+
+# Autonomous gameplay bot, no AI and no deploy. The game's scripted bot plus a seeded random "hand" play the QA build on a
+# desktop and a phone viewport in three profiles; save-integrity and "no QA hooks in the release build" checks run on the
+# release build. All traffic stays on 127.0.0.1 (the suite blocks everything else).
+# Presets (NIGHTLY_PRESET): smoke 1-3 min per bot · nightly 15-30 min per bot (the schedule) · endurance 6-8 h (self-hosted).
+# Failures are grouped by fingerprint, re-run once with the same profile + seed + step count to prove they reproduce, and
+# summarised in the job summary. GitHub issues are drafted in the log; they are only created when the repository variable
+# NIGHTLY_AUTO_ISSUES is "true" (off by default). See e2e-nightly/README.md.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: 'smoke (2 min), nightly (20 min) or endurance (7 h, needs a self-hosted runner labelled playwright)'
+        type: choice
+        options: [smoke, nightly, endurance]
+        default: smoke
+      minutes: { description: 'Override minutes per bot (optional)', default: '' }
+      seed: { description: 'Seed (empty = today)', default: '' }
+  pull_request:
+    # Validates changes to the nightly infrastructure itself (smoke preset).
+    paths:
+      - '.github/workflows/nightly-bot.yml'
+      - 'e2e-nightly/**'
+      - 'playwright.nightly.config.ts'
+      - 'scripts/nightly-*.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-bot-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NIGHTLY_PRESET: ${{ inputs.preset || (github.event_name == 'pull_request' && 'smoke') || 'nightly' }}
+  NIGHTLY_MINUTES: ${{ inputs.minutes }}
+  NIGHTLY_SEED_INPUT: ${{ inputs.seed }}
+  PW_PREBUILT: '1'
+
+jobs:
+  build:
+    if: inputs.preset != 'endurance'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build && npm run build:qa
+      - name: The release build must not contain the QA bot hooks
+        run: |
+          if grep -rIlE 'advanceBot|botDecision|__drk' dist; then echo "QA hooks found in dist"; exit 1; fi
+          grep -rIqE 'advanceBot' dist-qa || { echo "QA build lost its bot hook"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-dist
+          path: |
+            dist
+            dist-qa
+          retention-days: 1
+
+  bots:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    # On a PR the run validates the infrastructure and shows findings; it does not block the merge on product findings.
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [beginner, experienced, chaos]
+    env:
+      NIGHTLY_PROFILE: ${{ matrix.profile }}
+      PLAYWRIGHT_JSON_OUTPUT_NAME: results-${{ matrix.profile }}.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: nightly-dist, path: . }
+      - run: npx playwright install --with-deps chromium
+      - name: Seed (today unless given)
+        run: echo "NIGHTLY_SEED=${NIGHTLY_SEED_INPUT:-$(date -u +%Y%m%d)}" >> "$GITHUB_ENV"
+      - name: Run the bots (desktop and phone) and the detector checks
+        id: bots
+        run: npm run e2e:nightly -- --project=bot-desktop --project=bot-mobile --project=detectors
+      - name: Re-run failures with the same profile, seed and step count
+        if: failure() && steps.bots.outcome == 'failure'
+        run: |
+          mkdir -p repro
+          node scripts/nightly-failstep.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME" | while read -r profile seed steps project; do
+            [ -n "$project" ] || continue
+            PLAYWRIGHT_JSON_OUTPUT_NAME="repro/repro-$profile-$project.json" NIGHTLY_OUT=e2e-nightly/out-repro NIGHTLY_PROFILE="$profile" NIGHTLY_SEED="$seed" NIGHTLY_STEPS="$steps" \
+              npm run e2e:nightly -- --project="$project" || true
+          done
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.profile }}
+          path: |
+            results-${{ matrix.profile }}.json
+            repro/*.json
+          retention-days: 14
+      - name: Upload failure evidence (screenshots, traces, action logs)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-${{ matrix.profile }}
+          path: |
+            e2e-nightly/out/
+            e2e-nightly/out-repro/
+          retention-days: 7
+
+  save:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_JSON_OUTPUT_NAME: results-save.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: nightly-dist, path: . }
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:nightly -- --project=save-desktop --project=save-mobile
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-save, path: results-save.json, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: failure-save, path: e2e-nightly/out/, retention-days: 7 }
+
+  endurance:
+    # 6-8 hours of play; only on request. Needs a self-hosted runner (label: playwright), see e2e-nightly/README.md.
+    if: inputs.preset == 'endurance'
+    runs-on: [self-hosted, linux, playwright]
+    timeout-minutes: 540
+    env:
+      PW_PREBUILT: ''
+      NIGHTLY_PROFILE: experienced
+      PLAYWRIGHT_JSON_OUTPUT_NAME: results-endurance.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Seed (today unless given)
+        run: echo "NIGHTLY_SEED=${NIGHTLY_SEED_INPUT:-$(date -u +%Y%m%d)}" >> "$GITHUB_ENV"
+      - run: npm run e2e:nightly -- --project=bot-desktop --project=bot-mobile
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: endurance
+          path: |
+            results-endurance.json
+            e2e-nightly/out/
+          retention-days: 14
+
+  summary:
+    needs: [bots, save]
+    if: always() && inputs.preset != 'endurance'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'results-*', merge-multiple: true, path: results }
+      - name: Group and deduplicate
+        run: |
+          shopt -s nullglob
+          node scripts/nightly-summary.mjs results/results-*.json --repro results/repro/repro-*.json results/repro-*.json
+          cat rm-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Issue drafts (nothing is created here)
+        run: node scripts/nightly-issues.mjs rm-summary.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: nightly-summary, path: 'rm-summary.*', retention-days: 30 }
+
+  issues:
+    # Off unless the repository variable NIGHTLY_AUTO_ISSUES is "true". Scheduled runs only: PRs and manual smoke runs never file issues.
+    needs: summary
+    if: github.event_name == 'schedule' && vars.NIGHTLY_AUTO_ISSUES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: nightly-summary, path: . }
+      - run: node scripts/nightly-issues.mjs rm-summary.json --publish
+        env:
+          NIGHTLY_ISSUES: 'on'
+          GH_TOKEN: ${{ github.token }}

@@ -6,5 +6,5 @@
     "jsxImportSource": "preact",
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "tests", "promo/covers.ts", "e2e", "playwright.config.ts", "playwright.visual.config.ts"]
+  "include": ["src", "tests", "promo/covers.ts", "e2e", "e2e-nightly", "playwright.config.ts", "playwright.visual.config.ts", "playwright.nightly.config.ts"]
 }
