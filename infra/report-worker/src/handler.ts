@@ -43,10 +43,74 @@ export async function moderationOk(text: string, ai?: Env['AI']): Promise<boolea
   } catch { return true; }
 }
 
-const MAX_BODY = 4096;
+export const MAX_BODY = 4096;
+export const MAX_IMAGE_BYTES = 400 * 1024;
+const MAX_MULTIPART_BODY = MAX_IMAGE_BYTES + MAX_BODY + 4096;
 const MAX_TEXT = 600;
 const MIN_TEXT = 10;
 const CONTEXT_KEYS = ['lang', 'build', 'min', 'line', 'goal', 'phase', 'view', 'at'] as const;
+
+export type ImageExt = 'webp' | 'jpg' | 'png';
+
+/** Checks magic bytes of an untrusted upload; ignores any client-supplied Content-Type or filename extension. */
+export function detectImageType(bytes: Uint8Array): ImageExt | null {
+  if (
+    bytes.byteLength >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    return 'webp';
+  }
+  if (bytes.byteLength >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'jpg';
+  }
+  if (
+    bytes.byteLength >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+  ) {
+    return 'png';
+  }
+  return null;
+}
+
+export function encodeBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function attachmentPath(ext: ImageExt, now = new Date()): string {
+  const date = now.toISOString().slice(0, 10);
+  const rand = crypto.getRandomValues(new Uint8Array(8));
+  const id = Array.from(rand, b => b.toString(16).padStart(2, '0')).join('');
+  return `attachments/${date}-${id}.${ext}`;
+}
+
+async function readBytes(req: Request, maxBytes: number): Promise<ArrayBuffer | null> {
+  if (Number(req.headers.get('Content-Length')) > maxBytes) return null;
+  if (!req.body) return new ArrayBuffer(0);
+
+  const buffer = new Uint8Array(maxBytes);
+  const reader = req.body.getReader();
+  let length = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return buffer.buffer.slice(0, length);
+      if (value.byteLength > maxBytes - length) {
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      buffer.set(value, length);
+      length += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 /** Wraps the text in a code fence longer than any backtick run inside, so the player's text cannot inject markdown,
  *  links or @mentions into the issue. */
@@ -88,15 +152,44 @@ export function shortTitle(line: string, max = TITLE_MAX): string {
   return kept.join('').replace(/[\s,;:.\-–—]+$/, '') + '\u2026';
 }
 
-export function issueFrom(r: Report): { title: string; body: string; labels: string[] } {
+export function issueFrom(r: Report, imageUrl?: string): { title: string; body: string; labels: string[] } {
   const first = shortTitle(r.description.split('\n')[0]);
   const rows = Object.entries(r.context).map(([k, v]) => `| ${k} | ${v} |`).join('\n');
+  const screenshot = imageUrl ? `\n\n![Screenshot](${imageUrl})` : '';
   return {
     title: `[Bug report] ${first}`,
-    body: `${fence(r.description)}\n\n| Context | |\n|---|---|\n${rows}\n\n_Sent from the in-game form._`,
+    body: `${fence(r.description)}${screenshot}\n\n| Context | |\n|---|---|\n${rows}\n\n_Sent from the in-game form._`,
     labels: ['bug-report'],
   };
 }
+
+function uploadedImageUrl(repo: string, path: string, body: unknown): string {
+  if (body && typeof body === 'object') {
+    const content = (body as { content?: unknown }).content;
+    if (content && typeof content === 'object') {
+      const htmlUrl = (content as { html_url?: unknown }).html_url;
+      if (typeof htmlUrl === 'string' && htmlUrl.startsWith(`https://github.com/${repo}/blob/`)) {
+        return `${htmlUrl}?raw=true`;
+      }
+    }
+    const commit = (body as { commit?: unknown }).commit;
+    if (commit && typeof commit === 'object') {
+      const sha = (commit as { sha?: unknown }).sha;
+      if (typeof sha === 'string' && /^[0-9a-f]{7,64}$/i.test(sha)) {
+        return `https://github.com/${repo}/blob/${sha}/${path}?raw=true`;
+      }
+    }
+  }
+  return `https://github.com/${repo}/blob/HEAD/${path}?raw=true`;
+}
+
+const ghHeaders = (token: string): Record<string, string> => ({
+  Authorization: `Bearer ${token}`,
+  Accept: 'application/vnd.github+json',
+  'Content-Type': 'application/json',
+  'User-Agent': 'drukarnia-report-worker',
+  'X-GitHub-Api-Version': '2022-11-28',
+});
 
 export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fetch): Promise<Response> {
   const origin = req.headers.get('Origin');
@@ -120,23 +213,62 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
 
   if (await capReached(env.REPORTS, env.DAILY_LIMIT)) return reply(429);
 
-  const text = await readBody(req, MAX_BODY);
-  if (text === null) return reply(413);
   let report: Report | null = null;
-  try { report = parseReport(JSON.parse(text)); } catch { /* falls through to 400 */ }
-  if (!report) return reply(400);
+  let attachment: { bytes: Uint8Array; ext: ImageExt } | null = null;
+  const contentType = req.headers.get('Content-Type') ?? '';
+
+  if (/^multipart\/form-data\b/i.test(contentType)) {
+    const rawBytes = await readBytes(req, MAX_MULTIPART_BODY);
+    if (rawBytes === null) return reply(413);
+    let form: FormData;
+    try {
+      form = await new Request('https://w.local', { method: 'POST', headers: { 'Content-Type': contentType }, body: rawBytes }).formData();
+    } catch {
+      return reply(400);
+    }
+    const textPart = form.get('report');
+    if (typeof textPart !== 'string') return reply(400);
+    if (new TextEncoder().encode(textPart).byteLength > MAX_BODY) return reply(413);
+    try { report = parseReport(JSON.parse(textPart)); } catch { /* falls through to 400 */ }
+    if (!report) return reply(400);
+
+    const imagePart = form.get('image');
+    if (imagePart !== null) {
+      if (typeof imagePart === 'string') return reply(400);
+      const bytes = new Uint8Array(await imagePart.arrayBuffer());
+      if (bytes.byteLength === 0) return reply(400);
+      if (bytes.byteLength > MAX_IMAGE_BYTES) return reply(413);
+      const ext = detectImageType(bytes);
+      if (!ext) return reply(415);
+      attachment = { bytes, ext };
+    }
+  } else {
+    const text = await readBody(req, MAX_BODY);
+    if (text === null) return reply(413);
+    try { report = parseReport(JSON.parse(text)); } catch { /* falls through to 400 */ }
+    if (!report) return reply(400);
+  }
+
   if (containsProfanity(report.description) || !(await moderationOk(report.description, env.AI))) return reply(422);
+
+  let imageUrl: string | undefined;
+  if (attachment) {
+    const path = attachmentPath(attachment.ext);
+    const up = await fetchFn(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, {
+      method: 'PUT',
+      headers: ghHeaders(env.GITHUB_TOKEN),
+      body: JSON.stringify({ message: `Add report screenshot ${path}`, content: encodeBase64(attachment.bytes) }),
+    });
+    if (!up.ok) return reply(502);
+    let uploaded: unknown = null;
+    try { uploaded = await up.json(); } catch { /* falls back to HEAD blob URL */ }
+    imageUrl = uploadedImageUrl(env.GITHUB_REPO, path, uploaded);
+  }
 
   const res = await fetchFn(`https://api.github.com/repos/${env.GITHUB_REPO}/issues`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json',
-      'User-Agent': 'drukarnia-report-worker',
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-    body: JSON.stringify(issueFrom(report)),
+    headers: ghHeaders(env.GITHUB_TOKEN),
+    body: JSON.stringify(issueFrom(report, imageUrl)),
   });
   if (res.ok) await countReport(env.REPORTS);
   // Do not leak GitHub's answer to the client; the game does not show the result anyway.

@@ -8,6 +8,13 @@ export const REPORT_MIN = 10;
 export const REPORT_MAX = 600;
 const KEY = 'drukarnia-report-at';
 
+export type ReportImageMime = 'image/webp' | 'image/jpeg';
+
+export interface ReportImage {
+  readonly blob: Blob;
+  readonly mime: ReportImageMime;
+}
+
 export type ReportResult =
   | { ok: true }
   | { ok: false; reason: 'cooldown'; waitMs: number }
@@ -17,9 +24,11 @@ export interface Reporter {
   readonly enabled: boolean;
   readonly available: boolean;
   readonly viaAnalytics: boolean;
+  /** True when reports go to the dedicated report worker endpoint (which accepts screenshot attachments). */
+  readonly attachments: boolean;
   /** Milliseconds until the next report is allowed; 0 when the player can send now. */
   wait(): number;
-  send(description: string, context?: EventData): Promise<ReportResult>;
+  send(description: string, context?: EventData, image?: ReportImage | null): Promise<ReportResult>;
 }
 
 export interface ReporterDeps {
@@ -42,8 +51,9 @@ export function createReporter({ endpoint, analytics, consent = readConsent, now
     get enabled() { return !!endpoint || analytics.enabled; },
     get available() { return available(); },
     get viaAnalytics() { return !endpoint && analytics.enabled; },
+    get attachments() { return !!endpoint; },
     wait,
-    async send(description, context = {}) {
+    async send(description, context = {}, image = null) {
       const text = description.trim().slice(0, REPORT_MAX);
       if (!available()) return { ok: false, reason: 'unavailable' };
       if (text.length < REPORT_MIN) return { ok: false, reason: 'short' };
@@ -54,8 +64,16 @@ export function createReporter({ endpoint, analytics, consent = readConsent, now
       try {
         let accepted: boolean;
         if (endpoint) {
-          const body = JSON.stringify({ ...context, type: 'bug_report', description: text, at: new Date(now()).toISOString() });
-          const response = await fetch(endpoint, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } });
+          const payload = JSON.stringify({ ...context, type: 'bug_report', description: text, at: new Date(now()).toISOString() });
+          let response: Response;
+          if (image) {
+            const form = new FormData();
+            form.set('report', payload);
+            form.set('image', image.blob, image.mime === 'image/webp' ? 'screenshot.webp' : 'screenshot.jpg');
+            response = await fetch(endpoint, { method: 'POST', body: form });
+          } else {
+            response = await fetch(endpoint, { method: 'POST', body: payload, keepalive: true, headers: { 'Content-Type': 'application/json' } });
+          }
           accepted = response.ok;
         } else {
           accepted = await analytics.event('bug_report', { ...context, d1: text.slice(0, 200), d2: text.slice(200, 400), d3: text.slice(400, 600) });

@@ -5,9 +5,9 @@ A tiny Cloudflare Worker (free plan is enough) that turns in-game bug reports in
 worker, so it never ends up in the public game build.
 
 ```
-game (Report a bug) --POST JSON--> worker --GitHub API--> issue in the private reports repo
-                                                            |
-                                    maintainer reviews it --+--> clean issue in the public repo (if it is a real bug)
+game (Report a bug) --POST JSON / multipart--> worker --GitHub API--> attachment (optional) + issue in the private reports repo
+                                                                        |
+                                                maintainer reviews it --+--> clean issue in the public repo (if it is a real bug)
 ```
 
 Player reports are never published automatically. The maintainer reads them in the private repo (GitHub UI, mobile
@@ -19,7 +19,11 @@ transfer an issue from a private to a public repo, and rewriting it also drops a
 1. **Private repo.** Create `3d-printing-game-reports` (private) and the label `bug-report` in it. Another repo works
    too: change `GITHUB_REPO` in `wrangler.toml`.
 2. **Token.** GitHub → Settings → Developer settings → Fine-grained tokens. Resource owner: you, **only the private
-   reports repo**, permission **Issues: Read and write**, nothing else. Set a calendar reminder for its expiry.
+   reports repo**, permissions **Issues: Read and write** and **Contents: Read and write** (needed to upload optional
+   screenshot attachments under `attachments/`), nothing else. Set a calendar reminder for its expiry.
+   *(Upgrading an older deployment whose token only had `Issues: Read and write`: add `Contents: Read and write` to the
+   fine-grained token—or create a new one and run `npx wrangler secret put GITHUB_TOKEN`—and redeploy the worker with
+   `npx wrangler deploy`.)*
 3. **Daily counter.** `npx wrangler kv namespace create REPORTS` and paste the printed id over
    `REPLACE_WITH_KV_NAMESPACE_ID` in `wrangler.toml`. (Without the namespace there is no daily cap; remove the
    `[[kv_namespaces]]` block then, a placeholder id does not deploy.)
@@ -39,6 +43,10 @@ transfer an issue from a private to a public repo, and rewriting it also drops a
 ## What it does
 
 - Accepts `POST` JSON `{description, lang, build, min, line, goal, phase, view, at}`, body under 4 KB, text 10–600 chars.
+- Accepts `POST` `multipart/form-data` when a screenshot is attached: `report` (the same JSON, still capped at 4 KB) plus
+  optional `image` (capped separately at 400 KB, verified by magic bytes for WebP, JPEG or PNG). Valid images are
+  committed to `attachments/<YYYY-MM-DD>-<id>.<ext>` in the private reports repo via the GitHub Contents API and
+  embedded in the issue body (`?raw=true` blob URL so GitHub renders them inside the private repo).
 - Rejects other origins (CORS), more than 3 requests per minute per IP, anything malformed.
 - **Daily cap:** at most `DAILY_LIMIT` reports per UTC day across all players (default 50), counted in the `REPORTS`
   KV namespace under `reports:YYYY-MM-DD` (each key expires after 2 days). Over the cap the worker answers `429`
