@@ -1,0 +1,64 @@
+/* #586: Workshop right column. A button at its top switches collapsible cards on and off (the same preference as
+   Settings), and cards open and close smoothly. Card bodies are animated from fold.tsx (Web Animations); the mode
+   switch uses a view transition with each card named only while it runs. All motion is off with Settings → Reduce
+   motion or the system setting (App sets data-motion). */
+.workshop-tools > .fold-mode {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -4px;
+}
+
+.fold-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: 600 0.8125rem/1 Barlow, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .fold-mode-btn { min-height: 44px; }
+}
+
+.fold-mode-btn:hover { border-color: var(--acc); }
+
+.fold-mode-btn:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* Chevron: points up ("collapse") while cards are plain, down ("expand") while they fold. */
+.fold-mode-icon {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.fold-mode-icon.on {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+:root[data-motion=full] .fold-mode-icon,
+:root[data-motion=full] .fold-chev {
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+:root[data-motion=full]::view-transition-group(*) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+:root[data-motion=full]::view-transition-old(root),
+:root[data-motion=full]::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
