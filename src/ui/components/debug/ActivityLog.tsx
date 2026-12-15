@@ -5,7 +5,7 @@ import { debugLog, logTime } from '../../debug/qa';
 
 const COPY = {
   activityLog: 'Activity log',
-  entries: 'entries',
+  entries: (n: number) => n === 1 ? 'entry' : 'entries',
   filterActivityLog: 'Filter activity log',
   filter: 'Filter',
   copyLog: 'Copy log',
@@ -36,7 +36,7 @@ export function ActivityLog() {
   return <section class="debug-log" aria-label={COPY.activityLog}>
     <div class="debug-log-bar">
       <strong><span class="debug-accent" aria-hidden="true">›_ </span>{COPY.activityLog}</strong>
-      <span class="debug-hint">{shown.length} {COPY.entries}</span>
+      <span class="debug-hint">{shown.length} {COPY.entries(shown.length)}</span>
       <input type="search" aria-label={COPY.filterActivityLog} placeholder={COPY.filter} value={filter}
         onInput={e => setFilter(e.currentTarget.value)} />
       <button type="button" onClick={copy} disabled={!shown.length}>{COPY.copyLog}</button>

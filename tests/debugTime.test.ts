@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { migrate, serialize } from '../src/core/save';
 import { createState, type GameState } from '../src/core/state';
-import { positiveDuration, runUntil, RUN_LIMIT_SECONDS, TICK_SECONDS } from '../src/ui/debug/time';
+import { nextTimer, positiveDuration, runUntil, RUN_LIMIT_SECONDS, TICK_SECONDS } from '../src/ui/debug/time';
+import { weekOf } from '../src/systems/weeklyChallenges';
 import midSpace from './fixtures/saves/mid-space.json';
 
 const fixture = () => migrate(structuredClone(midSpace)) as GameState;
@@ -132,5 +133,20 @@ describe('debug time: speed', () => {
     expect(positiveDuration('0')).toBeUndefined();
     expect(positiveDuration('-1')).toBeUndefined();
     expect(positiveDuration('abc')).toBeUndefined();
+  });
+});
+
+describe('next timer: weekly reset', () => {
+  // Wednesday 2026-12-16, 15:00 local time; localDay is any day number, only its week matters.
+  const now = new Date(2026, 11, 16, 15, 0, 0);
+  const localDay = 7 * 3000 + 2;
+  const weekly = (wweek: number) => nextTimer({ ...createState(), ph: 1, goal: 3, wweek, mfx: [], ord: null, ordT: 1e9, mev: null, mevT: 1e9 } as GameState, now, localDay, 1);
+
+  it('counts to next Monday when the current week is rolled', () => {
+    expect(weekly(weekOf(localDay))).toEqual({ kind: 'weeklyReset', seconds: (4 * 24 + 9) * 3600 });
+  });
+
+  it('counts to midnight, not 0 s, when the state is behind the calendar (e.g. a loaded preset)', () => {
+    expect(weekly(0)).toEqual({ kind: 'weeklyReset', seconds: 9 * 3600 });
   });
 });

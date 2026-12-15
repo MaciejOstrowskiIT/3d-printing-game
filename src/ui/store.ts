@@ -516,7 +516,8 @@ export function loadDebugState(s: GameState) {
   awayReport.value = undefined;
   toasts.value = [];
   clearAllNotes();
-  dialog.value = null;
+  // Loading a preset, snapshot or import from DevTools keeps DevTools open, so its log shows the result.
+  if (dialog.value !== 'debug') dialog.value = null;
   screen.value = 'game';
   bump();
 }
