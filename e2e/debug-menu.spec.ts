@@ -223,3 +223,22 @@ test('simulation, event commands and snapshot actions share the global log', asy
   await menu.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(menu.locator('.debug-log-line')).toHaveCount(0);
 });
+
+test('the debug badge stays on the sidebar brand card when the page scrolls', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'On phones the sidebar is not sticky and the badge scrolls with the header');
+  await page.goto('/?debug');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const badge = page.locator('.alpha-badge.debug');
+  await expect(badge).toBeVisible();
+  const at = () => page.evaluate(() => {
+    const b = document.querySelector('.alpha-badge.debug')!.getBoundingClientRect();
+    const card = document.querySelector('.side .brand')!.getBoundingClientRect();
+    return { dx: Math.round(b.x - card.x), dy: Math.round(b.y - card.y), scrollable: document.documentElement.scrollHeight > innerHeight };
+  });
+  const before = await at();
+  await badge.click();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { document.querySelector<HTMLElement>('.app')!.style.minHeight = '300vh'; scrollTo(0, 600); });
+  expect((await at())).toEqual({ ...before, scrollable: true });
+  await badge.click({ trial: true });
+});
