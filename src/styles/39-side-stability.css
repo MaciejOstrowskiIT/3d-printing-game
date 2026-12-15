@@ -1,0 +1,12 @@
+/* Keep the printer card's grid row when the current print is too fast to track. */
+.side .print-progress[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+@media (max-width: 820px) {
+  /* Entries can arrive while the journal is open. Keep them from pushing the HUD down. */
+  .side-journal.open .log {
+    block-size: 9.5rem;
+    overflow-y: auto;
+  }
+}
