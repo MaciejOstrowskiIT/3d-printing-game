@@ -372,9 +372,11 @@
   .debug-menu .debug-cols { grid-template-columns: minmax(0, 1fr); }
   .debug-menu .debug-heading { margin-bottom: 12px; }
   .debug-menu .debug-heading h2 { font-size: 20px; }
-  .debug-menu .debug-log-bar { gap: 4px 6px; }
+  .debug-menu .debug-log-bar { gap: 4px; flex-wrap: nowrap; }
+  .debug-menu .debug-log-bar strong { white-space: nowrap; font-size: 12px; }
+  .debug-menu .debug-log-bar button { flex: none; padding-inline: 6px; }
   .debug-menu .debug-log-bar > .debug-hint { display: none; }
-  .debug-menu .debug-log-bar input { flex: 1 1 48px; width: auto; margin: 0; padding-inline: 4px; }
+  .debug-menu .debug-log-bar input { flex: 1 1 0; min-width: 0; width: auto; margin: 0; padding-inline: 4px; }
   .debug-menu .debug-log-line { grid-template-columns: 54px 53px minmax(0, 1fr); gap: 2px 5px; padding-bottom: 4px; }
   .debug-menu .debug-log-line span:last-child { grid-column: 1 / -1; }
 }
