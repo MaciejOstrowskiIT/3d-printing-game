@@ -1,11 +1,11 @@
 /* Desktop and tablet: the sidebar is sticky (02-shell.css), so its brand card never scrolls, but the badge drawn on
    that card was absolute in .app and slid off it as soon as the page scrolled. With ?debug it is the button that
    opens DevTools, so it "ran away". It is now fixed at the same spot, so it stays on the card. .app is centred at
-   most 2280 px wide (11-frame.css), hence the offset on wider screens. Phones keep 13-extras.css / 18-orders.css:
+   most 2280 px wide (11-frame.css), hence the offset on wider screens; 100vw is divided by --ui-scale because the root is zoomed (30-ui-scale.css). Phones keep 13-extras.css / 18-orders.css:
    there the sidebar is not sticky and the badge scrolls with the header. */
 @media (min-width: 821px) {
-  .app > .alpha-badge { position: fixed; left: calc(max(0px, (100vw - 2280px) / 2) + var(--side-w) - 28px); }
+  .app > .alpha-badge { position: fixed; left: calc(max(0px, (100vw / var(--ui-scale, 1) - 2280px) / 2) + var(--side-w) - 28px); }
 }
 @media (orientation: landscape) and (min-width: 821px) and (max-height: 760px) {
-  .app > .alpha-badge { left: calc(max(0px, (100vw - 2280px) / 2) + var(--side-w) - 24px); }
+  .app > .alpha-badge { left: calc(max(0px, (100vw / var(--ui-scale, 1) - 2280px) / 2) + var(--side-w) - 24px); }
 }
