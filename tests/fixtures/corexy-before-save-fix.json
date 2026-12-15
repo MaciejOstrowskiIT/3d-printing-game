@@ -1,0 +1,282 @@
+{
+  "v": 8,
+  "ph": 1,
+  "total": 150017.8,
+  "sold": 18,
+  "inv": 2.4000000000000004,
+  "zl": 55069.46000000001,
+  "price": 5,
+  "fil": 678.9999999999998,
+  "g": 20,
+  "spool": 60,
+  "spoolG": 1000,
+  "spoolT": 5,
+  "spoolD": 0,
+  "auto": 0,
+  "farm": 0,
+  "farmOn": false,
+  "spd": 1,
+  "dem": 1,
+  "mkt": 1,
+  "rep": 17,
+  "proc": 1,
+  "mem": 1,
+  "ops": 50,
+  "done": [],
+  "log": [
+    {
+      "k": "dNew",
+      "a": [
+        "#3"
+      ]
+    },
+    {
+      "k": "calOn",
+      "a": [
+        "+xmas"
+      ]
+    },
+    {
+      "k": "ptFirst",
+      "a": [
+        "*speedFigurine"
+      ]
+    },
+    {
+      "k": "mdlBuy",
+      "a": [
+        "*speedFigurine"
+      ]
+    },
+    {
+      "k": "start",
+      "a": []
+    }
+  ],
+  "acc": 0,
+  "sacc": 0.9999999999999982,
+  "mat": 50000000,
+  "mat0": 50000000,
+  "drones": 0,
+  "fabs": 0,
+  "ft": 0,
+  "dMul": 1,
+  "fMul": 1,
+  "end": false,
+  "amOn": {},
+  "amT": 0,
+  "goal": 3,
+  "tab": "w",
+  "br": 0,
+  "warn": false,
+  "ord": null,
+  "ordT": 45,
+  "ordDone": 0,
+  "ordFail": 0,
+  "pen": 0,
+  "brk": 0,
+  "brkC": 0,
+  "brkT": 120,
+  "fixT": 0,
+  "fails": 0,
+  "panels": 0,
+  "pwWarn": false,
+  "ts": 1796515200000,
+  "serverThrough": 0,
+  "col": 0,
+  "trend": 2,
+  "trendT": 145,
+  "boostT": 0,
+  "boostCd": 0,
+  "ach": [
+    "first",
+    "k1",
+    "firstDesign",
+    "splitFleet"
+  ],
+  "achT": 0,
+  "colorsUsed": 1,
+  "play": 0,
+  "mev": null,
+  "mevT": 60,
+  "mfx": [],
+  "mdl": "fig",
+  "mdls": [
+    "fig",
+    "speedFigurine"
+  ],
+  "clk": 0,
+  "mp": 0,
+  "offB": 0,
+  "offBi": 0,
+  "offBT": 0,
+  "slow": 1,
+  "dday": 20793,
+  "dord": {
+    "day": 20793,
+    "n": 180,
+    "c": 3,
+    "done": false,
+    "pay": 2700
+  },
+  "dstreak": 0,
+  "dbest": 0,
+  "today": 20793,
+  "story": [],
+  "msg": null,
+  "msgT": 0,
+  "meta": {
+    "patents": 0,
+    "earned": 0,
+    "runs": 0,
+    "pat": {}
+  },
+  "precision": false,
+  "bedCalibrated": false,
+  "dryerInstalled": false,
+  "stockPremium": 0,
+  "materialId": "pla",
+  "materialStock": {},
+  "lowFil": false,
+  "matHint": false,
+  "autoMat": false,
+  "modelStock": {
+    "fig": {
+      "pieces": 0,
+      "price": 5,
+      "premium": 0,
+      "saleCarry": 0,
+      "progress": 0,
+      "progressPremium": 0,
+      "printed": 5,
+      "progressCost": 0,
+      "knownCostPieces": 0,
+      "filamentCost": 0
+    },
+    "speedFigurine": {
+      "pieces": 3.0000000000000004,
+      "price": 4.275,
+      "premium": 0,
+      "saleCarry": 0.27999999999999403,
+      "progress": 0.19999999999999973,
+      "progressPremium": 0,
+      "printed": 16.000000000000004,
+      "progressCost": 0.20399999999999974,
+      "knownCostPieces": 3.0000000000000004,
+      "filamentCost": 2.4480000000000004
+    }
+  },
+  "orderStock": {},
+  "financeTime": 5,
+  "finance": [
+    {
+      "index": 0,
+      "cash": {
+        "sales": 69.46000000000001,
+        "orders": 0,
+        "bonus": 0,
+        "filament": 0,
+        "equipment": 90000,
+        "other": 55000
+      },
+      "models": {
+        "fig": {
+          "pieces": 5,
+          "revenue": 25,
+          "stocked": 5,
+          "cost": 6
+        },
+        "speedFigurine": {
+          "pieces": 13.000000000000002,
+          "revenue": 44.46000000000001,
+          "stocked": 16.000000000000004,
+          "cost": 10.608
+        }
+      }
+    }
+  ],
+  "planT": 0,
+  "fleet": {
+    "speedFigurine": 1
+  },
+  "qOn": false,
+  "qLvl": 0,
+  "qp": 0,
+  "manualWork": 0,
+  "priorPlay": 0,
+  "autoDroneBuilt": false,
+  "priorCompletions": 0,
+  "hints": {
+    "seen": [],
+    "active": null,
+    "retired": false
+  },
+  "adCd": {
+    "order": 0,
+    "repair": 0
+  },
+  "runEarned": 69.46000000000001,
+  "modelRev": {
+    "fig": 25,
+    "speedFigurine": 44.46000000000001
+  },
+  "goalAt": [],
+  "printers": {
+    "corexy": 1
+  },
+  "curing": [],
+  "techs": [],
+  "adWin": [],
+  "surgeT": 0,
+  "patB": false,
+  "polish": 0,
+  "racks": 0,
+  "svDone": 0,
+  "workshopName": "",
+  "svBoost": 0,
+  "clients": {},
+  "clientNote": null,
+  "loan": 0,
+  "loanTaken": 0,
+  "madeBy": {
+    "fig": 5,
+    "speedFigurine": 16.000000000000004
+  },
+  "filUsed": {
+    "pla": 321
+  },
+  "spaceAt": -1,
+  "history": [],
+  "wweek": 2970,
+  "wchal": [
+    {
+      "id": "wEarn",
+      "target": 1300,
+      "progress": 69.46000000000001,
+      "reward": 500,
+      "claimed": false
+    },
+    {
+      "id": "wOrders",
+      "target": 3,
+      "progress": 0,
+      "reward": 600,
+      "claimed": false
+    },
+    {
+      "id": "wSell",
+      "target": 935,
+      "progress": 18,
+      "reward": 450,
+      "claimed": false
+    }
+  ],
+  "wbonus": false,
+  "wsnap": {
+    "total": 150017.8,
+    "sold": 18,
+    "earned": 69.46000000000001,
+    "ordDone": 0,
+    "manual": 0
+  }
+}
