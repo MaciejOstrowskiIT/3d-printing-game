@@ -20,6 +20,11 @@
     "note": "By design (#575 item 1): the Workshop tools column moves once per run, when the Production line card unlocks next to it. Keeping its column empty before that left half of the first screen blank."
   },
   {
+    "category": "layout-jump-nav",
+    "match": "button:Print by hand",
+    "note": "#575 item 2, design decision pending: Print by hand moves ~33 px when the print-progress row hides (printing became fast) or returns. Keeping the row hidden left a permanent blank gap in the printer card, so it was not merged."
+  },
+  {
     "category": "layout-jump-late",
     "match": "after click \"🔓 Goal done:",
     "note": "Controls move 0.5 s after opening a goal-done notification (to triage). #575: remove this entry when fixed."

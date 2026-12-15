@@ -52,15 +52,14 @@ export function PrintButton({ short }: { short?: boolean }) {
 }
 
 /** Progress of the piece being printed. Only early on, while a piece takes a few seconds: once printing is fast
- *  the bar hides (BAL.printProgressMinSeconds), preserving its grid row. */
+ *  the bar would just flicker, so it hides (BAL.printProgressMinSeconds). */
 export function PrintProgress() {
   const v = useS(printProgress);
-  const pct = v ?? 0;
+  if (v === null) return null;
   return (
-    <div class="print-progress" role="meter" aria-hidden={v === null ? true : undefined}
-      aria-label={t('printProgress')} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <span>{t('printProgress')}</span><b>{fmt(pct)}%</b>
-      <Meter pct={pct} tone="or" />
+    <div class="print-progress" role="meter" aria-label={t('printProgress')} aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
+      <span>{t('printProgress')}</span><b>{fmt(v)}%</b>
+      <Meter pct={v} tone="or" />
     </div>
   );
 }
