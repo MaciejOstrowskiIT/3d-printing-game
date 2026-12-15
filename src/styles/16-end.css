@@ -4,6 +4,8 @@
 dialog.end{border:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;color:#fff}
 dialog.end::backdrop{background:transparent}
 .end-box{margin:auto;width:100%;max-width:760px}
+/* The heading receives initial dialog focus for reading. Interactive controls keep their focus rings. */
+.end-box>h2:focus{outline:none}
 .end-box>p{margin:6px auto 0;max-width:560px}
 .end-workshop-name{overflow-wrap:anywhere;font-weight:700}
 .end .hint{color:color-mix(in srgb,currentColor 72%,transparent)}

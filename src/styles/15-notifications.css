@@ -53,7 +53,7 @@
   .hud-notif{grid-column:2;grid-row:2;justify-self:end}
   /* Drawn 28 px high so the HUD stays slim (hud-actions.spec: at most 110 px); the touch area is 44 px. */
   .hud-notif .chip.notif{position:relative;min-width:44px;height:1.75rem;padding:0 12px;border-radius:999px;flex-direction:row;justify-content:center}
-  .hud-notif .chip.notif::after{content:'';position:absolute;inset:-8px 0}
+  .hud-notif .chip.notif::after{content:'';position:absolute;inset:-9px 0}
   .hud-notif .chip.notif small{display:none}
   /* Phone toasts are a banner at the very top of the screen, always in the same place (#316, #540): they never move or
      hide with the scroll and cover the top of the screen, the stuck HUD included, for the few seconds a toast lives.

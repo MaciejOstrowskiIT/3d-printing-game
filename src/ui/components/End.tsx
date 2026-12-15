@@ -30,8 +30,8 @@ export function End() {
   };
   return (
     <dialog ref={ref} class="end" aria-labelledby="end-title" onCancel={e => e.preventDefault()}>
-      <div class="end-box" tabIndex={-1}>
-        <h2 id="end-title">{t('endTitle')}</h2>
+      <div class="end-box">
+        <h2 id="end-title" tabIndex={-1} autofocus>{t('endTitle')}</h2>
         {r.workshopName && <p class="end-workshop-name"><bdi>{r.workshopName}</bdi></p>}
         <p>{t('endTxt', count('figurines', r.prints))}</p>
         <section class="run-block">
