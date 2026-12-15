@@ -109,3 +109,27 @@ test('a deep link loads a preset, a goal and a speed when the workshop opens', a
   await page.goto('/?preset=factory&goal=12&speed=0');
   await expect(page.getByRole('button', { name: 'ALPHA' })).toHaveCount(0);
 });
+
+test('switching debug tabs keeps the dialog and its tab bar in place', async ({ page }) => {
+  await page.goto('/?debug');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Debug' });
+  await page.keyboard.press('`');
+  await expect(menu).toBeVisible();
+  const tabs = menu.getByRole('tab');
+  const where = async () => {
+    const box = await menu.locator('.modal-box').boundingBox();
+    const bar = await menu.getByRole('tablist').boundingBox();
+    return `${Math.round(box!.y)},${Math.round(box!.height)} | ${Math.round(bar!.y)}`;
+  };
+  // Measure after the dialog's open animation, then after each tab switch.
+  const settled = () => menu.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  await settled();
+  const first = await where();
+  for (let i = 0; i < await tabs.count(); i++) {
+    await tabs.nth(i).click();
+    await expect(tabs.nth(i)).toHaveAttribute('aria-selected', 'true');
+    await settled();
+    expect(await where(), `after the tab "${await tabs.nth(i).innerText()}"`).toBe(first);
+  }
+});
