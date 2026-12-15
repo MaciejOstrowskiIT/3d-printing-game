@@ -1,0 +1,12 @@
+/* Self-closing confirmation modal shown after importing a save (#570). */
+.save-loaded .modal-box{width:min(100%,400px)}
+#save-loaded-title:focus{outline:0}
+.save-loaded .modal-box:has(#save-loaded-title:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+#save-loaded-body{margin:0}
+.save-loaded-bar{margin-top:14px}
+@keyframes save-loaded-drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.save-loaded-bar i{transform:scaleX(1);transition:none;animation:save-loaded-drain 5s linear forwards}
+.save-loaded .modal-box[data-paused] .save-loaded-bar i{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=full]) .save-loaded-bar i{animation:none}}
+.save-loaded .ctl{display:grid;margin-top:14px}
+.save-loaded .ctl button{min-height:44px;min-width:44px}

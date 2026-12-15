@@ -10,6 +10,7 @@ import { SaveDialog } from '../src/ui/components/SaveDialog';
 import { prefs } from '../src/ui/i18n';
 import { platform } from '../src/ui/platform';
 import { dialog, game, loadSavedGame, renameWorkshop, requestSaveImport, resetGame, resolveSaveConflict, saveConflict, screen } from '../src/ui/store';
+import { saveLoadedNotice } from '../src/ui/saveLoadedNotice';
 import { serverTime } from '../src/ui/workshopClock';
 
 vi.mock(import('../src/ui/workshopClock'), async importOriginal => ({
@@ -38,6 +39,7 @@ afterEach(() => {
   cleanup();
   delete platform.loadDeviceGame;
   vi.restoreAllMocks();
+  saveLoadedNotice.value = false;
 });
 
 describe('platform save conflicts', () => {
@@ -128,7 +130,10 @@ describe('manual save transfer', () => {
     fireEvent.click(await dom.findByRole('button', { name: 'Use imported save' }));
     expect(game.s.goal).toBe(accountState.goal);
     expect(importSave(localStorage.getItem(GAME_KEY)!)?.goal).toBe(accountState.goal);
-    expect((await save.findByRole('status')).textContent).toBe('Save loaded.');
+    // #570: a successful load closes the Save dialog and shows the self-closing confirmation instead.
+    expect(dialog.value).toBeNull();
+    expect(saveLoadedNotice.value).toBe(true);
+    expect(screen.value).toBe('title');
   });
 
   it('leaves an identical import alone and compares a newly arrived save before confirming a different import', () => {
