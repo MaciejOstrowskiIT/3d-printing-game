@@ -41,12 +41,24 @@ export const test = base.extend<{ errors: string[] }>({
       return route.abort();
     });
     await page.addInitScript(() => {
-      const w = window as unknown as { __cls: { v: number; t: number }[] };
+      const w = window as unknown as { __cls: { v: number; t: number; s: string }[] };
       w.__cls = [];
+      // The node that moved the most, as `tag.class "text"`: names the culprit in the report and in known-anomalies.json.
+      const describe = (n: Node | null) => {
+        const el = n instanceof Element ? n : n?.parentElement;
+        if (!el) return '?';
+        const cls = [...el.classList].slice(0, 2).map(c => '.' + c).join('');
+        const text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+        return `${el.tagName.toLowerCase()}${cls}${text ? ` "${text}"` : ''}`;
+      };
       try {
         new PerformanceObserver(list => {
-          for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; startTime: number }[]) {
-            if (!e.hadRecentInput) w.__cls.push({ v: e.value, t: Math.round(e.startTime) });
+          type Src = { node: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly };
+          for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; startTime: number; sources?: Src[] }[]) {
+            if (e.hadRecentInput) continue;
+            const area = (r: Src) => r.previousRect.width * r.previousRect.height + r.currentRect.width * r.currentRect.height;
+            const top = [...(e.sources ?? [])].sort((a, b) => area(b) - area(a))[0];
+            w.__cls.push({ v: e.value, t: Math.round(e.startTime), s: top ? describe(top.node) : '?' });
           }
         }).observe({ type: 'layout-shift', buffered: true });
       } catch { /* layout-shift unsupported */ }
@@ -96,6 +108,13 @@ export async function uiProblems(page: Page): Promise<string[]> {
 
 export const clsTotal = (page: Page) =>
   page.evaluate(() => (window as unknown as { __cls: { v: number }[] }).__cls.reduce((s, x) => s + x.v, 0));
+
+/** The element behind the largest layout shift recorded after entry `from` (see the observer above). */
+export const clsCulprit = (page: Page, from: number) =>
+  page.evaluate(i => {
+    const all = (window as unknown as { __cls: { v: number; s: string }[] }).__cls.slice(i);
+    return { culprit: all.sort((a, b) => b.v - a.v)[0]?.s ?? '?', count: i + all.length };
+  }, from);
 
 /** Used JS heap in MB after a forced GC (Chromium via CDP, so the sawtooth of collection is mostly gone). null elsewhere. */
 export async function heapMB(page: Page, cdp: CDPSession | null) {

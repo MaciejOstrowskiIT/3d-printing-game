@@ -3,7 +3,7 @@ import { GOALS } from '../src/content/goals';
 import { compareSnapshots, snapshotStable, type Move } from './layout';
 import { analyzeMemory, type MemSample } from './memory';
 import { createTelemetry, type Anomaly } from './telemetry';
-import { badNumbers, budgetMinutes, budgetMs, clsTotal, expect, heapMB, preset, presetName, profileFromEnv, rng, seedFromEnv, stepsFromEnv, test, uiProblems } from './lib';
+import { badNumbers, budgetMinutes, budgetMs, clsCulprit, clsTotal, expect, heapMB, preset, presetName, profileFromEnv, rng, seedFromEnv, stepsFromEnv, test, uiProblems } from './lib';
 
 // Nightly gameplay bot (no AI): the game's own scripted bot (window.__drk.advanceBot, QA build) plays in slices while a
 // seeded "hand" opens panels and presses visible buttons. After every step: game invariants, UI health, layout shift,
@@ -66,7 +66,7 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     tel.update({ memory: { heapMB: heap, stateKB, nodes, verdict: analyzeMemory(memSamples).reason } });
   };
   await sampleMemory();
-  let lastCls = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, tick = 0, maxSliceMs = 0;
+  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, tick = 0, maxSliceMs = 0;
   const nodes0 = memSamples[0]?.nodes ?? 0;
   /** One anomaly per incident, not per control: the trigger comes first (it is what the fingerprint uses), details after " | ". */
   const reportMoves = (moves: Move[], trigger: string, forced?: string) => {
@@ -145,8 +145,9 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     }
     for (const e of errors.splice(0)) flag(e.startsWith('external-request') ? 'external-request' : 'js-error', e);
     const cls = await clsTotal(page);
-    if (cls - lastCls > CLS_BUDGET) flag('layout-shift', `layout shift +${(cls - lastCls).toFixed(3)} in one step (> ${CLS_BUDGET}), total ${cls.toFixed(3)}`);
-    lastCls = cls;
+    const { culprit, count } = await clsCulprit(page, lastClsEntries);
+    if (cls - lastCls > CLS_BUDGET) flag('layout-shift', `layout shift +${(cls - lastCls).toFixed(3)} in one step (> ${CLS_BUDGET}), total ${cls.toFixed(3)} | largest: ${culprit}`);
+    lastCls = cls; lastClsEntries = count;
     if (step % 8 === 0) await page.keyboard.press('Escape');
     if (Date.now() - lastHeapAt > preset().heapEverySec * 1000) { lastHeapAt = Date.now(); await sampleMemory(); }
   }
