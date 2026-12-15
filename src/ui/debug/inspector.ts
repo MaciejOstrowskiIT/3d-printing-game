@@ -36,7 +36,7 @@ export interface ExactResourceDef {
 }
 
 export const EXACT_RESOURCES: readonly ExactResourceDef[] = [
-  { key: 'zl', label: 'Money (zl)' },
+  { key: 'zl', label: 'Money (zł)' },
   { key: 'inv', label: 'Figurines (inv)' },
   { key: 'auto', label: 'Auto printers (auto)' },
   { key: 'rep', label: 'Reputation (rep)' },
@@ -67,6 +67,15 @@ export function inspectFields(s: GameState, query = ''): InspectorField[] {
     });
   }
   return out;
+}
+
+/** Complex fields are readable here and editable through a validated JSON import. */
+export function inspectReadOnlyFields(s: GameState) {
+  return Object.entries(s).filter(([key]) => !isPrimitiveFieldKey(key)).map(([key, value]) => ({
+    key,
+    kind: value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value,
+    value: JSON.stringify(value),
+  }));
 }
 
 /** Parses an inline text/number input; blank strings map to NaN instead of 0 so empty inputs are refused. */
@@ -180,6 +189,7 @@ export interface DerivedEntry {
   id: keyof DerivedValues;
   label: string;
   value: number;
+  unit?: string;
 }
 
 export function derivedEntries(s: GameState): DerivedEntry[] {
@@ -188,12 +198,12 @@ export function derivedEntries(s: GameState): DerivedEntry[] {
     { id: 'opsCap', label: 'Compute cap (opsCap)', value: d.opsCap },
     { id: 'opsRate', label: 'Compute / s', value: d.opsRate },
     { id: 'freePts', label: 'Free rep points', value: d.freePts },
-    { id: 'price', label: 'Current price', value: d.price },
+    { id: 'price', label: 'Current price', value: d.price, unit: 'zł' },
     { id: 'demand', label: 'Demand / s', value: d.demand },
-    { id: 'incomePerSecond', label: 'Income / s', value: d.incomePerSecond },
+    { id: 'incomePerSecond', label: 'Income / s', value: d.incomePerSecond, unit: 'zł' },
     { id: 'printSeconds', label: 'Print time (s)', value: d.printSeconds },
     { id: 'printRate', label: 'Print rate / s', value: d.printRate },
-    { id: 'unitCost', label: 'Unit cost', value: d.unitCost },
+    { id: 'unitCost', label: 'Unit cost', value: d.unitCost, unit: 'zł' },
     { id: 'powerEfficiency', label: 'Power efficiency', value: d.powerEfficiency },
     { id: 'spaceRate', label: 'Space rate / s', value: d.spaceRate },
   ];
@@ -207,3 +217,6 @@ export function formatInspectorNumber(n: number): string {
 }
 
 export const formatStateJson = (s: GameState): string => JSON.stringify(s, null, 2);
+
+const tileNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+export const formatResourceTile = (n: number) => Math.abs(n) >= 1e12 ? n.toExponential(3) : tileNumber.format(n);

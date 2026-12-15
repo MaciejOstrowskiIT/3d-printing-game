@@ -40,7 +40,8 @@ describe('Unlocks component', () => {
     const { container } = render(<Unlocks />);
     const select = container.querySelector<HTMLSelectElement>('select[aria-label="Material"]')!;
     fireEvent.change(select, { target: { value: select.options[select.options.length - 1].value } });
-    fireEvent.click(button(container, 'Make active'));
-    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/unlocks at/);
+    const action = button(container, 'Make active');
+    expect(action.disabled).toBe(true);
+    expect(document.getElementById(action.getAttribute('aria-describedby')!)?.textContent).toMatch(/unlocks at/);
   });
 });
