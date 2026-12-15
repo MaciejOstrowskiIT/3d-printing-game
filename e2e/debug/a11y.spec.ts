@@ -4,7 +4,7 @@ import { BAL } from '../../src/content/balance';
 import { exportSave } from '../../src/core/save';
 import { createState } from '../../src/core/state';
 import { loadStage, openAwaySummary, type Stage } from '../fixtures';
-import { test } from '../helpers';
+import { openSales, test, MIN_TAP } from '../helpers';
 
 /** WCAG 2.2 A and AA rules. Best-practice rules (landmark nesting and the like) are left out on purpose. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -248,7 +248,7 @@ test.describe('display overrides', () => {
     });
     expect(saveMetrics.scrollOverflow).toBeLessThanOrEqual(1);
     expect(saveMetrics.docOverflow).toBeLessThanOrEqual(1);
-    expect(saveMetrics.minHeight).toBeGreaterThanOrEqual(44);
+    expect(saveMetrics.minHeight).toBeGreaterThanOrEqual(MIN_TAP);
     expect(saveMetrics.outsideBox).toBe(false);
 
     // Import an alternate save to open SaveConflictDialog and verify cards stack cleanly on 360 px.
@@ -274,19 +274,15 @@ test.describe('display overrides', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('forced-colors keeps meter fills and filament swatches distinguishable', async ({ page, isMobile }) => {
+  test('forced-colors keeps meter fills and filament swatches distinguishable', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/#debug');
     await loadStage(page, 'workshop');
-    // Ensure a color trend is active so .sw button.hot is rendered.
+    // Ensure a color trend is active so the trending swatch (.sw button.hot) is rendered.
     await page.evaluate(() => {
       const s = window.__drk!.state();
       window.__drk!.load({ ...s, col: 0, trend: 2, trendT: 120 });
     });
-    if (isMobile) {
-      await page.locator('.dock').getByRole('button', { name: 'Sales', exact: true }).click();
-    }
-
     const meter = page.locator('.goal .meter').first();
     await expect(meter).toBeVisible();
     const meterStyle = await meter.evaluate(el => {
@@ -304,29 +300,34 @@ test.describe('display overrides', () => {
     expect(meterStyle.fillBg).not.toBe('rgba(0, 0, 0, 0)');
     expect(meterStyle.fillBg).not.toBe(meterStyle.trackBg);
 
-    const swatches = page.locator('.sw button');
+    // The colour swatches are in the Sales dialog.
+    await openSales(page);
+    const swatches = page.locator('.sales-dialog .sw button');
     await expect(swatches.first()).toBeVisible();
     const swatchInfo = await swatches.evaluateAll(els => els.map(el => {
       const cs = getComputedStyle(el);
-      const after = getComputedStyle(el, '::after');
+      const dot = getComputedStyle(el.querySelector('.sw-dot')!);
+      const bonus = el.querySelector('.sw-bonus');
       return {
         pressed: el.getAttribute('aria-pressed') === 'true',
         hot: el.classList.contains('hot'),
-        bg: cs.backgroundColor,
-        adjust: cs.forcedColorAdjust,
+        bg: dot.backgroundColor,
+        adjust: dot.forcedColorAdjust,
         borderWidth: parseFloat(cs.borderTopWidth),
-        hotBg: el.classList.contains('hot') ? after.backgroundColor : null,
-        hotAdjust: el.classList.contains('hot') ? after.forcedColorAdjust : null,
+        bonusText: bonus?.textContent ?? null,
+        bonusBorder: bonus ? parseFloat(getComputedStyle(bonus).borderTopWidth) : null,
       };
     }));
+    // The colour dot keeps its real colour; the button around it shows the selection with a system colour border.
     expect(swatchInfo.every(s => s.adjust === 'none')).toBe(true);
     expect(new Set(swatchInfo.map(s => s.bg)).size).toBeGreaterThan(2);
     const selected = swatchInfo.find(s => s.pressed)!;
     const unselected = swatchInfo.find(s => !s.pressed)!;
     expect(selected.borderWidth).toBeGreaterThan(unselected.borderWidth);
+    // The trending swatch says its bonus in text, outlined so it reads as a badge.
     const hot = swatchInfo.find(s => s.hot)!;
-    expect(hot.hotAdjust).toBe('none');
-    expect(hot.hotBg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(hot.bonusText).toMatch(/^\+\d+%/);
+    expect(hot.bonusBorder).toBeGreaterThanOrEqual(1);
   });
 
   test('in-game motion preference overrides system prefers-reduced-motion in both directions', async ({ page, isMobile }) => {
@@ -455,14 +456,27 @@ test.describe('keyboard', () => {
     await expect(saveDlg).toBeHidden();
     await expect(settingsBtn).toBeFocused();
 
-    // Price editor: adjust with button and reset draft with Escape (manual pricing).
+    // Sales opens from the keyboard (stock tile, then Go to Sales), and Escape drops an unsaved price draft, closes the
+    // dialog and gives the focus back to the stock tile.
     await page.evaluate(save => window.__drk!.load(save), JSON.stringify({ ...createState(), goal: 1, total: 10 }));
+    const stock = page.locator('[data-pop=stock]:visible');
+    const openSalesByKeyboard = async () => {
+      await stock.focus();
+      await page.keyboard.press('Enter');
+      await page.locator('.hud-pop.pop-stock .pop-go').press('Enter');
+      await expect(page.getByRole('dialog', { name: /^Sales: / }).getByRole('button', { name: 'Close Sales' })).toBeFocused();
+    };
+    await openSalesByKeyboard();
     const priceInput = page.locator('.price-form input');
-    await priceInput.focus();
     const before = await priceInput.inputValue();
     await priceInput.fill('99.99');
     await page.keyboard.press('Escape');
+    await expect(priceInput).toBeHidden();
+    await expect(stock).toBeFocused();
+    await openSalesByKeyboard();
     await expect(priceInput).toHaveValue(before);
+    await page.keyboard.press('Escape');
+    await expect(priceInput).toBeHidden();
 
     // Research tree: filter, search, and prerequisite jump work via keyboard.
     await loadStage(page, 'research');

@@ -70,6 +70,8 @@ export const dialogsTexts = {
   sFile: 'From file',
   sLoad: 'Load',
   sBad: 'That does not look like a valid save.',
+  sUnsupportedVersion: 'This version of the game cannot load that save. Update the game or use the version that created it.',
+  sInvalidProgress: 'This save contains progress data the game cannot read. Try another backup.',
   sOk: 'Save loaded.',
   sClose: 'Close',
   accept: 'Accept',

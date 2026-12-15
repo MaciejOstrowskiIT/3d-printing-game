@@ -70,6 +70,8 @@ export const dialogsTexts = {
   sFile: 'Z pliku',
   sLoad: 'Wczytaj',
   sBad: 'To nie wygląda na poprawny zapis.',
+  sUnsupportedVersion: 'Ta wersja gry nie może wczytać tego zapisu. Zaktualizuj grę lub użyj wersji, w której powstał zapis.',
+  sInvalidProgress: 'Gra nie może odczytać danych postępu z tego zapisu. Spróbuj użyć innej kopii zapasowej.',
   sOk: 'Zapis wczytany.',
   sClose: 'Zamknij',
   accept: 'Przyjmij',

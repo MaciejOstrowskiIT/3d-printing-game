@@ -12,6 +12,9 @@ test('Pages app has an installable manifest and starts a game with the network o
   expect(installabilityErrors).toEqual([]);
   await cdp.detach();
 
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Printworks');
+  await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
+
   await context.setOffline(true);
   await page.reload();
   // First visits to these chunks happen after disconnecting. The worker must have cached them at install.
@@ -135,4 +138,37 @@ test('Pages displays a styled reload button when an update is waiting', async ({
   await expect(banner).toHaveCSS('bottom', isMobile ? '94px' : '16px');
   await reload.click();
   await expect(page.locator('html')).toHaveAttribute('data-worker-message', 'activate-update');
+});
+
+test('Pages manifest ships maskable icon, description, screenshots and precaches them', async ({ request }) => {
+  const manifestRes = await request.get('/manifest.webmanifest');
+  expect(manifestRes.status()).toBe(200);
+  const manifest = await manifestRes.json() as {
+    description?: string;
+    orientation?: string;
+    icons: { src: string; sizes: string; type: string; purpose?: string }[];
+    screenshots: { src: string; sizes: string; type: string; form_factor?: string }[];
+  };
+
+  expect(manifest.description?.trim().length).toBeGreaterThan(20);
+  expect(manifest.orientation).toBe('any');
+  expect(manifest.icons.some(i => i.purpose === 'maskable')).toBe(true);
+  expect(manifest.icons.some(i => i.purpose === 'any')).toBe(true);
+
+  const formFactors = new Set(manifest.screenshots.map(s => s.form_factor));
+  expect(formFactors.has('narrow')).toBe(true);
+  expect(formFactors.has('wide')).toBe(true);
+
+  const listedAssets = [...manifest.icons, ...manifest.screenshots];
+  for (const asset of listedAssets) {
+    const res = await request.get('/' + asset.src);
+    expect(res.status(), asset.src).toBe(200);
+    expect(res.headers()['content-type']?.split(';')[0].trim(), asset.src).toBe(asset.type);
+  }
+
+  const worker = await (await request.get('/sw.js')).text();
+  const precache: string[] = JSON.parse(worker.match(/^const files = (.+);$/m)![1]);
+  for (const asset of listedAssets) {
+    expect(precache, asset.src).toContain(asset.src);
+  }
 });

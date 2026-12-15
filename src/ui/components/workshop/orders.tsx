@@ -11,7 +11,7 @@ import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { count, clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
 import { notifications } from '../../notifications';
 import { platform } from '../../platform';
-import { act, mobileView, ui, useS } from '../../store';
+import { act, ui, useS } from '../../store';
 import { Meter } from '../common';
 import { RewardedButton } from '../RewardedOffer';
 
@@ -43,10 +43,9 @@ export const URGENT_SECONDS = 15;
  *  sets it back to 0 once it has done so. */
 export const ordersFocus = signal(0);
 
-/** Opens the Workshop (Production view on a phone) and scrolls to the Orders card. */
+/** Opens the Workshop and scrolls to the Orders card. */
 export function showOrdersCard() {
   ui(s => { s.tab = 'w'; });
-  mobileView.value = 'p';
   ordersFocus.value++;
 }
 
@@ -187,12 +186,12 @@ export function Orders() {
   );
 }
 
-/** The card's place: inside the Workshop on a wide screen, or (`top`) above the side panel and the HUD on a phone,
- *  where only the Production view shows it. Exactly one of the two renders, so there is one card in the page. */
+/** The card's place: inside the Workshop on a wide screen, or (`top`) above the side panel and the HUD on a phone.
+ *  Exactly one of the two renders, so there is one card in the page. */
 export function OrdersSlot({ top = false }: { top?: boolean }) {
   const isWide = useWide();
   const workshop = useS(s => s.tab === 'w' && ordersShown(s));
-  if (top) return !isWide && workshop && mobileView.value === 'p' ? <div class="orders-top"><Orders /></div> : null;
+  if (top) return !isWide && workshop ? <div class="orders-top"><Orders /></div> : null;
   return isWide ? <Orders /> : null;
 }
 
@@ -219,6 +218,3 @@ export function OrdersLinks() {
     </>
   );
 }
-
-/** Whether an offer waits for a decision (the phone dock marks Production while the player is in Sales). */
-export const offerWaiting = (s: GameState) => s.ph === 1 && !!s.ord && !s.ord.acc;

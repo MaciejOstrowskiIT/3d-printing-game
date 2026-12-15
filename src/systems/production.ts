@@ -17,8 +17,10 @@ import { polishPremium } from './qualityPolish';
 export function make(s: GameState, ctx: Ctx, n: number, premium = s.precision ? BAL.precisionPremium : 0, cost: number | null = null, m = model(s)) {
   s.total += n;
   if (s.ph === 2) { s.inv += n; return; }
-  s.madeBy[m.id] = (s.madeBy[m.id] ?? 0) + n / m.seconds;
-  modelStock(s, m.id).printed += n / m.seconds;
+  // Completed work consists of whole pieces, even when seconds per piece is fractional.
+  const pieces = Math.round(n / m.seconds);
+  s.madeBy[m.id] = (s.madeBy[m.id] ?? 0) + pieces;
+  modelStock(s, m.id).printed += pieces;
   const cure = typeOf(m).cure;
   if (cure > 0) { queueCuring(s, m, n, premium, cost, cure); return; }
   deliver(s, ctx, n, premium, cost, m);
@@ -41,9 +43,11 @@ export function deliver(s: GameState, ctx: Ctx, n: number, premium: number, cost
   const total = n;
   n = fillOrder(s, ctx, m.id, n, cost);
   if (cost !== null && total > 0) cost *= n / total;
-  if (n > 0) premium = polishPremium(s, Math.round(n / m.seconds), premium);
-  putPieces(s, m.id, n / m.seconds, premium, cost);
-  if (n > 0) recordStockOutput(s, m.id, n / m.seconds);
+  const pieces = Math.round(n / m.seconds);
+  if (pieces === 0) return;
+  premium = polishPremium(s, pieces, premium);
+  putPieces(s, m.id, pieces, premium, cost);
+  recordStockOutput(s, m.id, pieces);
 }
 
 export function buySpool(s: GameState, id = s.materialId, grams = s.spoolG): boolean {

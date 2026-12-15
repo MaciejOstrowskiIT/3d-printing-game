@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent } from '@testing-library/preact';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createState } from '../src/core/state';
 import { renderHealthyApp, setupAppRenderTests } from './uiHarness';
 
@@ -47,7 +47,79 @@ describe('resource chip panels', () => {
     const c = renderHealthyApp(state(), 'en');
     fireEvent.click(chip(c, 'Funds'));
     expect(c.querySelector('.hud-pop')).not.toBeNull();
+    expect(c.querySelector('.hud-pop-scrim')).toBeNull();
+    expect(c.querySelector('.hud-pop')?.getAttribute('aria-modal')).toBeNull();
     expect(c.textContent).not.toContain('Line time');
     expect(c.textContent).toContain('Total playtime');
+  });
+});
+
+describe('phone HUD sheet backdrop', () => {
+  const stubMatchMedia = (mobile: boolean) => {
+    const original = window.matchMedia;
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      media,
+      matches: media === '(max-width: 820px)' ? mobile : media === '(prefers-reduced-motion: reduce)',
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    return () => vi.stubGlobal('matchMedia', original);
+  };
+
+  let restoreMedia: (() => void) | undefined;
+  afterEach(() => {
+    restoreMedia?.();
+    restoreMedia = undefined;
+  });
+
+  it('renders a scrim only while a sheet is open on phone width, closes on click, and restores focus', () => {
+    restoreMedia = stubMatchMedia(true);
+    const c = renderHealthyApp(state(), 'en');
+    expect(c.querySelector('.hud-pop-scrim')).toBeNull();
+
+    const funds = chip(c, 'Funds');
+    funds.focus();
+    fireEvent.click(funds);
+
+    const panel = c.querySelector('.hud-pop.pop-funds');
+    const scrim = c.querySelector('.hud-pop-scrim');
+    expect(panel).not.toBeNull();
+    expect(panel?.getAttribute('aria-modal')).toBe('true');
+    expect(scrim).not.toBeNull();
+    expect(scrim?.getAttribute('aria-hidden')).toBe('true');
+    expect(document.activeElement?.closest('.hud-pop')).toBe(panel);
+
+    fireEvent.click(scrim!);
+    expect(c.querySelector('.hud-pop')).toBeNull();
+    expect(c.querySelector('.hud-pop-scrim')).toBeNull();
+    expect(document.activeElement).toBe(funds);
+  });
+
+  it('closes a phone sheet on Escape and returns focus to the bell opener', () => {
+    restoreMedia = stubMatchMedia(true);
+    const c = renderHealthyApp(state(), 'en');
+    const bell = c.querySelector<HTMLElement>('.hud-notif .chip.notif')!;
+    bell.focus();
+    fireEvent.click(bell);
+
+    expect(c.querySelector('.hud-pop.pop-notif')).not.toBeNull();
+    expect(c.querySelector('.hud-pop-scrim')).not.toBeNull();
+    expect(document.activeElement?.closest('.hud-pop')).not.toBeNull();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(c.querySelector('.hud-pop')).toBeNull();
+    expect(c.querySelector('.hud-pop-scrim')).toBeNull();
+    expect(document.activeElement).toBe(bell);
+  });
+
+  it('does not render a scrim or aria-modal on desktop width', () => {
+    restoreMedia = stubMatchMedia(false);
+    const c = renderHealthyApp(state(), 'en');
+    hover(chip(c, 'Funds'));
+
+    const panel = c.querySelector('.hud-pop.pop-funds');
+    expect(panel).not.toBeNull();
+    expect(panel?.getAttribute('aria-modal')).toBeNull();
+    expect(c.querySelector('.hud-pop-scrim')).toBeNull();
   });
 });

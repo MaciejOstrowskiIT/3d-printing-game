@@ -3,10 +3,11 @@ import { hudTexts as en } from '../content/i18n/en/hud';
 import { surveysUnlocked } from '../systems/beltSurvey';
 import { researchUnlocked } from '../systems/research';
 import { racksUnlocked } from '../systems/serverRacks';
-import { openHudPanel, phoneLayout } from './components/hud/goTo';
+import { openHudPanel } from './components/hud/goTo';
 import { ordersShown, showOrdersCard } from './components/workshop/orders';
+import { openSales } from './components/workshop/salesPick';
 import { reducedMotion } from './i18n';
-import { game, mobileView, ui } from './store';
+import { game, ui } from './store';
 import { MAIN_PANEL_ID } from './tablist';
 
 export type NoteTarget =
@@ -27,10 +28,9 @@ const inboxTarget: NoteTargetDef = {
   short: [pl.notifGo, en.notifGo],
 };
 
-function goToCard(selector: string, tab: 'w' | 'r' = 'w', view: 'p' | 's' = 'p', controls = 'button:enabled') {
-  if (tab === 'w' && phoneLayout()) mobileView.value = view;
+function goToCard(selector: string, tab: 'w' | 'r' = 'w', controls = 'button:enabled') {
   ui(s => { s.tab = tab; });
-  // Give the tab and phone view time to render before looking for the card.
+  // Give the tab time to render before looking for the card.
   requestAnimationFrame(() => {
     const card = document.getElementById(MAIN_PANEL_ID)?.querySelector<HTMLElement>(selector);
     if (!card) {
@@ -87,9 +87,7 @@ export const NOTE_TARGETS: Record<NoteTarget, NoteTargetDef> = {
     short: [pl.notifGoPower, en.notifGoPower],
   },
   sales: {
-    go: () => game.s.ph === 1 && game.s.goal >= 1
-      ? goToCard('.workshop-sales', 'w', 's', '.sw button:enabled')
-      : inboxTarget.go(),
+    go: () => game.s.ph === 1 && game.s.goal >= 1 ? openSales() : inboxTarget.go(),
     label: [pl.notifOpenSales, en.notifOpenSales],
     short: [pl.notifGoSales, en.notifGoSales],
   },
@@ -114,7 +112,7 @@ export const NOTE_TARGETS: Record<NoteTarget, NoteTargetDef> = {
     short: [pl.notifGoRacks, en.notifGoRacks],
   },
   space: {
-    go: () => game.s.ph === 2 ? goToCard('.space-belt', 'w', 'p', '.buy:enabled') : inboxTarget.go(),
+    go: () => game.s.ph === 2 ? goToCard('.space-belt', 'w', '.buy:enabled') : inboxTarget.go(),
     label: [pl.notifOpenSpace, en.notifOpenSpace],
     short: [pl.notifGoSpace, en.notifGoSpace],
   },

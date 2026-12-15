@@ -8,6 +8,49 @@ import { validSave } from './saveValidation';
 
 type Migration = (raw: Record<string, unknown>) => void;
 
+class UnsupportedSaveVersion extends Error {}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+function repairPieceCount(count: number): number {
+  if (typeof count !== 'number' || count < 0) return count;
+  const whole = Math.round(count);
+  return Number.isSafeInteger(whole) && Math.abs(count - whole) <= 1e-6 ? whole : count;
+}
+
+/** Older builds divided completed CoreXY work by 0.8, leaving fractions in whole-piece counters. */
+function repairCorexyCounts(s: GameState) {
+  const id = 'speedFigurine';
+  const lot = isRecord(s.modelStock) ? s.modelStock[id] : undefined;
+  const produced = isRecord(s.madeBy) ? s.madeBy[id] : undefined;
+  if (isRecord(lot)) {
+    s.modelStock = { ...s.modelStock, [id]: {
+      ...lot, pieces: repairPieceCount(lot.pieces), printed: repairPieceCount(lot.printed),
+      ...(lot.knownCostPieces === undefined ? {} : { knownCostPieces: repairPieceCount(lot.knownCostPieces) }),
+    } };
+  }
+  if (isRecord(s.orderStock) && Object.hasOwn(s.orderStock, id)) {
+    s.orderStock = { ...s.orderStock, [id]: repairPieceCount(s.orderStock[id]) };
+  }
+  if (typeof produced === 'number' && produced > 0) {
+    s.madeBy = { ...s.madeBy, [id]: repairPieceCount(produced) };
+  }
+  if (isRecord(lot) || (typeof produced === 'number' && produced > 0)) s.sold = repairPieceCount(s.sold);
+  if (Array.isArray(s.finance)) {
+    s.finance = s.finance.map(period => {
+      const models = period?.models;
+      const row = isRecord(models) ? models[id] : undefined;
+      if (!isRecord(row)) return period;
+      return { ...period, models: { ...models, [id]: {
+        ...row, pieces: repairPieceCount(row.pieces),
+        ...(row.stocked === undefined ? {} : { stocked: repairPieceCount(row.stocked) }),
+        ...(row.shipped === undefined ? {} : { shipped: repairPieceCount(row.shipped) }),
+      } } };
+    });
+  }
+}
+
 /** Save migrations. Key = version being migrated from. Append new ones, never edit old ones. */
 const MIGRATIONS: Record<number, Migration> = {
   // v3 (single-file version) had no v field and not every save stored the failed-order counter.
@@ -48,13 +91,14 @@ export function migrate(raw: unknown): GameState {
   if (!raw || typeof raw !== 'object') return createState();
   const r = { ...(raw as Record<string, unknown>) };
   let v = typeof r.v === 'number' ? r.v : 3;
-  if (!Number.isInteger(v) || v < 3 || v > SAVE_VERSION) throw new Error('Unsupported save version');
+  if (!Number.isInteger(v) || v < 3 || v > SAVE_VERSION) throw new UnsupportedSaveVersion('Unsupported save version');
   while (v < SAVE_VERSION) { MIGRATIONS[v]?.(r); v++; }
   const hadAchievements = Array.isArray(r.ach);
   const hadStory = Array.isArray(r.story);
   const defaults = createState();
   const knownFields = Object.entries(r).filter(([key]) => Object.hasOwn(defaults, key));
   const s = { ...defaults, ...Object.fromEntries(knownFields) } as GameState;
+  repairCorexyCounts(s);
   if (!validSave(s, defaults)) throw new Error('Invalid saved progress');
   // Older lines with Self-replication cannot distinguish manual and automatic builds.
   if (!Object.hasOwn(r, 'autoDroneBuilt')) s.autoDroneBuilt = s.done.includes('autobud');
@@ -91,16 +135,33 @@ const fromBase64 = (b64: string) => new TextDecoder().decode(Uint8Array.from(ato
 /** A portable text code for moving a save between browsers or devices. */
 export const exportSave = (s: GameState) => EXPORT_PREFIX + toBase64(serialize(s));
 
-/** Parses a save code (or raw save JSON). Returns null for anything that does not look like a save. */
-export function importSave(text: string): GameState | null {
+type SaveImportResult =
+  | { ok: true; state: GameState }
+  | { ok: false; reason: 'unrecognized' | 'incomplete' | 'unsupportedVersion' | 'invalidProgress' };
+
+/** Parses a portable code or raw save JSON and reports why it could not be loaded. */
+export function readSaveImport(text: string): SaveImportResult {
   const code = text.trim();
-  if (!code) return null;
+  const portable = code.startsWith(EXPORT_PREFIX);
+  let raw: unknown;
   try {
-    const json = code.startsWith(EXPORT_PREFIX) ? fromBase64(code.slice(EXPORT_PREFIX.length).replace(/\s+/g, '')) : code;
-    const raw = JSON.parse(json) as Record<string, unknown>;
-    if (!raw || typeof raw !== 'object' || typeof raw.total !== 'number' || !Array.isArray(raw.done)) return null;
-    return migrate(raw);
+    raw = JSON.parse(portable ? fromBase64(code.slice(EXPORT_PREFIX.length).replace(/\s+/g, '')) : code);
   } catch {
-    return null;
+    return { ok: false, reason: portable ? 'incomplete' : 'unrecognized' };
   }
+  if (!isRecord(raw) || !Object.hasOwn(raw, 'total') || !Object.hasOwn(raw, 'done')) {
+    return { ok: false, reason: 'unrecognized' };
+  }
+  if (typeof raw.total !== 'number' || !Array.isArray(raw.done)) return { ok: false, reason: 'invalidProgress' };
+  try {
+    return { ok: true, state: migrate(raw) };
+  } catch (error) {
+    return { ok: false, reason: error instanceof UnsupportedSaveVersion ? 'unsupportedVersion' : 'invalidProgress' };
+  }
+}
+
+/** Parses a save code (or raw save JSON). Returns null when it cannot be loaded. */
+export function importSave(text: string): GameState | null {
+  const result = readSaveImport(text);
+  return result.ok ? result.state : null;
 }

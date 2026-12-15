@@ -22,10 +22,6 @@
     right: calc(var(--frame-gutter, 0px) + 16px);
   }
 
-  .app .alpha-badge {
-    right: calc(var(--frame-gutter) + 6px);
-  }
-
   .app .staging-tag {
     left: calc(var(--frame-gutter) + 8px);
   }

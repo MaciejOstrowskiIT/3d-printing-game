@@ -73,3 +73,174 @@ export function glide(g: Glide, target: number, jump: boolean, dt: number, rate:
  *  spokes would seem to stand still or turn backwards. */
 export const SPOOL_MAX = 420;
 export const spoolSpeed = (layersPerSecond: number, spin: number) => Math.min(SPOOL_MAX, layersPerSecond * 40 * spin);
+
+/** Ease rates (per second) for head jumps: between layers, approaching the bed from park, and returning to park. */
+export const EASE_LAYER = 16;
+export const EASE_APPROACH = 18;
+export const EASE_PARK = 5;
+/** Head offset (SVG units on each axis) below which an approach is finished and extrusion begins. */
+export const APPROACH_EPS = 1;
+/** Idle seconds with no work before the head lifts to park, so rapid manual clicks do not bounce it. */
+export const PARK_DELAY = 0.5;
+
+export interface HeadState {
+  x: Glide;
+  y: Glide;
+  layer: number;
+  /** True when the head is parked (or moving to park); false when positioned over the print bed. */
+  parked: boolean;
+  /** True while gliding down from parked to the layer's start edge; extrusion waits until the offset is small. */
+  approaching: boolean;
+  /** Ease rate currently governing the glide offset. */
+  ease: number;
+  /** Seconds spent idle (no work, not ejecting) since the head was last over the bed. */
+  idle: number;
+}
+
+export const headStateAt = (x = 210, y = 40): HeadState => ({
+  x: glideAt(x),
+  y: glideAt(y),
+  layer: 0,
+  parked: true,
+  approaching: false,
+  ease: EASE_PARK,
+  idle: PARK_DELAY,
+});
+
+export interface HeadStep {
+  hx: number;
+  hy: number;
+  /** True when plastic was extruded during this step (head reached the bed and work advanced). */
+  extruding: boolean;
+  /** Seconds of this step spent extruding (0 while approaching or idle). */
+  extrudeDt: number;
+  /** True when the piece finished its last layer during this step. */
+  finished: boolean;
+}
+
+/** Advances the head and print position by `dt` seconds. When starting or resuming from parked, the head approaches
+ *  the layer's start edge at EASE_APPROACH and extrusion waits until both axes are within APPROACH_EPS; any leftover
+ *  time in the arrival frame is spent printing, keeping the result independent of frame rate. */
+export function stepHeadPrint(
+  p: PrintPos,
+  h: HeadState,
+  widths: readonly number[],
+  dt: number,
+  speed: (width: number) => number,
+  ejecting: boolean,
+): HeadStep {
+  const stepDt = Math.max(0, dt);
+  // Ejecting or standing finished: park immediately.
+  if (ejecting || p.layer >= widths.length) {
+    const jump = !h.parked || p.layer !== h.layer;
+    if (!h.parked) { h.parked = true; h.approaching = false; h.ease = EASE_PARK; }
+    h.idle = PARK_DELAY;
+    h.layer = p.layer;
+    const [tx, ty] = headTarget(widths, p.layer, p.x, false);
+    return {
+      hx: glide(h.x, tx, jump, stepDt, h.ease),
+      hy: glide(h.y, ty, jump, stepDt, h.ease),
+      extruding: false, extrudeDt: 0, finished: false,
+    };
+  }
+
+  // Idle mid-piece: hold over the bed for PARK_DELAY before lifting to park.
+  if (p.work <= 0) {
+    h.approaching = false;
+    if (!h.parked) {
+      const left = PARK_DELAY - h.idle;
+      const [bx, by] = headTarget(widths, p.layer, p.x, true);
+      const layerJump = p.layer !== h.layer;
+      if (layerJump) h.ease = EASE_LAYER;
+      h.layer = p.layer;
+      if (stepDt < left) {
+        h.idle += stepDt;
+        return {
+          hx: glide(h.x, bx, layerJump, stepDt, h.ease),
+          hy: glide(h.y, by, layerJump, stepDt, h.ease),
+          extruding: false, extrudeDt: 0, finished: false,
+        };
+      }
+      if (left > 0) {
+        glide(h.x, bx, layerJump, left, h.ease);
+        glide(h.y, by, layerJump, left, h.ease);
+      }
+      const parkDt = stepDt - Math.max(0, left);
+      h.idle = PARK_DELAY;
+      h.parked = true;
+      h.ease = EASE_PARK;
+      const [px, py] = headTarget(widths, p.layer, p.x, false);
+      return {
+        hx: glide(h.x, px, true, parkDt, h.ease),
+        hy: glide(h.y, py, true, parkDt, h.ease),
+        extruding: false, extrudeDt: 0, finished: false,
+      };
+    }
+    const jump = p.layer !== h.layer;
+    h.layer = p.layer;
+    const [px, py] = headTarget(widths, p.layer, p.x, false);
+    return {
+      hx: glide(h.x, px, jump, stepDt, h.ease),
+      hy: glide(h.y, py, jump, stepDt, h.ease),
+      extruding: false, extrudeDt: 0, finished: false,
+    };
+  }
+
+  // Work queued: approach from park if needed, then extrude for the remaining time.
+  h.idle = 0;
+  if (h.parked) {
+    h.parked = false;
+    h.ease = EASE_APPROACH;
+    h.layer = p.layer;
+    const [sx, sy] = headTarget(widths, p.layer, p.x, true);
+    glide(h.x, sx, true, 0, h.ease);
+    glide(h.y, sy, true, 0, h.ease);
+    h.approaching = Math.max(Math.abs(h.x.off), Math.abs(h.y.off)) > APPROACH_EPS;
+  }
+
+  let printDt = stepDt;
+  if (h.approaching) {
+    const [sx, sy] = headTarget(widths, p.layer, p.x, true);
+    const dist = Math.max(Math.abs(h.x.off), Math.abs(h.y.off));
+    if (dist <= APPROACH_EPS) {
+      h.approaching = false;
+    } else {
+      const need = Math.log(dist / APPROACH_EPS) / h.ease;
+      if (need >= stepDt) {
+        return {
+          hx: glide(h.x, sx, false, stepDt, h.ease),
+          hy: glide(h.y, sy, false, stepDt, h.ease),
+          extruding: false, extrudeDt: 0, finished: false,
+        };
+      }
+      glide(h.x, sx, false, need, h.ease);
+      glide(h.y, sy, false, need, h.ease);
+      h.approaching = false;
+      printDt = stepDt - need;
+    }
+  }
+
+  const finished = stepPrint(p, widths, printDt, speed);
+  if (finished) {
+    h.parked = true;
+    h.ease = EASE_PARK;
+    h.idle = PARK_DELAY;
+    h.layer = p.layer;
+    const [px, py] = headTarget(widths, p.layer, 0, false);
+    return {
+      hx: glide(h.x, px, true, printDt, h.ease),
+      hy: glide(h.y, py, true, printDt, h.ease),
+      extruding: true, extrudeDt: printDt, finished: true,
+    };
+  }
+
+  const jump = p.layer !== h.layer;
+  if (jump) h.ease = EASE_LAYER;
+  h.layer = p.layer;
+  const [tx, ty] = headTarget(widths, p.layer, p.x, true);
+  return {
+    hx: glide(h.x, tx, jump, printDt, h.ease),
+    hy: glide(h.y, ty, jump, printDt, h.ease),
+    extruding: true, extrudeDt: printDt, finished: false,
+  };
+}

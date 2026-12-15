@@ -1,9 +1,9 @@
 import { expect } from '@playwright/test';
 import { createState } from '../../src/core/state';
 import { newPeriod, PERIOD_SECONDS } from '../../src/systems/workshopStats';
-import { test } from '../helpers';
+import { openSales, test } from '../helpers';
 
-test('shows price advice and compares demand with the same model a minute ago', async ({ page, isMobile }) => {
+test('shows price advice and compares demand with the same model a minute ago', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#debug');
   await page.waitForFunction(() => Boolean(window.__drk?.advanceBot));
@@ -14,7 +14,7 @@ test('shows price advice and compares demand with the same model a minute ago', 
       window.__drk!.advanceBot!(0);
       window.__drk!.load(save);
     }, save);
-    if (isMobile) await page.locator('.dock').getByRole('button', { name: 'Sales', exact: true }).click();
+    await openSales(page);
   };
 
   await load(state);

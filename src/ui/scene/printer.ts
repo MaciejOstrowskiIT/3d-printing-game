@@ -5,7 +5,7 @@ import type { GameState } from '../../core/state';
 import { rateOn } from '../../systems/fleet';
 import { frameGate, steadyGate } from '../frameCap';
 import { motionEffect, t } from '../i18n';
-import { glide, glideAt, headTarget, layerSpeed, spoolSpeed, stepPrint } from './printerMotion';
+import { headStateAt, layerSpeed, PARK_DELAY, spoolSpeed, stepHeadPrint } from './printerMotion';
 import { STACK_MAX, spoolSpin, stackSize, turboPress, turboStep, type Turbo } from './printerTurbo';
 
 /** Printer close-up SVG. Elements tagged with data-p are driven by the animation. */
@@ -65,9 +65,8 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts
   let VW: number[] = [], NL = 0, layers: SVGElement[] = [], minis: SVGElement[] = [], miniLayers: SVGElement[] = [], mdl = '';
   // stack: finished prints piled beside the machine at high rates; leave: seconds left of the pile sliding away.
   const A = { layer: 0, x: 0, work: 0, eject: 0, rot: 0, last: performance.now(), col: -1, stack: 0, leave: 0 };
-  // The nozzle position eases out jumps (new layer, parking) and follows steady motion exactly.
-  const HX = glideAt(210), HY = glideAt(40);
-  const was = { layer: 0, active: false, ease: 5 };
+  // The nozzle position eases out jumps (new layer, approach, parking) and follows steady motion exactly.
+  const H = headStateAt(210, 40);
   const T: Turbo = { charge: 0 };
   const applyShape = (id: string, shape: number[]) => {
     mdl = id; VW = shape; NL = shape.length;
@@ -85,6 +84,7 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts
     minis = [...stack.children] as SVGElement[];
     miniLayers = [...stack.querySelectorAll('rect')] as SVGElement[];
     A.layer = 0; A.x = 0; A.work = Math.min(A.work, NL); A.col = -1; A.stack = 0; A.leave = 0; A.eject = 0;
+    H.parked = true; H.approaching = false; H.idle = PARK_DELAY;
   };
   const applyColor = (i: number) => {
     const C = COLORS[i] ?? COLORS[0];
@@ -125,8 +125,8 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts
     A.eject = 0; A.layer = NL; A.x = 0;
     unset(vase, 'transform'); put(vase, 'opacity', '1');
     for (let i = 0; i < NL; i++) drawLayer(i, 1);
-    Object.assign(HX, glideAt(210)); Object.assign(HY, glideAt(0));
-    was.layer = NL; was.active = false; was.ease = 5;
+    Object.assign(H, headStateAt(210, 0));
+    H.layer = NL;
     put(gantry, 'transform', 'translate(0 0)');
     put(head, 'transform', 'translate(50.0 0)');
     put(filpath, 'd', 'M270 32 C 300 40, 300 70, 210.0 58');
@@ -155,8 +155,9 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts
     const r = sp ? 1e6 : rate1(s);
     // Print speed follows the production rate; it only changes the speed, never the position reached so far.
     const speed = (w: number) => layerSpeed(r, A.work, w);
-    let printing = false, v = 0;
+    let ejecting = false;
     if (A.eject > 0) {
+      ejecting = true;
       A.eject -= dt;
       const k = Math.max(0, A.eject / 0.4);
       put(vase, 'transform', `translate(${((1 - k) * 70).toFixed(1)} 0)`);
@@ -167,25 +168,18 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts
         if (cap > 0 && A.leave <= 0 && ++A.stack >= cap) A.leave = 0.5;
       }
     } else if (A.layer >= NL) {
+      ejecting = true;
       // A finished piece left standing (after reduced motion) goes once there is new work.
       if (A.work > 0) A.eject = 0.4;
-    } else if (A.work > 0) {
-      printing = true;
-      v = speed(VW[A.layer]);
-      if (stepPrint(A, VW, dt, speed)) { A.eject = 0.4; A.x = 0; }
     }
+    const v = !ejecting && A.work > 0 && A.layer < NL ? speed(VW[A.layer]) : 0;
+    const step = stepHeadPrint(A, H, VW, dt, speed, ejecting);
+    if (step.finished) { A.eject = 0.4; A.x = 0; }
     for (let i = 0; i < NL; i++) drawLayer(i, i < A.layer ? 1 : i === A.layer && A.eject <= 0 ? A.x : 0);
-    const active = printing && A.eject <= 0 && A.layer < NL;
-    const [tx, ty] = headTarget(VW, A.layer, A.x, active);
-    // A new layer or a start/stop moves the target in one step; the glide turns that into motion (quick between
-    // layers, slower to and from the parking spot). The pace set by a jump holds until the next one.
-    const jump = A.layer !== was.layer || active !== was.active;
-    if (jump) was.ease = active && was.active ? 16 : 5;
-    was.layer = A.layer; was.active = active;
-    drawHead(glide(HX, tx, jump, dt, was.ease), glide(HY, ty, jump, dt, was.ease));
-    put(glow, 'opacity', printing ? (0.5 + 0.3 * Math.sin(now / 60)).toFixed(2) : '0');
+    drawHead(step.hx, step.hy);
+    put(glow, 'opacity', step.extruding ? (0.5 + 0.3 * Math.sin(now / 60)).toFixed(2) : '0');
     turboStep(T, dt);
-    if (printing) A.rot = (A.rot + spoolSpeed(v, spoolSpin(T.charge)) * dt) % 360;
+    if (step.extruding) A.rot = (A.rot + spoolSpeed(v, spoolSpin(T.charge)) * step.extrudeDt) % 360;
     put(spool, 'transform', `rotate(${A.rot.toFixed(1)} 292 40)`);
     put(turbo, 'opacity', Math.min(1, T.charge * 5).toFixed(2));
     put(turboFill, 'width', (160 * T.charge).toFixed(1));

@@ -14,5 +14,7 @@ export const tutorialTexts = {
   tutContinue: 'Kontynuuj samouczek',
   tutOpenFilament: 'Każda figurka zużywa filament. Dotknij kafelka Filament, aby otworzyć panel.',
   tutOpenEmptyFilament: 'Gdy filament się kończy, kafelek czerwienieje, a drukarki stają. Dotknij kafelka Filament.',
+  tutFindSales: 'Klienci kupują sami, a cenę ustawiasz w Sprzedaży: niższa cena to więcej klientów. Otwórz Sprzedaż podświetlonym przyciskiem i poczekaj na pierwszą sprzedaż.',
+  tutOpenSales: 'Przejdź do sprzedaży podświetlonym przyciskiem.',
   tutBuySpool: 'Kup jedną szpulę podświetlonym przyciskiem.',
 };

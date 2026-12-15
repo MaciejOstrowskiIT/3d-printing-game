@@ -6,7 +6,8 @@ import.meta.glob(['./styles/[0-9][0-9]-*.css', '!./styles/13-debug-menu.css'], {
 import { PagesUpdate, startPagesUpdates } from './ui/components/PagesUpdate';
 import { App } from './ui/components/App';
 import { platform } from './ui/platform';
-import { initAnalytics } from './ui/analytics';
+import { initAnalytics, track } from './ui/analytics';
+import { startInstallPrompt } from './platform/installPrompt';
 import { applyConsentHash } from './ui/consent';
 import { reloadPrefs } from './ui/i18n';
 import { reloadUiScale } from './ui/uiScale';
@@ -17,6 +18,7 @@ import { installGoalUnlocks } from './ui/goalUnlocks';
 
 // Apply per-device UI scale before boot/first render so the page never jumps on load.
 reloadUiScale();
+if (__PAGES_PWA__) startInstallPrompt({ onInstalled: () => track('pwa_app_installed') });
 
 async function boot() {
   await platform.init();

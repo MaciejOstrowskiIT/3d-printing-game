@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { fireEvent } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { BAL } from '../src/content/balance';
 import { seededRng, type Ctx } from '../src/core/ctx';
@@ -99,8 +100,9 @@ describe.each(['en', 'pl'] as const)('no countdowns to the next thing (%s)', lan
 
   it('does not say when the colour trend changes', () => {
     const c = renderHealthyApp(shop(), lang);
-    const colours = c.querySelector('.workshop-sales .colors')!;
-    expect(colours.querySelector('.crow')?.textContent).toContain(lang === 'en' ? 'trending: red' : 'modny: ');
+    fireEvent.click(c.querySelector<HTMLElement>('.workshop-sales-button[data-tut=sales]')!);
+    const colours = c.querySelector('.sales-dialog[open] .sales-colour')!;
+    expect(colours.querySelector('.sw .hot .sw-name')?.textContent).toBe(lang === 'en' ? 'red' : 'czerwony');
     expect(colours.textContent).not.toMatch(durations);
   });
 
