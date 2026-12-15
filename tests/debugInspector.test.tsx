@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { computeAccessibleName } from 'dom-accessibility-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { opsCap, printSeconds, model } from '../src/core/formulas';
 import { createState } from '../src/core/state';
 import { Inspector } from '../src/ui/components/debug/Inspector';
 import { formatInspectorNumber } from '../src/ui/debug/inspector';
-import { game, loadDebugState, portableSave } from '../src/ui/store';
+import { debugEdit, game, loadDebugState, portableSave } from '../src/ui/store';
 
 describe('Inspector component', () => {
   beforeEach(() => {
@@ -56,13 +56,31 @@ describe('Inspector component', () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
+  it('preserves an exact input draft and focus through live updates until Set', () => {
+    const { container } = render(<Inspector />);
+    const money = container.querySelector<HTMLInputElement>('#debug-exact-zl')!;
+    const compute = container.querySelector<HTMLInputElement>('#debug-exact-ops')!;
+    money.focus();
+    fireEvent.input(money, { target: { value: '1234.' } });
+    act(() => debugEdit(s => { s.zl = 50; s.ops = 17; }));
+    expect(money.value).toBe('1234.');
+    expect(document.activeElement).toBe(money);
+    expect(compute.value).toBe('17');
+    expect(game.s.zl).toBe(50);
+
+    fireEvent.submit(money.closest('form')!);
+    expect(game.s.zl).toBe(1234);
+    act(() => debugEdit(s => { s.zl = 1240; }));
+    expect(money.value).toBe('1240');
+  });
+
   it('filters fields, applies inline edits, updates derived values and refuses invalid edits', () => {
     loadDebugState({ ...createState(), rep: 5 });
     const { container } = render(<Inspector />);
 
     const search = container.querySelector<HTMLInputElement>('.insp-search')!;
     fireEvent.input(search, { target: { value: 'mem' } });
-    const rows = [...container.querySelectorAll('.insp-fields .insp-row')];
+    const rows = [...container.querySelectorAll('.insp-fields .insp-row:not([hidden])')];
     expect(rows.map(r => r.getAttribute('data-field'))).toEqual(['mem']);
 
     const memInput = container.querySelector<HTMLInputElement>('#debug-field-mem')!;
@@ -113,9 +131,9 @@ describe('Inspector component', () => {
     expect(textarea.readOnly).toBe(true);
     expect(JSON.parse(textarea.value).zl).toBe(321);
 
-    const copyBtn = container.querySelector<HTMLButtonElement>('.insp-copy')!;
+    const copyBtn = [...container.querySelectorAll('button')].find(button => button.textContent === 'Copy state JSON')!;
     fireEvent.click(copyBtn);
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(textarea.value));
-    await vi.waitFor(() => expect(copyBtn.textContent).toBe('Copied'));
+    await vi.waitFor(() => expect(container.querySelector('[role="status"]')?.textContent).toBe('Copied.'));
   });
 });

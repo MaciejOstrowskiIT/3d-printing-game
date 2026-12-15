@@ -63,12 +63,18 @@ export function ownDesign(s: GameState, id: string): UnlockResult {
   return null;
 }
 
-/** Remove a design that no printer uses and that is not the selected one. */
-export function removeDesign(s: GameState, id: string): UnlockResult {
+export function removeDesignReason(s: GameState, id: string): UnlockResult {
   if (!s.mdls.includes(id)) return `${id} is not owned`;
   if (id === DEFAULT_MODEL.id) return 'The starting design cannot be removed';
   if (id === s.mdl) return 'Select another design first';
   if ((s.fleet[id] ?? 0) > 0) return `${id} still has printers assigned`;
+  return null;
+}
+
+/** Remove a design that no printer uses and that is not the selected one. */
+export function removeDesign(s: GameState, id: string): UnlockResult {
+  const reason = removeDesignReason(s, id);
+  if (reason) return reason;
   s.mdls = s.mdls.filter(m => m !== id);
   delete s.fleet[id];
   return null;
@@ -90,20 +96,32 @@ export function addPrinters(s: GameState, typeId: string, count: number): Unlock
   return null;
 }
 
-/** Hire a type's technician, as hireTechnician does without the price. */
-export function hireTech(s: GameState, typeId: string): UnlockResult {
+export function hireTechReason(s: GameState, typeId: string): UnlockResult {
   const type = EXTRA_PRINTER_TYPE[typeId];
   if (!type || type.technician <= 0) return `${typeId} has no technician`;
-  if (s.techs.includes(typeId)) return 'Already hired';
+  return s.techs.includes(typeId) ? 'Already hired' : null;
+}
+
+/** Hire a type's technician, as hireTechnician does without the price. */
+export function hireTech(s: GameState, typeId: string): UnlockResult {
+  const reason = hireTechReason(s, typeId);
+  if (reason) return reason;
   s.techs.push(typeId);
   if (s.brk === 0) s.brkT /= BAL.technicianBreakdown;
+  return null;
+}
+
+export function materialUnlockReason(s: GameState, id: string): UnlockResult {
+  if (!Object.hasOwn(MATERIAL, id)) return `Unknown material: ${id}`;
+  if (s.total < MATERIAL[id].unlockAt) return `${id} unlocks at ${MATERIAL[id].unlockAt} figurines made`;
   return null;
 }
 
 export function setMaterialStock(s: GameState, id: string, grams: number): UnlockResult {
   if (!Object.hasOwn(MATERIAL, id)) return `Unknown material: ${id}`;
   if (!Number.isFinite(grams) || grams < 0) return 'Enter 0 or more grams';
-  if (s.total < MATERIAL[id].unlockAt) return `${id} unlocks at ${MATERIAL[id].unlockAt} figurines made`;
+  const reason = materialUnlockReason(s, id);
+  if (reason) return reason;
   if (id === s.materialId) s.fil = grams;
   else s.materialStock[id] = grams;
   return null;
@@ -113,7 +131,8 @@ export function setMaterialStock(s: GameState, id: string, grams: number): Unloc
 export function switchMaterial(s: GameState, id: string): UnlockResult {
   if (!Object.hasOwn(MATERIAL, id)) return `Unknown material: ${id}`;
   if (s.materialId === id) return `${id} is already active`;
-  if (s.total < MATERIAL[id].unlockAt) return `${id} unlocks at ${MATERIAL[id].unlockAt} figurines made`;
+  const reason = materialUnlockReason(s, id);
+  if (reason) return reason;
   const next = materialStock(s, id);
   s.materialStock[s.materialId] = s.fil;
   delete s.materialStock[id];
