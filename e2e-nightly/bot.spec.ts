@@ -127,6 +127,15 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
       const vp = page.viewportSize();
       await b.click({ timeout: 2000 }).catch(() => note('  click skipped (moved or covered)'));
       await page.waitForTimeout(150);
+      // A dialog or panel that animates in after the click is not a late shift: wait for the finite animations the
+      // click started (at most 1 s; endless ones such as spinners are ignored), then take the settled snapshot. A slow
+      // runner otherwise caught dialogs mid-animation (#575: Settings, Sales).
+      await page.evaluate(() => Promise.race([
+        Promise.all(document.getAnimations()
+          .filter(a => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+          .map(a => a.finished.catch(() => undefined))),
+        new Promise(r => setTimeout(r, 1000)),
+      ])).catch(() => undefined);
       const settled = await snapshotStable(page);
       await page.waitForTimeout(450);
       const later = await snapshotStable(page);

@@ -51,8 +51,9 @@ export function PrintButton({ short }: { short?: boolean }) {
   );
 }
 
-/** Progress of the piece being printed. Only early on, while a piece takes a few seconds: once printing is fast
- *  the bar would just flicker, so it hides (BAL.printProgressMinSeconds). */
+/** Progress of the piece being printed, drawn over the bottom edge of the printer picture. Only early on, while a
+ *  piece takes a few seconds: once printing is fast the bar would just flicker, so it hides
+ *  (BAL.printProgressMinSeconds). As an overlay it takes no layout space, so hiding it moves nothing (#575). */
 export function PrintProgress() {
   const v = useS(printProgress);
   if (v === null) return null;

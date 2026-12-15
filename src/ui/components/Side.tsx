@@ -6,7 +6,7 @@ import { Goal } from './side/goal';
 import { InstallOffer } from './side/install';
 import { Log } from './side/log';
 import { Picture } from './side/picture';
-import { PrintButton, PrintProgress } from './side/printControls';
+import { PrintButton } from './side/printControls';
 import { Settings } from './side/settings';
 import { StationReadout } from './side/station';
 
@@ -25,7 +25,6 @@ export function Side() {
         <Picture onToggleExpand={() => setExpand(!expand)} />
         <h1><bdi>{workshopName || t('title')}</bdi></h1>
         <div class="count"><PrintedCount /><small>{t('printed')}</small></div>
-        <PrintProgress />
         <StationReadout />
       </div>
       <PrintButton />
