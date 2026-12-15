@@ -111,4 +111,7 @@ export const workshopTexts = {
   priceRelative: 'Percentage price adjustments',
   priceDecrease: 'Decrease price by {0}',
   priceIncrease: 'Increase price by {0}',
+  foldModeOn: 'Collapse cards',
+  foldModeOff: 'Expand cards',
+  foldModeTip: 'Collapsible Workshop cards (the same option as in Settings)',
 };

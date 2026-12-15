@@ -10,6 +10,7 @@ import { PrestigeCard } from './Prestige';
 import { Automation } from './workshop/automation';
 import { Energy } from './workshop/energy';
 import { Investments } from './workshop/investments';
+import { FoldModeToggle } from './workshop/fold';
 import { Materials } from './workshop/materials';
 import { PrintQuality } from './workshop/printQuality';
 import { PrinterTypes } from './workshop/printerTypes';
@@ -60,6 +61,7 @@ export function Workshop() {
           <ProductionLine />
         </div>
         <div class="workshop-tools v-p">
+          <FoldModeToggle />
           <div class="workshop-stack">
             <Investments />
             <Materials />

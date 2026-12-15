@@ -111,4 +111,7 @@ export const workshopTexts = {
   priceRelative: 'Zmiana procentowa ceny',
   priceDecrease: 'Obniż cenę o {0}',
   priceIncrease: 'Podnieś cenę o {0}',
+  foldModeOn: 'Zwiń karty',
+  foldModeOff: 'Rozwiń karty',
+  foldModeTip: 'Zwijane karty w Warsztacie (to samo ustawienie co w Ustawieniach)',
 };
