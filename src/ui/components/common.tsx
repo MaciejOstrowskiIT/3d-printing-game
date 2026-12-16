@@ -135,9 +135,20 @@ function resolveReturnTarget(el: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
-function restoreFocus(target: HTMLElement | null) {
+/** The first of the selectors (in priority order) that matches a shown, enabled element. */
+function firstVisible(selectors: readonly string[] = []): HTMLElement | null {
+  for (const sel of selectors) {
+    const el = [...document.querySelectorAll<HTMLElement>(sel)].find(e => e.getClientRects().length > 0);
+    if (el) return el;
+  }
+  return null;
+}
+
+function restoreFocus(target: HTMLElement | null, fallback?: readonly string[]) {
   const activeDialog = document.activeElement instanceof HTMLElement ? document.activeElement.closest('dialog[open]') : null;
-  const next = resolveReturnTarget(target);
+  // A dialog that opens by itself (the away summary on load) has no opener: land on a game control, not on <body>.
+  const opener = resolveReturnTarget(target);
+  const next = opener && opener !== document.body ? opener : firstVisible(fallback) ?? opener;
   if (!next) return;
   if (activeDialog && !activeDialog.contains(next)) return;
   next.focus({ preventScroll: true });
@@ -145,7 +156,7 @@ function restoreFocus(target: HTMLElement | null) {
 
 /** Opens a native modal dialog, traps focus inside it, and restores focus to the trigger when closed.
  *  Returns a helper to close this dialog and restore its trigger before replacing it with another modal. */
-export function useModalDialog(ref: { current: HTMLDialogElement | null }, open: boolean, onOpen?: () => void, onClose?: () => void) {
+export function useModalDialog(ref: { current: HTMLDialogElement | null }, open: boolean, onOpen?: () => void, onClose?: () => void, fallbackFocus?: readonly string[]) {
   const prevRef = useRef<HTMLElement | null>(null);
   const restoredRef = useRef(false);
 
@@ -167,7 +178,7 @@ export function useModalDialog(ref: { current: HTMLDialogElement | null }, open:
         if (typeof modal.close === 'function') modal.close();
         else modal.removeAttribute('open');
       }
-      if (!restoredRef.current) restoreFocus(prevRef.current);
+      if (!restoredRef.current) restoreFocus(prevRef.current, fallbackFocus);
     };
   }, [open]);
 
@@ -177,7 +188,7 @@ export function useModalDialog(ref: { current: HTMLDialogElement | null }, open:
       if (typeof modal.close === 'function') modal.close();
       else modal.removeAttribute('open');
       restoredRef.current = true;
-      restoreFocus(prevRef.current);
+      restoreFocus(prevRef.current, fallbackFocus);
     }
     next();
   };
