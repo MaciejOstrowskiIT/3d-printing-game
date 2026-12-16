@@ -31,6 +31,8 @@ export const hudTexts = {
   notifGoSurveys: 'Surveys',
   notifNow: 'Needs attention',
   notifReceived: 'Received',
+  notifNew: 'New: {0}',
+  notifShowNew: 'Show new notifications ({0})',
   notifClearAll: 'Clear all',
   notifDismiss: 'Remove notification',
   toastDismiss: 'Dismiss notification',

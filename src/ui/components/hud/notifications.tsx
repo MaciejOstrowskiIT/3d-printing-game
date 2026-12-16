@@ -40,6 +40,14 @@ export function NotificationPanel({ close }: { close: () => void }) {
   const live = useS(s => notifications(s).some(n => n.kind !== 'power'));
   const power = useS(s => weakPower(s) ? powerPercent(s) : null);
   const list = inbox.value;
+  // Rows already on screen stay put while the panel is open: a notification that arrives meanwhile would push every row
+  // down under the pointer (#575). It waits behind the "New" button in the header row instead, which takes no new space.
+  const [shown, setShown] = useState(() => new Set(list.map(n => n.key)));
+  const rows = list.filter(n => shown.has(n.key));
+  const waiting = list.length - rows.length;
+  const showAll = () => setShown(new Set(list.map(n => n.key)));
+  // Nothing on screen to push: show what arrived right away.
+  useEffect(() => { if (!rows.length && waiting) showAll(); });
   return (
     <section class="pop-body notif-panel">
       <h2>{t('notifTitle')}</h2>
@@ -51,12 +59,15 @@ export function NotificationPanel({ close }: { close: () => void }) {
       </div>}
       <div class="notif-head">
         <h3 class="notif-sub">{t('notifReceived')}</h3>
+        {waiting > 0 && rows.length > 0 && <button type="button" class="notif-show-new" title={t('notifShowNew', fmt(waiting))} onClick={showAll}>
+          {t('notifNew', fmt(waiting))}
+        </button>}
         {list.length > 0 && <button type="button" class="notif-clear-all" onClick={clearAllNotes}>{t('notifClearAll')}</button>}
       </div>
       {list.length === 0
         ? <p class="hint empty-hint">{t('notifNone')}</p>
         : <ul class="notif-list">
-            {list.map(n => {
+            {(rows.length ? rows : list).map(n => {
               const content = <>
                 <span class="ach-ico" aria-hidden="true">{n.icon}</span>
                 <span class="notif-text" id={n.target ? `notif-text-${n.key}` : undefined}><b>{n.body || n.title}</b><small>{n.title} · {localTime(n.at)}</small></span>
