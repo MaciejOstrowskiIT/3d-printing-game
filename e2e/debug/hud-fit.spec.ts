@@ -48,6 +48,23 @@ test.describe('phone', () => {
         });
       }
 
+      // F-032: "729,49 tys. zł" was cut to "729,49 tys…" once funds reached the hundreds of thousands.
+      for (const zl of [700_000, 999_999, 12_000_000]) {
+        test(`funds ${zl} fit in the Funds tile`, async ({ page }) => {
+          await page.addInitScript(lang => {
+            localStorage.setItem('drukarnia-pref', JSON.stringify({ lang, mute: true }));
+          }, locale.startsWith('pl') ? 'pl' : 'en');
+          await page.goto('/#debug');
+          await page.waitForFunction(() => Boolean(window.__drk));
+          await page.evaluate(s => window.__drk!.load(s), JSON.stringify({ ...research, zl }));
+          await page.evaluate(() => document.fonts.ready.then(() => undefined));
+          await checkHudFit(page);
+          const funds = page.locator('.hud .chip.big > b');
+          await expect(funds).toBeVisible();
+          expect(await funds.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+        });
+      }
+
       if (width === 360) {
         test('realistic + full numbers + wide compute: second row stays in view', async ({ page }) => {
           await page.addInitScript(lang => {
