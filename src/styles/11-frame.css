@@ -60,7 +60,10 @@ body.space .side{background-color:var(--bg);color:var(--ink)}
 .station-workshop .station-rate{flex-wrap:nowrap}
 @media(min-width:821px){
   .side{padding:10px 14px 14px;gap:10px;height:100dvh}
+  /* The log holds at most 5 entries: on a tall screen the card keeps its content height (it still shrinks and scrolls
+     on a short one) and the install offer and settings sit at the bottom, instead of a mostly empty card. */
   .side-journal{display:flex;flex-direction:column;overflow:hidden}
+  .side-journal + *{margin-top:auto}
   .side-journal .log{flex:1 1 auto;overflow-y:auto}
   .side .brand{padding:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);border-radius:14px;gap:10px}
   .side .brand h1{grid-row:1;font-size:1.5rem}
