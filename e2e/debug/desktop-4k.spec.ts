@@ -62,6 +62,8 @@ test.describe('wide desktop layout', () => {
           sideBottom: rect('.side').bottom,
           settingsGap: rect('.side').bottom - rect('.side .settings').bottom,
           journalGap: rect('.side .settings').top - rect('.side-journal').bottom,
+          // The log holds 5 entries at most: the card hugs them instead of stretching down to Settings.
+          journalSlack: rect('.side-journal').bottom - rect('.side-journal .log li:last-child').bottom,
           journalClip: rect('.side-journal .log').bottom - rect('.side-journal').bottom,
           overflowY: getComputedStyle(document.querySelector('.side-journal .log')!).overflowY,
           pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -73,7 +75,8 @@ test.describe('wide desktop layout', () => {
       expect(bounds.badgeInBrand).toBe(true);
       expect(Math.abs(bounds.sideBottom - desktop4k.height)).toBeLessThanOrEqual(1);
       expect(Math.abs(bounds.settingsGap - 14 * zoom)).toBeLessThanOrEqual(1);
-      expect(Math.abs(bounds.journalGap - 10 * zoom)).toBeLessThanOrEqual(1);
+      expect(bounds.journalGap).toBeGreaterThanOrEqual(10 * zoom - 1);
+      expect(bounds.journalSlack).toBeLessThanOrEqual(10 * zoom + 1);
       expect(bounds.journalClip).toBeLessThanOrEqual(1);
       expect(bounds.overflowY).toBe('auto');
       expect(bounds.pageOverflow).toBe(false);

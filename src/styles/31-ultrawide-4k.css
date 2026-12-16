@@ -1,6 +1,6 @@
 @media (min-width: 821px) {
   .side-journal {
-    flex: 1 1 auto;
+    flex: 0 1 auto; /* content height; shrinks and scrolls on a short screen (see 11-frame.css) */
     min-block-size: 4rem;
   }
 
