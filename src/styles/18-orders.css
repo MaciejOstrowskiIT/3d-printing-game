@@ -56,6 +56,9 @@
   .ord-ico{font-size:1.125rem}
   .ord-l1,.ord-long,.ord-stock{display:none}
   .ord-main .ord-short{display:block;font-size:0.875rem;line-height:1rem;white-space:normal;overflow-wrap:anywhere}
+  /* Two lines are always reserved (F-034): the daily order goes from a long line to "Shipped" and back, and a row that
+     is one line shorter re-centres its text, so the title jumps. */
+  .ord-row:not(.special) .ord-main .ord-short{min-block-size:2rem}
   .ord-meter{margin-top:3px;block-size:4px}
   .ord-meter .meter{block-size:4px}
   .ord-bi{display:inline}

@@ -62,3 +62,33 @@ for (const { locale, ship, streak, limit, done, log, shipped } of languages) {
     });
   });
 }
+
+// F-034: the text block of the daily row keeps its size (and so its position) whichever state the row is in.
+test.describe('daily row stability, narrow card', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+  test('the daily row text keeps its size and place when the order appears and ships', async ({ page }) => {
+    await page.goto('/#debug');
+    await page.waitForFunction(() => Boolean(window.__drk));
+    const save = { ...createState(), goal: BAL.dailyFromGoal, inv: 1e6 };
+    await page.evaluate(s => window.__drk!.load(s), save);
+    const row = page.locator('.orders-card .ord-row.daily');
+    const main = row.locator('.ord-main');
+    await expect(row).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const measure = () => main.evaluate(el => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), height: Math.round(r.height) }; });
+    const waiting = await measure();
+    await page.evaluate(() => {
+      const now = new Date();
+      window.__drk!.act(`day:${Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000)}`);
+    });
+    await expect(row.getByRole('button', { name: /^Ship \(/ })).toBeVisible();
+    const before = await measure();
+    expect(Math.abs(before.height - waiting.height)).toBeLessThanOrEqual(2);
+    expect(Math.abs(before.top - waiting.top)).toBeLessThanOrEqual(2);
+    await row.getByRole('button', { name: /^Ship \(/ }).click();
+    await expect(row).toContainText('Shipped');
+    const after = await measure();
+    expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(2);
+    expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(2);
+  });
+});
