@@ -289,4 +289,23 @@ describe('toasts and the notification inbox', () => {
     fireEvent.click([...c.querySelectorAll('.notif-panel button')].find(b => b.textContent === 'Clear all')!);
     await waitFor(() => expect(inbox.value).toHaveLength(0));
   });
+  it('keeps the rows in place while the panel is open: new ones wait behind the New button (#575)', async () => {
+    const c = renderHealthyApp(shop(), 'en');
+    clearAllNotes();
+    fireEvent.click(c.querySelector('.hud-notif .chip')!);
+    const panel = () => c.querySelector('.hud-pop.pop-notif')!;
+    const rows = () => [...panel().querySelectorAll('.notif-list li b')].map(b => b.textContent);
+    // An empty panel has nothing to push: the first arrival shows right away.
+    pushNote({ icon: '📦', title: 'First', body: 'First' });
+    await waitFor(() => expect(rows()).toEqual(['First']));
+    expect(panel().querySelector('.notif-show-new')).toBeNull();
+    pushNote({ icon: '📦', title: 'Second', body: 'Second' });
+    pushNote({ icon: '📦', title: 'Third', body: 'Third' });
+    await waitFor(() => expect(panel().querySelector('.notif-show-new')?.textContent).toBe('New: 2'));
+    expect(rows()).toEqual(['First']);
+    expect(c.querySelector('.hud-notif .chip')!.textContent).toContain('3');
+    fireEvent.click(panel().querySelector('.notif-show-new')!);
+    await waitFor(() => expect(rows()).toEqual(['Third', 'Second', 'First']));
+    expect(panel().querySelector('.notif-show-new')).toBeNull();
+  });
 });

@@ -35,6 +35,9 @@
 .notif-sub{font:700 0.875rem Barlow,sans-serif;color:var(--mute);margin:12px 0 6px;text-transform:none}
 .notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .notif-clear-all{min-height:44px;padding:2px 10px;font-size:0.8125rem}
+/* Waiting notifications (#575): sits in the header row, so showing it moves nothing. */
+.notif-head .notif-sub{margin-right:auto}
+.notif-show-new{min-height:44px;padding:2px 10px;font-size:0.8125rem;font-weight:700;color:var(--ink);background:var(--orS);border-color:var(--or);font-variant-numeric:tabular-nums}
 .notif-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .notif-list li{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--sub);border-radius:10px}
 .notif-list li:not(:has(.notif-go)){gap:10px;padding:8px 10px}
