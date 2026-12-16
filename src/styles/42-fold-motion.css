@@ -4,15 +4,16 @@
    motion or the system setting (App sets data-motion). */
 .workshop-tools > .fold-mode {
   grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
   margin-bottom: -4px;
 }
 
+/* #592: full column width with centred text, so the button keeps its size when its label changes. */
 .fold-mode-btn {
-  display: inline-flex;
+  display: flex;
+  justify-content: center;
   align-items: center;
   gap: 7px;
+  width: 100%;
   min-height: 32px;
   padding: 4px 12px;
   border: 1px solid var(--line);

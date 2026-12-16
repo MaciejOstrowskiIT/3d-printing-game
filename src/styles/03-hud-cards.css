@@ -86,7 +86,7 @@ h2{font-size:1.3125rem;margin:0;line-height:1.1}
 /* Resource chips that open a panel on hover / tap (funds chart, stock by project, filament by type). */
 .chip.has-pop{cursor:pointer}
 .chip.has-pop:hover,.chip.has-pop[aria-expanded=true]{border-color:var(--acc)}
-.hud-pop{position:absolute;top:calc(100% + 4px);left:var(--pop-left,8px);z-index:7;width:min(320px,calc(100% - 16px));max-height:min(72vh,640px);overflow:auto;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0004}
+.hud-pop{position:absolute;top:calc(100% + 4px);left:var(--pop-left,8px);z-index:7;width:min(320px,calc(100% - 16px));max-height:min(72vh,640px);max-height:min(72dvh,640px);overflow:auto;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0004}
 .hud-pop.pop-funds{width:min(640px,calc(100% - 16px))}
 .hud-pop .card{margin:0;padding:0;border:0;box-shadow:none;background:none}
 .pop-x{position:absolute;top:2px;right:4px;z-index:1;min-height:44px;width:44px;padding:0;font-size:1.25rem;line-height:1;border-color:transparent;background:transparent}

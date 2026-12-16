@@ -100,8 +100,10 @@ export function App() {
     const release = () => { clearTimeout(wait); clearInterval(every); wait = every = 0; };
     const press = () => pageVisible.peek() && screen.value === 'game' && !dialog.value && !saveLoadedNotice.peek() && act('print');
     const onKey = (e: KeyboardEvent) => {
-      // Space on a focused control activates that control instead (the HUD chips are role="button" elements).
-      const editing = document.activeElement?.matches('button:enabled, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+      // Space on a focused control activates that control instead (the HUD chips are role="button" elements). The
+      // Print button is the exception: clicking it focuses it, and Space must still repeat while held (#590).
+      const editing = document.activeElement?.matches('button:enabled, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+        && !document.activeElement.matches('.pbtn');
       if (screen.value !== 'game' || dialog.value || saveConflict.peek() || saveLoadedNotice.peek()) return;
       if (handleAppScrollKey(e)) return;
       if (e.code === 'Space' && !editing && !e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -114,7 +116,12 @@ export function App() {
         }, 380);
       }
     };
-    const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') release(); };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      // The focused Print button would add a native click on keyup; the hold above already printed.
+      if (screen.value === 'game' && document.activeElement?.matches('.pbtn')) e.preventDefault();
+      release();
+    };
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', release);

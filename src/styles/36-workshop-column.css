@@ -291,6 +291,13 @@
   text-align: left;
 }
 
+.workshop-tools .card .fold-head .fold-title {
+  /* #592: the title is a span inside the h2, so the header-span rule (.ch span: small and muted) must not reach it.
+     Folded and plain card titles are the same size and colour. */
+  font-size: inherit;
+  color: inherit;
+}
+
 .fold-btn:focus-visible {
   outline: 3px solid var(--acc);
   outline-offset: 2px;
