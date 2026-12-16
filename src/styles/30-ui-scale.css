@@ -10,7 +10,9 @@
 }
 
 :root[data-ui-scale] .modal-box {
+  /* #591: 100vh is the viewport without the browser's address bar; dvh is what is visible now. */
   max-height: calc(100vh / var(--ui-scale, 1) - 32px);
+  max-height: calc(100dvh / var(--ui-scale, 1) - 32px);
 }
 
 :root[data-ui-scale] .away .modal-box,
@@ -20,6 +22,7 @@
 
 :root[data-ui-scale] .hud-pop {
   max-height: min(calc(72vh / var(--ui-scale, 1)), 640px);
+  max-height: min(calc(72dvh / var(--ui-scale, 1)), 640px);
 }
 
 :root[data-ui-scale] .menu-sheet .modal-box {
