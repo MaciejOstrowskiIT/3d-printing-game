@@ -52,12 +52,6 @@ test('staging keeps its title and badge and reloads debug edits from its own sav
 
 test('debug menu v2 sections render, the QA overlay adds no layout shift and lets clicks through', async ({ page }) => {
   await page.goto('/?debug');
-  await page.evaluate(() => {
-    const w = window as typeof window & { __shifts?: number };
-    w.__shifts = 0;
-    new PerformanceObserver(list => { for (const e of list.getEntries()) w.__shifts! += (e as PerformanceEntry & { value: number }).value; })
-      .observe({ type: 'layout-shift', buffered: false });
-  });
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByRole('button', { name: 'ALPHA' }).click();
   const menu = page.getByRole('dialog', { name: 'PrintEmpire DevTools' });
@@ -72,15 +66,24 @@ test('debug menu v2 sections render, the QA overlay adds no layout shift and let
   await expect(menu.locator('.debug-log-line').first()).toContainText('+1M zł');
 
   await menu.getByRole('tab', { name: 'Quality assurance' }).click();
+  // The overlay must not move the page. Page-wide CLS over a while also counts the running game (toasts arriving,
+  // the HUD counter changing width), so compare the layout frame by frame around the switch instead.
+  const frame = () => page.evaluate(async () => {
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const boxes = [document.documentElement, document.querySelector('.app'), ...document.querySelectorAll('.app > *, .workshop-tools')];
+    return boxes.flatMap(el => {
+      const r = el?.getBoundingClientRect();
+      return r ? [[el!.className || el!.tagName, Math.round(r.x), Math.round(r.y), Math.round(r.width)].join(' ')] : [];
+    });
+  });
+  const layoutBefore = await frame();
   await menu.getByLabel('Show QA overlay').check();
+  expect(await frame()).toEqual(layoutBefore);
   await page.keyboard.press('Escape');
   const overlay = page.getByRole('status', { name: 'QA overlay' });
   await expect(overlay).toContainText('FPS');
   await expect(overlay).toHaveCSS('position', 'fixed');
   await expect(overlay).toHaveCSS('pointer-events', 'none');
-  const before = await page.evaluate(() => (window as typeof window & { __shifts?: number }).__shifts ?? 0);
-  await page.waitForTimeout(1200);
-  expect(await page.evaluate(() => (window as typeof window & { __shifts?: number }).__shifts ?? 0)).toBe(before);
 });
 
 test('the backtick opens the menu, search reaches actions in every tab, and nothing scrolls sideways', async ({ page }) => {

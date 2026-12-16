@@ -1,0 +1,20 @@
+/* A model that finishes a piece faster than once a second (many printers on it, e.g. during an order) shows a full
+   bar with moving stripes instead of a per-piece fill that kept restarting from 0 several times a second. Only
+   transform is animated; Settings → Reduce motion (14-settings.css) stops the stripes. */
+.meter.flow i {
+  position: relative;
+  overflow: hidden;
+}
+
+.meter.flow i::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -17px;
+  background: repeating-linear-gradient(-45deg, transparent 0 6px, rgb(255 255 255 / 0.3) 6px 12px);
+  animation: meter-flow 0.7s linear infinite;
+}
+
+@keyframes meter-flow {
+  from { transform: translateX(0); }
+  to { transform: translateX(17px); }
+}
