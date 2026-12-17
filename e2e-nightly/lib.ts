@@ -1,4 +1,4 @@
-import { expect, test as base, type Page, type CDPSession } from '@playwright/test';
+import { expect, test as base, type Locator, type Page, type CDPSession } from '@playwright/test';
 
 /** Deterministic RNG (mulberry32): a failing night is reproduced by its seed alone. */
 export function rng(seed: number) {
@@ -125,6 +125,16 @@ export async function heapMB(page: Page, cdp: CDPSession | null) {
   }
   const used = await page.evaluate(() => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize);
   return Number.isFinite(used) ? Math.round(used! / 1048576 * 10) / 10 : null;
+}
+
+/** What the seeded hand may tap. A modal (the phone HUD sheet, a <dialog> opened with showModal, a confirm) blocks the
+ *  page for a player, so only its own controls count. Tapping behind it made Playwright scroll the page under the sheet
+ *  (it scrolls a target into view before the hit test fails), the HUD moved and the sheet shrank: a shift no player can
+ *  cause (#575). */
+export async function tapTargets(page: Page): Promise<Locator> {
+  const controls = 'button:visible:not([disabled]), [role=tab]:visible';
+  const modal = page.locator('dialog:modal, [aria-modal="true"]:visible');
+  return (await modal.count()) ? modal.last().locator(controls) : page.locator(controls);
 }
 
 export { expect };
