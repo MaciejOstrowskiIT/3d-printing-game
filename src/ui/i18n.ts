@@ -137,7 +137,14 @@ export function fmtAs(n: number, notation: Notation, d = 0): string {
     const [mantissa, exponent] = n.toExponential(2).split('e');
     return number(Number(mantissa), 2, false) + 'e' + exponent;
   }
-  for (const [v, u] of UNITS[prefs.value.lang]) if (n >= v) return number(n / v, 2) + u;
+  const units = UNITS[prefs.value.lang];
+  for (let i = 0; i < units.length; i++) {
+    const [v, u] = units[i];
+    if (n < v) continue;
+    // 999 999 would round to "1000.00K": show it in the next unit up as "1.00M", as the player would read it.
+    if (i > 0 && Math.round((n / v) * 100) >= 100_000) return number(n / units[i - 1][0], 2) + units[i - 1][1];
+    return number(n / v, 2) + u;
+  }
   return number(n, d);
 }
 

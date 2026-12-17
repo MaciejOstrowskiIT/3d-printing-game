@@ -24,6 +24,17 @@ describe('number notation', () => {
     prefs.value = { lang: 'en', mute: true };
     expect(fmt(5e9)).toBe('5.00B');
   });
+
+  it('moves to the next unit when rounding would reach 1000 of the current one', () => {
+    expect(fmtAs(999_994, 'short')).toBe('999.99K');
+    expect(fmtAs(999_995, 'short')).toBe('1.00M');
+    expect(fmtAs(999_999, 'short')).toBe('1.00M');
+    expect(fmtAs(999_999_999, 'short')).toBe('1.00B');
+    expect(fmtAs(1_000_000, 'short')).toBe('1.00M');
+    prefs.value = { lang: 'pl', mute: true };
+    expect(fmt(999_999)).toBe('1,00\u00a0mln');
+    expect(fmt(729_490)).toBe('729,49\u00a0tys.');
+  });
 });
 
 describe('reduced motion', () => {
