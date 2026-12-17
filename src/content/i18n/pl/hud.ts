@@ -33,6 +33,8 @@ export const hudTexts = {
   notifReceived: 'Odebrane',
   notifNew: 'Nowe: {0}',
   notifShowNew: 'Pokaż nowe powiadomienia ({0})',
+  notifShowNewNow: 'Pokaż nowe sprawy wymagające uwagi ({0})',
+  notifHeld: 'Już nieaktualne',
   notifClearAll: 'Wyczyść wszystko',
   notifDismiss: 'Usuń powiadomienie',
   toastDismiss: 'Zamknij powiadomienie',

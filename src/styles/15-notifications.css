@@ -9,6 +9,12 @@
 .hud-pop.pop-notif{width:min(440px,calc(100% - 16px))}
 .notif-panel .events{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .notif-panel .ev{box-shadow:none}
+/* Needs attention keeps its cards in place while the panel is open (#575): one slot per kind of card. */
+.notif-panel .hold-in{display:grid;gap:10px}
+.notif-panel .hold-in>.fil-alert{margin:0}
+/* Exactly the height of the card it replaces (set inline), however thin: a strip of chips is about one line high. */
+.notif-panel .ev-held{display:flex;align-items:center;justify-content:center;padding:0 12px;overflow:hidden;border-style:dashed;background:transparent;color:var(--mute)}
+.notif-panel .ev-held p{margin:0;font-size:0.8125rem}
 .market-actions{flex-wrap:wrap}
 /* Toasts for new notifications: centred under the HUD bell (the bell sits in the middle of the bar). */
 .note-toasts{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:6;display:grid;gap:8px;width:min(380px,calc(100% - 16px));pointer-events:none}
@@ -33,7 +39,8 @@
 .note-toast-open:hover .note-toast-go svg,.note-toast-open:focus-visible .note-toast-go svg{transform:translateX(2px)}
 @media(prefers-reduced-motion:reduce){:root:not([data-motion=full]) .note-toast{animation:none}:root:not([data-motion=full]) .note-toast-go svg,:root:not([data-motion=full]) .notif-go svg{transition:none}}
 .notif-sub{font:700 0.875rem Barlow,sans-serif;color:var(--mute);margin:12px 0 6px;text-transform:none}
-.notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* min-height: the height of its buttons, so a New button can appear in an empty row without moving anything (#575). */
+.notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 .notif-clear-all{min-height:44px;padding:2px 10px;font-size:0.8125rem}
 /* Waiting notifications (#575): sits in the header row, so showing it moves nothing. */
 .notif-head .notif-sub{margin-right:auto}
