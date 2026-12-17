@@ -20,16 +20,6 @@
     "note": "By design (#575 item 1): the Workshop tools column moves once per run, when the Production line card unlocks next to it. Keeping its column empty before that left half of the first screen blank."
   },
   {
-    "category": "layout-jump-late",
-    "match": "after click \"🔓 Goal done:",
-    "note": "Controls move 0.5 s after opening a goal-done notification (to triage). #575: remove this entry when fixed."
-  },
-  {
-    "category": "layout-jump-late",
-    "match": "after click \"Next: ",
-    "note": "Research tree moves 0.5 s after the Next recommendation is clicked (to triage). #575: remove this entry when fixed."
-  },
-  {
     "category": "layout-jump-nav",
     "match": "button:Remove notification",
     "note": "#575 item 6: a notification arriving while the panel is open no longer moves the list (it waits behind the New button). Rows still move when a card in Needs attention above them appears or disappears (order, breakdown, market effects): to decide. Remove this entry when that is settled."
