@@ -27,9 +27,13 @@ export const snapshotStable = (page: Page): Promise<Snapshot> => page.evaluate((
     for (let p: HTMLElement | null = el; p; p = p.parentElement) {
       const pos = getComputedStyle(p).position;
       if (pos === 'fixed' || pos === 'sticky') pinned = true;
-      if (p !== el) { ox += p.scrollLeft; oy += p.scrollTop; }
+      // The page scroller is already in scrollX/scrollY: counting it again made every window scroll look like movement.
+      if (p !== el && p !== document.scrollingElement) { ox += p.scrollLeft; oy += p.scrollTop; }
     }
-    const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').replace(/\d[\d.,\s]*/g, '#').slice(0, 40);
+    // A form field is named by its <label> (for= or wrapping); unnamed fields were told apart only by DOM order, so a new
+    // field earlier in the page made two different inputs look like one that jumped.
+    const label = (el as HTMLInputElement).labels?.[0]?.textContent;
+    const name = (el.getAttribute('aria-label') || label || el.textContent || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').replace(/\d[\d.,\s]*/g, '#').slice(0, 40);
     const base = `${el.getAttribute('role') ?? el.tagName.toLowerCase()}:${name}`;
     const n = seen[base] = (seen[base] ?? 0) + 1;
     out[`${base}#${n}`] = {

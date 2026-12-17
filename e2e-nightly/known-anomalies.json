@@ -6,6 +6,11 @@
   },
   {
     "category": "layout-jump-nav",
+    "match": "tab:Osiągnięcia",
+    "note": "The same Achievements tab in Polish ('Osiągnięcia'): the tab bar reflows when it gains its 'new content' marker. Remove together with the tab:Achievements entry when fixed."
+  },
+  {
+    "category": "layout-jump-nav",
     "match": "button:Compute",
     "note": "Found by the first nightly run: the sticky Compute button changes width by ~8 px as its counter gains a digit. Product finding to triage; remove this entry when fixed."
   },
