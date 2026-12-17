@@ -3,7 +3,7 @@ import { GOALS } from '../src/content/goals';
 import { compareSnapshots, snapshotStable, type Move } from './layout';
 import { analyzeMemory, type MemSample } from './memory';
 import { createTelemetry, type Anomaly } from './telemetry';
-import { badNumbers, budgetMinutes, budgetMs, clsCulprit, clsTotal, expect, heapMB, preset, presetName, profileFromEnv, rng, seedFromEnv, stepsFromEnv, test, uiProblems } from './lib';
+import { badNumbers, budgetMinutes, budgetMs, clsCulprit, clsTotal, expect, heapMB, preset, presetName, profileFromEnv, rng, seedFromEnv, stepsFromEnv, tapTargets, test, uiProblems } from './lib';
 
 // Nightly gameplay bot (no AI): the game's own scripted bot (window.__drk.advanceBot, QA build) plays in slices while a
 // seeded "hand" opens panels and presses visible buttons. After every step: game invariants, UI health, layout shift,
@@ -116,7 +116,7 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
         await page.waitForTimeout(150);
         continue;
       }
-      const buttons = page.locator('button:visible:not([disabled]), [role=tab]:visible');
+      const buttons = await tapTargets(page);
       const n = await buttons.count();
       if (!n) continue;
       const b = buttons.nth(Math.floor(rand() * n));
