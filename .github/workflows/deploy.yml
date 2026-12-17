@@ -44,6 +44,16 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
+      # What Pages will serve, file by file, for the nightly integrity check (.github/workflows/prod-monitor.yml).
+      - name: Record the Pages file hashes
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/prod-monitor.mjs manifest dist > integrity-manifest.json
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: pages-integrity
+          path: integrity-manifest.json
+          retention-days: 90
       # Rebuild dist without deployment env vars (no analytics consent prompt or live endpoints) and build QA once for
       # all e2e shards, matching what each shard previously built. Typecheck and balance simulation already ran above.
       - name: Build release and QA artifacts for e2e
