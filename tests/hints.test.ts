@@ -5,7 +5,9 @@ import { seededRng } from '../src/core/ctx';
 import { createGame } from '../src/core/game';
 import { migrate, serialize } from '../src/core/save';
 import { createState } from '../src/core/state';
+import { printCue } from '../src/systems/hints';
 import { researchUnlocked } from '../src/systems/research';
+import { tutorialState } from '../src/systems/tutorial';
 import { botDecision } from './bot';
 
 describe('onboarding hints', () => {
@@ -69,5 +71,23 @@ describe('onboarding hints', () => {
     const { hints, ...older } = createState();
     expect(migrate(older).hints).toEqual(hints);
     expect(() => migrate({ ...older, hints: { ...hints, seen: ['unknown'] } })).toThrow('Invalid saved progress');
+  });
+});
+
+describe('print button cue', () => {
+  it('marks Print on a fresh save until the first press by hand, past the first goal too', () => {
+    const s = createState();
+    expect(printCue(s)).toBe(true);
+    s.goal = 1;
+    expect(printCue(s)).toBe(true);
+    s.manualWork = 0.1;
+    expect(printCue(s)).toBe(false);
+  });
+
+  it('stays off in the guided tutorial and after a prestige', () => {
+    expect(printCue(tutorialState())).toBe(false);
+    const s = createState();
+    s.meta.runs = 1;
+    expect(printCue(s)).toBe(false);
   });
 });

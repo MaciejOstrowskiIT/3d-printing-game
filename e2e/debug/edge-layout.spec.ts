@@ -100,7 +100,7 @@ test.describe('phone edge layouts', () => {
       ...createState(), goal: 1, total: 15, inv: 5, zl: 500, brkT: 9999, ordT: 9999,
       hints: { active: 'sell', seen: ['print', 'sell'], retired: false },
     });
-    const hint = page.locator('.onboarding-hint');
+    const hint = page.locator('.coach-card');
     await expect(hint).toBeVisible();
     await stickHud(page);
     await hint.getByRole('button', { name: 'Zamknij wskazówkę' }).tap();

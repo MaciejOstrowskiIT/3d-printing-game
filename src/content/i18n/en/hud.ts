@@ -50,6 +50,7 @@ export const hudTexts = {
   toastFilOut: 'Ran out',
   toastFilAuto: 'Ran out · Auto-buy is on',
   dismissHint: 'Dismiss hint',
+  hintTitle: 'Tip',
   popClose: 'Close panel',
   popStock: 'In stock by project',
   popFil: 'Filament by type',

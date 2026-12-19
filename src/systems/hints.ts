@@ -30,3 +30,8 @@ export function validHints(hints: HintProgress): boolean {
     hints.seen.every(id => HINTS.some(hint => hint.id === id)) &&
     (hints.active === null || hints.seen.includes(hints.active));
 }
+
+/** The Print button's first-session cue: shown on the first run until the first print by hand, also when the guided
+ *  tutorial was skipped. Unlike the text hint it does not end with the first goal, since the printer reaches that alone. */
+export const printCue = (s: GameState) =>
+  !s.hints.retired && !s.end && s.ph === 1 && s.meta.runs === 0 && s.manualWork === 0;

@@ -1,0 +1,10 @@
+/* First-run cue on the Print button (ui/components/side/printControls.tsx, systems/hints.ts printCue): a double ring,
+   a gap in the page colour and the tutorial spotlight's orange (24-tutorial.css), pulsing outwards until the first
+   press by hand. Shadows only, so it takes no layout space; the pulse stays within the side column's 14px padding. */
+.pbtn.cue{animation:pbtn-cue 1.4s ease-out infinite;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--or)}
+@keyframes pbtn-cue{
+  0%{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--or),0 0 0 6px color-mix(in srgb,var(--or) 60%,transparent)}
+  80%,100%{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--or),0 0 0 13px transparent}
+}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=full]) .pbtn.cue{animation:none}}
+:root[data-motion=reduced] .pbtn.cue{animation:none}
