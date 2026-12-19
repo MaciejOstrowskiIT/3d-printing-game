@@ -58,7 +58,7 @@ for (const [label, viewport] of [
       hints: { active: null, seen: ['print', 'sell', 'spool', 'printer', 'research'], retired: false },
     }));
     await expect(page.locator('.content .card:visible').first()).toBeVisible();
-    await expect(page.locator('.onboarding-hint')).toHaveCount(0);
+    await expect(page.locator('.coach-card')).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
 
     await installClsObserver(page);
@@ -69,7 +69,7 @@ for (const [label, viewport] of [
     await page.evaluate(save => window.__drk!.load(JSON.stringify(save)), baseSave({
       hints: { active: 'sell', seen: ['print', 'sell'], retired: false },
     }));
-    const hint = page.locator('.onboarding-hint');
+    const hint = page.locator('.coach-card');
     await expect(hint).toBeVisible();
 
     const whileShown = await cardTops(page);
@@ -80,7 +80,7 @@ for (const [label, viewport] of [
 
     // Verify hint clears .hud, .dock (on mobile), and stays inside viewport.
     const geometry = await page.evaluate(() => {
-      const h = document.querySelector<HTMLElement>('.onboarding-hint')!.getBoundingClientRect();
+      const h = document.querySelector<HTMLElement>('.coach-card')!.getBoundingClientRect();
       const hud = document.querySelector<HTMLElement>('.hud')!.getBoundingClientRect();
       const dock = document.querySelector<HTMLElement>('.dock')?.getBoundingClientRect();
       const pbtn = document.querySelector<HTMLElement>('.dock .pbtn')?.getBoundingClientRect();

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { DEFAULT_MODEL, MODEL } from '../../../content/models';
 import { printProgress } from '../../../systems/fleet';
+import { printCue } from '../../../systems/hints';
 import { canPrintManual } from '../../../systems/models';
-import { fmt, li, reducedMotion, t } from '../../i18n';
+import { fmt, li, prefs, reducedMotion, t } from '../../i18n';
 import { game, useS } from '../../store';
 import { Meter, useHold } from '../common';
 
@@ -21,6 +22,10 @@ export function PrintButton({ short }: { short?: boolean }) {
   const disabled = useS(s => !canPrintManual(s));
   const mdl = useS(s => s.mdl);
   const hold = useHold('print');
+  // First-session cue (systems/hints.ts printCue): a pulsing ring in the tutorial's spotlight colour until the first
+  // press by hand. Settings → Hints off hides it.
+  const cue = useS(printCue) && prefs.value.hints !== false && !disabled;
+  const cls = cue ? 'pbtn cue' : 'pbtn';
   const ref = useRef<HTMLButtonElement>(null);
   // A short nod of the nozzle for every press that printed (pointer, hold repeat or Space), next to the turbo bar.
   useEffect(() => game.on(e => {
@@ -36,13 +41,13 @@ export function PrintButton({ short }: { short?: boolean }) {
   const full = model ? t('printBtnMA', model) : t('printBtn');
   if (short) {
     return (
-      <button ref={ref} class="pbtn" disabled={disabled} aria-label={disabled ? t('printBtnEmptyA') : full} {...hold}>
+      <button ref={ref} class={cls} disabled={disabled} aria-label={disabled ? t('printBtnEmptyA') : full} {...hold}>
         <NozzleIcon /><span>{disabled ? t('printBtnEmpty') : t('printBtnS')}</span>
       </button>
     );
   }
   return (
-    <button ref={ref} class="pbtn" disabled={disabled} {...hold}>
+    <button ref={ref} class={cls} disabled={disabled} {...hold}>
       <NozzleIcon />
       {disabled
         ? <span>{t('printBtnEmptyA')}</span>
