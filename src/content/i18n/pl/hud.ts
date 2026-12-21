@@ -50,6 +50,7 @@ export const hudTexts = {
   toastFilOut: 'Skończył się',
   toastFilAuto: 'Skończył się · Automatyczny zakup jest włączony',
   dismissHint: 'Zamknij wskazówkę',
+  hintTitle: 'Wskazówka',
   popClose: 'Zamknij okno',
   popStock: 'Na stanie według projektów',
   popFil: 'Filament według rodzajów',

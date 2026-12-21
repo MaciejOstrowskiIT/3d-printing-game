@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'preact/hooks';
-import { HINTS } from '../../content/hints';
-import { li, motionEffect, prefs, t } from '../i18n';
+import { HintCoach } from './coach/hintCoach';
+import { motionEffect, prefs, t } from '../i18n';
 import { monitorNewContent } from '../newContent';
 import { act, dialog, pageVisible, saveConflict, screen, ui, useS } from '../store';
 import { Toasts } from './Achievements';
@@ -62,18 +62,6 @@ function Dock() {
       </button>
       <MenuButton icon />
     </nav>
-  );
-}
-
-function OnboardingHint() {
-  const active = useS(s => s.hints.active);
-  const hint = HINTS.find(item => item.id === active);
-  if (!hint || prefs.value.hints === false) return null;
-  return (
-    <div class="onboarding-hint">
-      <span role="status">{hint.text[li()]}</span>
-      <button aria-label={t('dismissHint')} onClick={() => act('hint-dismiss')}>×</button>
-    </div>
   );
 }
 
@@ -144,7 +132,6 @@ export function App() {
         <div class="main">
           <Hud />
           <main class="content">
-            <OnboardingHint />
             <div id={MAIN_PANEL_ID} role="tabpanel" aria-labelledby={tabId(tab)}>
               {tab === 'r' ? <Research /> : tab === 'a' ? <AchievementsCard /> : <Workshop />}
             </div>
@@ -153,6 +140,7 @@ export function App() {
         </div>
       </div>
       <Dock />
+      <HintCoach />
       <LogAnnouncer />
       <AwayDialog />
       <NotificationToasts />

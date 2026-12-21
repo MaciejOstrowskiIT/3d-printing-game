@@ -134,9 +134,9 @@ describe('Settings dialog', () => {
 
   it('turns the onboarding hints off and the motion switch on', async () => {
     const c = renderHealthyApp({ ...createState(), hints: { active: 'print', seen: [] } as never }, 'en');
-    expect(c.querySelector('.onboarding-hint')).not.toBeNull();
+    expect(c.querySelector('.coach-card')).not.toBeNull();
     setPrefs({ hints: false, motion: true });
-    await waitFor(() => expect(c.querySelector('.onboarding-hint')).toBeNull());
+    await waitFor(() => expect(c.querySelector('.coach-card')).toBeNull());
     await waitFor(() => expect(document.documentElement.dataset.motion).toBe('reduced'));
   });
 
