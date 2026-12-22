@@ -5,7 +5,8 @@
 @media (min-width: 821px) {
   .hud .chip.compute-chip { box-sizing: border-box; inline-size: 6.75rem; }
 }
-.hud .chip.compute-chip .chip-sub { color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Neutral, not the green of the other second lines (!important in 12-workshop-line.css): a cap is not a gain. */
+.hud .chip.compute-chip .chip-sub { color: var(--mute) !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 820px) {
   .hud .chips .chips-more > .compute-chip {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 1fr 1fr;
