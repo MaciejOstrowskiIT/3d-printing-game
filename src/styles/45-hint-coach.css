@@ -5,7 +5,11 @@
 .coach-card{position:fixed;display:flex;align-items:flex-start;gap:6px;width:min(300px,calc(100vw - 16px));pointer-events:auto;
   background:var(--card);color:var(--ink);border-radius:14px;border-left:4px solid var(--or);padding:10px 6px 10px 14px;box-shadow:0 12px 36px #0006}
 .coach-card.measuring{visibility:hidden}
-.coach-card.docked{left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));margin:0 auto}
+.coach-card.docked{left:12px;right:12px;bottom:inherit;margin:0 auto}
+@media(max-width:820px){
+  /* Always reserve both toast lines, padding and borders, plus a gap even when no toast is visible. */
+  .coach{bottom:calc(var(--achievement-toast-bottom) + 2.25rem + 32px)}
+}
 @media (min-width:821px){.coach-card.docked{bottom:24px}}
 .coach-body{flex:1;min-width:0}
 .coach-title{display:block;color:var(--or);font-weight:700;font-size:0.75rem;letter-spacing:.04em;text-transform:uppercase}

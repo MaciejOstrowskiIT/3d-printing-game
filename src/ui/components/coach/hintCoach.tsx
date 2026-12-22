@@ -22,11 +22,10 @@ function findTarget(selectors: readonly string[]): HTMLElement | null {
 }
 
 /** The free band for the card: below the HUD when it sticks to the top, above the phone dock (and its raised Print). */
-function band(z: number, vh: number) {
+function band(z: number, bottom: number) {
   const hud = document.querySelector<HTMLElement>('.hud');
   const sticky = hud && ['sticky', 'fixed'].includes(getComputedStyle(hud).position);
   const top = sticky ? Math.max(0, hud.getBoundingClientRect().bottom / z) : 0;
-  let bottom = vh;
   for (const el of document.querySelectorAll<HTMLElement>('.dock, .dock .pbtn')) {
     const r = el.getBoundingClientRect();
     if (r.height > 0) bottom = Math.min(bottom, r.top / z);
@@ -44,7 +43,8 @@ function place(el: HTMLElement | null, card: HTMLElement | null): Place {
   const r = el.getBoundingClientRect();
   const left = r.left / z, right = r.right / z, top = Math.max(0, r.top / z), bottom = Math.min(vh, r.bottom / z);
   const cw = card.offsetWidth, ch = card.offsetHeight;
-  const free = band(z, vh);
+  // The coach container ends above the reserved phone achievement toast strip.
+  const free = band(z, card.parentElement!.getBoundingClientRect().bottom / z);
   const ring = { left: left - 6, top: top - 6, width: right - left + 12, height: bottom - top + 12 };
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const midX = (left + right) / 2;

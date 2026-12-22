@@ -34,7 +34,8 @@
    toast whenever one is added or expires. So the box has no height and every toast sits in the same spot, newest
    on top, and each name stays on one line so a toast keeps its height when more achievements join it. */
 @media(max-width:820px){
-  .toasts{left:14px;right:14px;bottom:calc(94px + env(safe-area-inset-bottom));display:block;height:0}
+  :root{--achievement-toast-bottom:calc(94px + env(safe-area-inset-bottom))}
+  .toasts{left:14px;right:14px;bottom:var(--achievement-toast-bottom);display:block;height:0}
   .toast{position:absolute;left:0;right:0;bottom:0}
   .toast span:last-child{min-width:0}
   .toast b,.toast.grouped b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
