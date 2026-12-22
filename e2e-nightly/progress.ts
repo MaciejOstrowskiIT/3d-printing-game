@@ -12,3 +12,17 @@ export function stallLimitMinutes(goal: number): number {
   const gap = (REACHED[goal] ?? 0) - (goal > 0 ? REACHED[goal - 1] ?? 0 : 0);
   return Math.max(MIN_STALL_MINUTES, gap * SLACK);
 }
+
+/** Simulation cost over the last minute of game time. A single slice misleads: `advanceBot` stops at a goal, so a slice of
+ *  one tick is all fixed overhead (82 ms counted as 82 ms per game second), and the first slice pays for the warm-up. */
+export class SimPace {
+  private slices: { ms: number; seconds: number }[] = [];
+
+  /** Adds a slice; returns ms per game second, or 0 while there is less than a minute of game time to judge by. */
+  add(ms: number, seconds: number): number {
+    this.slices.push({ ms, seconds });
+    const total = () => this.slices.reduce((sum, slice) => sum + slice.seconds, 0);
+    while (this.slices.length > 1 && total() - this.slices[0].seconds >= 60) this.slices.shift();
+    return total() < 60 ? 0 : this.slices.reduce((sum, slice) => sum + slice.ms, 0) / total();
+  }
+}

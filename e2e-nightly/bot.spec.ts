@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { GOALS } from '../src/content/goals';
 import { compareSnapshots, snapshotStable, type Move } from './layout';
 import { analyzeMemory, type MemSample } from './memory';
-import { stallLimitMinutes } from './progress';
+import { SimPace, stallLimitMinutes } from './progress';
 import { createTelemetry, type Anomaly } from './telemetry';
 import { badNumbers, budgetMinutes, budgetMs, clsCulprit, clsTotal, expect, heapMB, preset, presetName, profileFromEnv, rng, seedFromEnv, stepsFromEnv, tapTargets, test, uiProblems } from './lib';
 
@@ -27,7 +27,7 @@ const SEVERITY: Record<string, Anomaly['severity']> = {
   'js-error': 'high', 'state-invalid': 'high', 'ui-text-invalid': 'high', 'external-request': 'high', 'goal-regressed': 'high',
   'layout-jump-nav': 'medium', 'layout-jump-late': 'medium', 'layout-shift': 'medium', 'overflow': 'medium', 'offscreen': 'medium',
   'dialogs-stacked': 'medium', 'slow-sim': 'medium', 'memory-leak': 'medium', 'dom-growth': 'medium', 'no-progress': 'medium',
-  // Reaching a goal adds cards and HUD tiles by design, at most once per goal: listed in the report, never failing.
+  // Reaching a goal (or space) adds cards and HUD tiles by design, at most once per goal: listed in the report, never failing.
   'unlock-shift': 'low',
   'no-name': 'low', 'layout-jump-content': 'low', 'layout-jump-click': 'low',
 };
@@ -70,7 +70,8 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     tel.update({ memory: { heapMB: heap, stateKB, nodes, verdict: analyzeMemory(memSamples).reason } });
   };
   await sampleMemory();
-  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, lastGoalTick = 0, tick = 0, maxSliceMs = 0;
+  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, lastGoalTick = 0, tick = 0, maxSliceMs = 0, lastPhase = 1;
+  const pace = new SimPace();
   const nodes0 = memSamples[0]?.nodes ?? 0;
   /** One anomaly per incident, not per control: the trigger comes first (it is what the fingerprint uses), details after " | ". */
   const reportMoves = (moves: Move[], trigger: string, forced?: string) => {
@@ -98,10 +99,13 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     maxSliceMs = Math.max(maxSliceMs, dt / sim);
     note(`step ${step}: tick ${cp.tick} goal ${cp.goal} phase ${cp.phase}`);
     tel.update({ goal: cp.goal, tick: cp.tick });
-    if (dt / sim > MAX_MS_PER_GAME_SECOND) flag('slow-sim', `${Math.round(dt / sim)} ms per game second`);
+    const msPerGameSecond = pace.add(dt, sim);
+    if (msPerGameSecond > MAX_MS_PER_GAME_SECOND) flag('slow-sim', `${Math.round(msPerGameSecond)} ms per game second`);
     if (cp.goal < lastGoal) flag('goal-regressed', `goal ${lastGoal} -> ${cp.goal}`);
-    const unlocked = cp.goal > lastGoal;
-    if (unlocked) { lastGoal = cp.goal; lastGoalStep = step; lastGoalTick = cp.tick; }
+    // The move to space replaces the whole Workshop, once per run: an unlock too.
+    const unlocked = cp.goal > lastGoal || cp.phase !== lastPhase;
+    lastPhase = cp.phase;
+    if (cp.goal > lastGoal) { lastGoal = cp.goal; lastGoalStep = step; lastGoalTick = cp.tick; }
     await page.waitForTimeout(80);
     reportMoves(compareSnapshots(beforeAsync, await snapshotStable(page)), 'after game update', unlocked ? 'unlock-shift' : undefined);
     if (cp.end) { note('ending reached'); break; }
