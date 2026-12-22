@@ -11,7 +11,15 @@ test('a fixed tab bar that slides after an async update is flagged', async ({ pa
   const a = await snapshotStable(page);
   await page.waitForTimeout(400);
   const moves = compareSnapshots(a, await snapshotStable(page));
-  expect(moves.map(m => m.key)).toEqual(['button:Workshop#1']);
+  expect(moves.map(m => m.key)).toEqual(['button:Workshop (pinned)#1']);
+});
+
+test('a HUD button is not mistaken for a button of the same name on the page', async ({ page }) => {
+  await page.setContent(`<!DOCTYPE html><style>body{margin:0;height:3000px}#pop{position:fixed;top:0;height:48px}#c{margin-top:200px}</style>
+<div id="pop"><button id="x">Buy 1 kg short</button></div><div id="c"><button>Buy 1 kg short</button></div>`);
+  const a = await snapshotStable(page);
+  await page.evaluate(() => { document.getElementById('x')!.textContent = 'Buy 1 kg'; document.getElementById('c')!.style.marginTop = '260px'; });
+  expect(compareSnapshots(a, await snapshotStable(page)).filter(m => m.nav)).toEqual([]);
 });
 
 test('scrolling and a stuck bar are not movement', async ({ page }) => {

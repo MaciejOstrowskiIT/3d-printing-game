@@ -171,13 +171,10 @@ button.chip.has-act:active:not(:disabled){transform:none}
 .funds-spark .spark-in{stroke:light-dark(#0f7a3a,#5fd38a)}
 .funds-spark .spark-out{stroke:var(--bad);opacity:.75}
 
-/* Keep current and maximum compute readable within the fixed-height space HUD. The other space values ("194,02 tys.",
-   "40,00 mln t") take one line in a smaller font: they used to break inside a word ("194,02 ty / s."), and the
+/* Space values ("194,02 tys.", "40,00 mln t") take one line in a smaller font: they used to break inside a word ("194,02 ty / s."), and the
    number and its unit are joined by a no-break space, so there is no better place to wrap. */
 @media(max-width:820px){
-  body.space .hud .chips-main .compute-chip b{font-size:0.9375rem;line-height:1.0625rem}
-  body.space .hud .chips-main .compute-chip b span{display:block}
-  body.space .hud .chips-main>.chip:not(.compute-chip) b{font-size:1rem;line-height:1.1875rem}
+  body.space .hud .chips-main>.chip b{font-size:1rem;line-height:1.1875rem}
 }
 /* Narrow phones (#319, checked at 360 and 393 px, PL and EN):
    - Funds get the widest tile: "118,36 tys. zł" was cut to "118,36 ty…", while Stock rarely needs its share. Below

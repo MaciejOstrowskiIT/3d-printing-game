@@ -1,0 +1,57 @@
+/* Layout jumps found by the nightly bot (#575, #607): nothing the player may be about to press moves on its own. */
+
+/* Compute shows its cap on a second line, like Power, and keeps one width: the counter used to resize the chip on every
+   update, and on phones its longest values wrapped the HUD to a third row, which moved the whole page by 46 px. */
+@media (min-width: 821px) {
+  .hud .chip.compute-chip { box-sizing: border-box; inline-size: 6.75rem; }
+  /* The other tiles whose value changes length ("318" and "184,08 tys."): they pushed the tiles after them. */
+  .hud .chip:is(.filament-chip, .space-stock-chip, .matter-chip) { box-sizing: border-box; inline-size: 6.5rem; }
+  .hud .chip.filament-chip .chip-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 820px) {
+  /* Belt tiles switch between one and two lines ("8000,0 fig./s", "10,00 tys. fig./s"): always leave room for two. */
+  .space-belt .tile b { min-block-size: 2lh; font-size: 1.0625rem; }
+}
+/* Neutral, not the green of the other second lines (!important in 12-workshop-line.css): a cap is not a gain. */
+.hud .chip.compute-chip .chip-sub { color: var(--mute) !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 820px) {
+  .hud .chips .chips-more > .compute-chip {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 1fr 1fr;
+    gap: 0 4px; inline-size: 7.25rem; padding: 0 8px;
+  }
+  .hud .chips-more .compute-chip .chip-head { display: contents; }
+  .hud .chips-more .compute-chip .chip-icon { grid-area: 1 / 1 / 3 / 2; }
+  .hud .chips-more .compute-chip .chip-chev { grid-area: 1 / 3 / 3 / 4; }
+  .hud .chips-more .compute-chip > b { grid-area: 1 / 2; align-self: end; font-size: 0.875rem; line-height: 1; }
+  .hud .chips-more > .compute-chip .chip-sub {
+    grid-area: 2 / 2; align-self: start; line-height: 1; position: static; width: auto; height: auto; clip-path: none;
+  }
+}
+
+@media (min-width: 821px) {
+  /* A long model name ("Print: Articulated dragon") takes two lines: the button always has room for them. */
+  .side > .pbtn { min-block-size: max(50px, calc(2lh + 14px)); }
+
+  /* Settings and Statistics stay at the bottom of the side column when a longer goal makes it scroll. They stick above
+     the column's bottom padding; the shadow covers that strip (it takes no space, so the journal keeps its gap). */
+  .side > .settings {
+    position: sticky; bottom: 0; z-index: 1;
+    background: var(--bg); box-shadow: 0 14px 0 var(--bg);
+  }
+}
+
+/* The print rate keeps one line: with 130% text "1211,8 szt./min" wrapped its label and pushed the Print button down. */
+.station-workshop .station-rate > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.station-workshop .station-rate strong { flex: none; }
+
+/* The alert badge of a collapsible card sits in the header row; as an absolute .dot it was placed against the page. */
+.fold-head > .dot { position: static; flex: none; }
+
+/* The main model's tile has no "Make main" button: it keeps that button's room (its height and the 6 px gap), so the row
+   does not change height when the main model changes. That moved everything below the production line on phones. */
+.mt-foot:has(> .mt-main) { padding-block-start: 42px; }
+@media (max-width: 820px) { .mt-foot:has(> .mt-main) { padding-block-start: 50px; } }
+
+/* The sold count in the Sales header keeps the width of its longest text: growing from "9999" to "10,00 tys." it wrapped
+   a long model name at 130% text and pushed the prices down by 16 px. On phones it has a line of its own. */
+@media (min-width: 421px) { .sales-dialog .sales-sold { min-inline-size: 20ch; text-align: end; } }
