@@ -109,6 +109,22 @@ test('a new reputation point does not move the research tree on a phone', async 
   await expectHealthy(page);
 });
 
+test('the Sales dialog keeps its model when the main model changes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'pl', mute: true, textScale: 130 })));
+  await open(page);
+  await loadStage(page, 'workshop');
+  await page.locator('.workshop-sales-button, .dock [data-tut="sales"]').filter({ visible: true }).first().click();
+  const title = page.locator('#sales-title');
+  await expect(title).toBeVisible();
+  const before = await title.textContent();
+  await page.evaluate(() => { window.__drk!.act('mdl:fig'); });
+  await expect.poll(() => page.evaluate(() => window.__drk!.state().mdl)).toBe('fig');
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(await title.textContent()).toBe(before);
+  // offsetWidth: the opening animation scales the dialog.
+  expect(await page.locator('.workshop-sales .x').evaluate(e => (e as HTMLElement).offsetWidth)).toBeGreaterThanOrEqual(44);
+});
+
 test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'Side column and two-column Workshop');
   test.use({ viewport: { width: 1280, height: 800 } });
