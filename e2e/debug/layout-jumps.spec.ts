@@ -77,6 +77,38 @@ test('unlocking materials does not move the Research card', async ({ page }) => 
   expect(await offset()).toBe(before);
 });
 
+test('changing the main model does not resize the production line', async ({ page }) => {
+  await open(page);
+  // Three designs: on a phone the third one shares its row only with the short "New design" tile.
+  await loadStage(page, 'garage');
+  await patch(page, { goal: 8, total: 6000, zl: 1e6, auto: 14 });
+  await page.evaluate(() => { for (const id of ['keychain', 'bust']) window.__drk!.act(`stl:${id}`); });
+  await expect(page.locator('.mtile .stepper')).toHaveCount(2);
+  const heights = new Set<number>();
+  for (const mdl of ['fig', 'keychain', 'bust']) {
+    await page.evaluate(mdl => { window.__drk!.act(`mdl:${mdl}`); }, mdl);
+    await expect.poll(() => page.evaluate(() => window.__drk!.state().mdl)).toBe(mdl);
+    await expect(page.locator('.mtile.main')).toHaveCount(1);
+    heights.add(Math.round((await box(page, '.card.line')).height));
+  }
+  expect([...heights]).toHaveLength(1);
+});
+
+test('a new reputation point does not move the research tree on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The Computer card folds on phones only');
+  await open(page);
+  await loadStage(page, 'research');
+  const rep = await page.evaluate(() => window.__drk!.state().rep); // all spent, so the card starts folded
+  const toggle = page.locator('.comp-toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.comp-pts')).toHaveCount(0);
+  const before = (await box(page, '.tree-card')).y;
+  await patch(page, { rep: rep + 3 });
+  await expect(page.locator('.comp-pts')).toBeVisible();
+  expect((await box(page, '.tree-card')).y).toBeCloseTo(before, 0);
+  await expectHealthy(page);
+});
+
 test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'Side column and two-column Workshop');
   test.use({ viewport: { width: 1280, height: 800 } });

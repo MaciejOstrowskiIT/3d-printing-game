@@ -46,3 +46,8 @@
 
 /* The alert badge of a collapsible card sits in the header row; as an absolute .dot it was placed against the page. */
 .fold-head > .dot { position: static; flex: none; }
+
+/* The main model's tile has no "Make main" button: it keeps that button's room (its height and the 6 px gap), so the row
+   does not change height when the main model changes. That moved everything below the production line on phones. */
+.mt-foot:has(> .mt-main) { padding-block-start: 42px; }
+@media (max-width: 820px) { .mt-foot:has(> .mt-main) { padding-block-start: 50px; } }
