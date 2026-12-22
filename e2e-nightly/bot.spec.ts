@@ -133,6 +133,7 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
       if (FORBIDDEN.test(label)) continue;
       tel.action(`click "${label}"`); note(`click "${label}"`);
       const before = await snapshotStable(page);
+      const clsBefore = await clsTotal(page);
       const vp = page.viewportSize();
       await b.click({ timeout: 2000 }).catch(() => note('  click skipped (moved or covered)'));
       await page.waitForTimeout(150);
@@ -145,6 +146,8 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
           .map(a => a.finished.catch(() => undefined))),
         new Promise(r => setTimeout(r, 1000)),
       ])).catch(() => undefined);
+      // Changing the text size resizes everything, as asked: its shifts do not count against the step.
+      if (/^\d+%$/.test(label)) lastCls += await clsTotal(page) - clsBefore;
       const settled = await snapshotStable(page);
       await page.waitForTimeout(450);
       const later = await snapshotStable(page);

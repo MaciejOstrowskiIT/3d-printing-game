@@ -45,12 +45,34 @@ export const snapshotStable = (page: Page): Promise<Snapshot> => page.evaluate((
   return out;
 });
 
+const byName = (s: Snapshot) => {
+  const groups: Record<string, Box[]> = {};
+  for (const [key, box] of Object.entries(s)) (groups[key.replace(/#\d+$/, '')] ??= []).push(box);
+  return groups;
+};
+/** Same place in page or viewport coordinates. */
+const near = (p: Box, q: Box, tol: number) =>
+  Math.min(Math.abs(q.x - p.x), Math.abs(q.vx - p.vx)) <= tol && Math.min(Math.abs(q.y - p.y), Math.abs(q.vy - p.vy)) <= tol;
+
 /** Pure comparison. `navTol` px for navigation chrome, `contentTol` px for everything else. */
 export function compareSnapshots(a: Snapshot, b: Snapshot, navTol = 1.5, contentTol = 12): Move[] {
   const moves: Move[] = [];
+  const groupsA = byName(a), groupsB = byName(b);
   for (const [key, p] of Object.entries(a)) {
-    const q = b[key];
+    // Equal names are told apart by their order only. When one of them appears or goes (the first of two "Are you
+    // sure?" buttons reverts), the order names other controls: a control that still stands where it was has not moved.
+    const name = key.replace(/#\d+$/, '');
+    const was = groupsA[name], now = groupsB[name] ?? [];
+    let q = b[key];
+    if (was.length !== now.length) {
+      const [few, many] = was.length < now.length ? [was, now] : [now, was];
+      if (few.every(x => many.some(y => near(x, y, p.nav ? navTol : contentTol)))) continue;
+      q ??= now[0];
+    }
     if (!q) continue;
+    // A sticky bar on its way to the edge: the scroll moved it part of the way, then it stuck. Page and viewport
+    // movement then point in opposite directions and add up to the scroll distance.
+    if (p.nav && q.nav && p.w === q.w && p.h === q.h && Math.abs(q.x - p.x) <= navTol && (q.y - p.y) * (q.vy - p.vy) < 0) continue;
     // Moved only if neither frame explains it: a scrolled element is still in page coordinates, a stuck bar in viewport ones.
     const dx = Math.min(Math.abs(q.x - p.x), Math.abs(q.vx - p.vx)) * Math.sign(q.x - p.x || 1), dy = Math.min(Math.abs(q.y - p.y), Math.abs(q.vy - p.vy)) * Math.sign(q.y - p.y || 1), dw = q.w - p.w, dh = q.h - p.h;
     const tol = p.nav ? navTol : contentTol;
