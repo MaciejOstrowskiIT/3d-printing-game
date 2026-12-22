@@ -10,16 +10,6 @@
     "note": "The same Achievements tab in Polish ('Osiągnięcia'): the tab bar reflows when it gains its 'new content' marker. Remove together with the tab:Achievements entry when fixed."
   },
   {
-    "category": "layout-jump-nav",
-    "match": "button:Compute",
-    "note": "Found by the first nightly run: the sticky Compute button changes width by ~8 px as its counter gains a digit. Product finding to triage; remove this entry when fixed."
-  },
-  {
-    "category": "layout-jump-nav",
-    "match": "button:Moc#/ #(otwiera zakładkę Rozwój)",
-    "note": "The same Compute chip in Polish ('Moc' opens Rozwój/Research): width changes by ~4 px as its counter gains a digit. Remove together with the button:Compute entry when fixed."
-  },
-  {
     "category": "layout-shift",
     "match": "largest: div.workshop-tools",
     "note": "By design (#575 item 1): the Workshop tools column moves once per run, when the Production line card unlocks next to it. Keeping its column empty before that left half of the first screen blank."

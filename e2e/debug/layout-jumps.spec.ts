@@ -1,0 +1,86 @@
+import { expect, type Page } from '@playwright/test';
+import { createState } from '../../src/core/state';
+import { loadStage } from '../fixtures';
+import { expectHealthy, test } from '../helpers';
+
+// Layout jumps found by the nightly bot (#575, #607): the same states, one by one.
+
+async function open(page: Page) {
+  await page.goto('/#debug');
+  await page.waitForFunction(() => Boolean(window.__drk?.advanceBot));
+  await page.evaluate(() => { window.__drk!.advanceBot!(0); }); // stop the real-time loop
+  await page.evaluate(() => document.fonts.ready);
+}
+const patch = (page: Page, over: Record<string, unknown>) =>
+  page.evaluate(x => { window.__drk!.load(JSON.stringify({ ...window.__drk!.state(), ...x })); }, over);
+const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
+
+for (const locale of ['pl-PL', 'en-US']) {
+  test.describe(locale, () => {
+    test.use({ locale });
+
+    test('the Compute chip and the HUD keep their size while the counter changes', async ({ page }) => {
+      await open(page);
+      await loadStage(page, 'research');
+      const sizes = new Set<string>();
+      for (const ops of [0, 38, 999, 1788, 9_999, 14_990]) {
+        await patch(page, { ops });
+        const chip = await box(page, '.compute-chip'), hud = await box(page, '.hud');
+        sizes.add(`${chip.width} ${chip.height} ${hud.height}`);
+      }
+      expect([...sizes]).toHaveLength(1);
+      await expectHealthy(page);
+    });
+  });
+}
+
+test.describe('desktop', () => {
+  test.skip(({ isMobile }) => isMobile, 'Side column and two-column Workshop');
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('unlocking orders does not move the production line', async ({ page }) => {
+    await open(page);
+    await page.evaluate(s => window.__drk!.load(JSON.stringify(s)), { ...createState(), goal: 2, total: 60, zl: 500, fil: 1000, manualWork: 1 });
+    await expect(page.locator('.workshop-board')).toBeVisible();
+    const before = await box(page, '.workshop-board');
+    await patch(page, { goal: 3, auto: 1 });
+    await expect(page.locator('.orders-card')).toBeVisible();
+    expect((await box(page, '.workshop-board')).y).toBeCloseTo(before.y, 0);
+  });
+
+  test('a long model name does not resize the Print button', async ({ page }) => {
+    await open(page);
+    await loadStage(page, 'workshop');
+    const heights = new Set<number>();
+    for (const mdl of ['fig', 'dragon']) {
+      await patch(page, { mdl });
+      heights.add((await box(page, '.side > .pbtn')).height);
+    }
+    expect([...heights]).toHaveLength(1);
+  });
+
+  test('Settings and Statistics stay in place when the goal card grows', async ({ page }) => {
+    await open(page);
+    await loadStage(page, 'workshop');
+    const tops = new Set<number>();
+    for (const goal of [8, 10, 13, 14]) {
+      await patch(page, { goal });
+      tops.add(Math.round((await box(page, '.side > .settings button')).y));
+    }
+    expect([...tops]).toHaveLength(1);
+  });
+
+  test('the alert badge of a collapsible card stays inside its header', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'en', mute: true, workshopAccordion: true })));
+    await open(page);
+    await loadStage(page, 'workshop');
+    await patch(page, { fil: 0, zl: 0 });
+    const dot = page.locator('.fold-head > .dot').first();
+    await expect(dot).toBeVisible();
+    const [d, h] = [(await dot.boundingBox())!, (await dot.locator('..').boundingBox())!];
+    expect(d.x).toBeGreaterThanOrEqual(h.x);
+    expect(d.x + d.width).toBeLessThanOrEqual(h.x + h.width);
+    expect(d.y).toBeGreaterThanOrEqual(h.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+});

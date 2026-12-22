@@ -49,7 +49,7 @@ export function Hud() {
   const powerFlowLabel = t('powerFlowLabel', supply, draw);
   const unlocked = useResearchUnlocked();
   const compute = <Chip show={unlocked} class="compute-chip" icon="compute" label={t('compute')}
-    value={<><span>{d.ops}</span>{' '}<span>/ {d.cap}</span></>} onAct={goToResearch} actHint={t('hudGoResearch')} />;
+    value={<>{d.ops}{' '}</>} sub={'/ ' + d.cap} onAct={goToResearch} actHint={t('hudGoResearch')} />;
   const hud = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [pop, setPop] = useState<{ id: PopId; left: number; focus: boolean } | null>(null);

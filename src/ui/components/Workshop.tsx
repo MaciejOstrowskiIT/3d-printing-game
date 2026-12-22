@@ -1,3 +1,4 @@
+import { useRef } from 'preact/hooks';
 import { ResearchPreview } from './research/preview';
 import { useResearchUnlocked } from './hud/tabs';
 import { EXTRA_PRINTER_TYPES } from '../../content/printerTypes';
@@ -14,7 +15,7 @@ import { FoldModeToggle } from './workshop/fold';
 import { Materials } from './workshop/materials';
 import { PrintQuality } from './workshop/printQuality';
 import { PrinterTypes } from './workshop/printerTypes';
-import { OrdersSlot } from './workshop/orders';
+import { ordersShown, OrdersSlot } from './workshop/orders';
 import { ProductionLine } from './workshop/productionLine';
 import { SalesDialog } from './workshop/sales';
 import { Space } from './workshop/space';
@@ -40,6 +41,11 @@ export function Workshop() {
     support: s.farmOn || qualityUnlocked(s) || EXTRA_PRINTER_TYPES.some(type => typeVisible(s, type)) || AUTOMATIONS.some(id => has(s, id)),
   }));
   const research = useResearchUnlocked();
+  // The Orders card is first in the Workshop, except while the Workshop in which it unlocked stays open: there it
+  // appears below the production line, so it does not push the controls down under the pointer (#607).
+  const orders = useS(ordersShown);
+  const ordersFirst = useRef(orders);
+  if (!orders) ordersFirst.current = false;
 
   if (v.sp) return (
     <div>
@@ -55,10 +61,11 @@ export function Workshop() {
 
   return (
     <div class="workshop-layout">
-      <OrdersSlot />
+      {ordersFirst.current && <OrdersSlot />}
       <div class="workshop-board">
         <div class="workshop-core">
           <ProductionLine />
+          {!ordersFirst.current && <OrdersSlot />}
         </div>
         <div class="workshop-tools v-p">
           <FoldModeToggle />
