@@ -46,6 +46,9 @@ function place(el: HTMLElement | null, card: HTMLElement | null): Place {
   // The coach container ends above the reserved phone achievement toast strip.
   const free = band(z, card.parentElement!.getBoundingClientRect().bottom / z);
   const ring = { left: left - 6, top: top - 6, width: right - left + 12, height: bottom - top + 12 };
+  // Wide screens show notifications right below the HUD. A hint about a HUD tile docks at the bottom from the start, so
+  // it never covers them and does not move when one appears (#616). The ring still marks the tile.
+  if (window.innerWidth > 820 && el.closest('.hud')) return { ...docked, ring };
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const midX = (left + right) / 2;
   const midY = (Math.max(top, free.top) + Math.min(bottom, free.bottom)) / 2;
