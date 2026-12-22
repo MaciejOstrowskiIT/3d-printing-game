@@ -163,6 +163,21 @@ test.describe('desktop', () => {
     });
   }
 
+  test('a growing sold count does not move the Sales dialog controls at 130% text', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'pl', mute: true, textScale: 130 })));
+    await open(page);
+    await loadStage(page, 'workshop'); // the main model has a long name: Przegubowy smok
+    const heights = new Set<number>();
+    for (const sold of [980, 9_999, 14_170, 999_990]) {
+      await patch(page, { sold });
+      await page.locator('.mtile.main .mt-head').click(); // loading a save closes the dialog
+      const header = page.locator('.workshop-sales .ch');
+      await expect(header).toBeVisible();
+      heights.add(await header.evaluate(e => (e as HTMLElement).offsetHeight));
+    }
+    expect([...heights]).toHaveLength(1);
+  });
+
   test('a design bought while the stock panel is open does not move its button', async ({ page }) => {
     await open(page);
     await loadStage(page, 'garage');
