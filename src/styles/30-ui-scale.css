@@ -33,6 +33,7 @@
 @media (min-width: 821px) {
   :root[data-ui-scale] .app {
     min-height: calc(100vh / var(--ui-scale, 1));
+    min-height: calc(100dvh / var(--ui-scale, 1));
   }
 
   :root[data-ui-scale] .side {
