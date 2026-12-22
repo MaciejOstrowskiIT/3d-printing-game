@@ -129,7 +129,8 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
       const n = await buttons.count();
       if (!n) continue;
       const b = buttons.nth(Math.floor(rand() * n));
-      const label = ((await b.getAttribute('aria-label').catch(() => null)) ?? (await b.innerText({ timeout: 500 }).catch(() => ''))).trim().replace(/\s+/g, ' ').slice(0, 40);
+      // The button can go away after the count (a toast closes): without a limit this waits until the whole test times out.
+      const label = ((await b.getAttribute('aria-label', { timeout: 500 }).catch(() => null)) ?? (await b.innerText({ timeout: 500 }).catch(() => ''))).trim().replace(/\s+/g, ' ').slice(0, 40);
       if (FORBIDDEN.test(label)) continue;
       tel.action(`click "${label}"`); note(`click "${label}"`);
       const before = await snapshotStable(page);
