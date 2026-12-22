@@ -48,9 +48,36 @@ for (const locale of ['pl-PL', 'en-US']) {
   });
 }
 
+test('unlocking materials does not move the Research card', async ({ page }) => {
+  await open(page);
+  await loadStage(page, 'garage');
+  await patch(page, { goal: 8, total: 1400 });
+  const research = page.locator('.workshop-tools .rprev');
+  await expect(research).toBeVisible();
+  const offset = () => research.evaluate(e => Math.round(e.getBoundingClientRect().top - e.closest('.workshop-tools')!.getBoundingClientRect().top));
+  const before = await offset();
+  const rows = await page.locator('[data-material]').count();
+  await patch(page, { total: 2000 });
+  await expect(page.locator('[data-material]')).toHaveCount(rows + 2);
+  expect(await offset()).toBe(before);
+});
+
 test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'Side column and two-column Workshop');
   test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('HUD tiles keep their place while their values change length', async ({ page }) => {
+    await open(page);
+    await loadStage(page, 'space');
+    const places = new Set<number>();
+    for (const [inv, mat] of [[318, 39.9e6], [184_080, 1.05e6], [12_345_678, 915_390]]) {
+      await patch(page, { inv, mat });
+      const value = page.locator('.space-stock-chip > b');
+      expect(await value.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+      places.add((await box(page, '.compute-chip')).x);
+    }
+    expect([...places]).toHaveLength(1);
+  });
 
   test('unlocking orders does not move the production line', async ({ page }) => {
     await open(page);

@@ -71,8 +71,9 @@ export function Workshop() {
           <FoldModeToggle />
           <div class="workshop-stack">
             <Investments />
-            <Materials />
+            {/* Above Materials: that card grows by up to two rows when materials unlock and must not push Research down (#575). */}
             {research && <ResearchPreview collapsible />}
+            <Materials />
           </div>
           {v.support && <WorkshopSupport farm={v.farm} />}
         </div>

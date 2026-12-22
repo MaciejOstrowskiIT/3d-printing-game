@@ -150,7 +150,9 @@ test.describe('tablet layout (#457)', () => {
           .filter((el): el is HTMLElement => el instanceof HTMLElement && getComputedStyle(el).display !== 'none');
         const rects = cards.map(c => c.getBoundingClientRect());
         const distinctCols = new Set(rects.map(r => Math.round(r.x))).size;
-        const sharedRow = rects.length >= 2 && Math.abs(rects[0].y - rects[1].y) <= 2;
+        // Investments (first) and Materials side by side; the Research card between them in the DOM takes the row below.
+        const materials = stack.querySelector('.materials')!.getBoundingClientRect();
+        const sharedRow = Math.abs(rects[0].y - materials.y) <= 2 && Math.round(rects[0].x) !== Math.round(materials.x);
         const rprev = document.querySelector<HTMLElement>('.workshop-tools .rprev');
         const rprevFullWidth = rprev
           ? Math.abs(rprev.getBoundingClientRect().width - stack.getBoundingClientRect().width) <= 2

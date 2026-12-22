@@ -4,6 +4,13 @@
    update, and on phones its longest values wrapped the HUD to a third row, which moved the whole page by 46 px. */
 @media (min-width: 821px) {
   .hud .chip.compute-chip { box-sizing: border-box; inline-size: 6.75rem; }
+  /* The other tiles whose value changes length ("318" and "184,08 tys."): they pushed the tiles after them. */
+  .hud .chip:is(.filament-chip, .space-stock-chip, .matter-chip) { box-sizing: border-box; inline-size: 6.5rem; }
+  .hud .chip.filament-chip .chip-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 820px) {
+  /* Belt tiles switch between one and two lines ("8000,0 fig./s", "10,00 tys. fig./s"): always leave room for two. */
+  .space-belt .tile b { min-block-size: 2lh; font-size: 1.0625rem; }
 }
 /* Neutral, not the green of the other second lines (!important in 12-workshop-line.css): a cap is not a gain. */
 .hud .chip.compute-chip .chip-sub { color: var(--mute) !important; font-variant-numeric: tabular-nums; white-space: nowrap; }

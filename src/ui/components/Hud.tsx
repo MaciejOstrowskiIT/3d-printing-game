@@ -207,12 +207,12 @@ export function Hud() {
         <div class="chips-main">
           <Chip show={!v.sp && v.g >= 1} big class="funds-chip" icon="funds" label={t('funds')} value={<CountUp value={d.zl} format={money} />} pop={control} popId="funds"
             sub={<><span class="funds-rate" title={incomeRate}>{incomeRate}</span><FundsSparkline /></>}><GainFloats /></Chip>
-          <Chip show={!v.sp} icon="filament" label={t('filament')} value={d.fil} warn={v.filWarn} pop={control} popId="fil"
+          <Chip show={!v.sp} class="filament-chip" icon="filament" label={t('filament')} value={d.fil} warn={v.filWarn} pop={control} popId="fil"
             sub={Number.isFinite(d.run) && !v.auto ? t('filLeft', dur(Math.round(d.run))) : v.auto ? t('filAuto') : undefined}
             meter={Number.isFinite(d.run) && !v.auto ? (100 * d.run) / 600 : undefined} />
-          <Chip show={v.g >= 1} class={v.sp ? undefined : 'stock-chip'} icon="stock" label={t('stock')} value={<CountUp value={d.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock"
+          <Chip show={v.g >= 1} class={v.sp ? 'space-stock-chip' : 'stock-chip'} icon="stock" label={t('stock')} value={<CountUp value={d.inv} format={countText} />} pop={v.sp ? undefined : control} popId="stock"
             sub={v.sp ? undefined : <span title={stockRateText}>{stockRateText}</span>} />
-          <Chip show={v.sp} icon="matter" label={t('matter')} value={d.mat} />
+          <Chip show={v.sp} class="matter-chip" icon="matter" label={t('matter')} value={d.mat} />
           {v.sp && compute}
         </div>
         <div class="chips-more">
