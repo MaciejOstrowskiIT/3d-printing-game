@@ -70,7 +70,7 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     tel.update({ memory: { heapMB: heap, stateKB, nodes, verdict: analyzeMemory(memSamples).reason } });
   };
   await sampleMemory();
-  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, lastGoalTick = 0, tick = 0, maxSliceMs = 0, lastPhase = 1;
+  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, lastGoalTick = 0, tick = 0, maxSliceMs = 0, lastPhase = 1, lastDone = 0;
   const pace = new SimPace();
   const nodes0 = memSamples[0]?.nodes ?? 0;
   /** One anomaly per incident, not per control: the trigger comes first (it is what the fingerprint uses), details after " | ". */
@@ -91,6 +91,7 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     // 1. Async game update with no user input: nothing the player is pointing at may move.
     const beforeAsync = await snapshotStable(page);
     tel.update({ action: `simulate ${cfg.slice}s` });
+    const clsBeforeGame = await clsTotal(page);
     const t0 = Date.now();
     const cp = await page.evaluate(s => window.__drk!.advanceBot!(s), cfg.slice);
     const dt = Date.now() - t0;
@@ -110,6 +111,14 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     reportMoves(compareSnapshots(beforeAsync, await snapshotStable(page)), 'after game update', unlocked ? 'unlock-shift' : undefined);
     if (cp.end) { note('ending reached'); break; }
     const state = await page.evaluate(() => window.__drk!.state());
+    // Only a player buys research (no automation does), and a tap is excluded from CLS. The scripted bot buys without a
+    // tap: with the tree open, new nodes push the cards below it. Listed in the report, not held against the step.
+    if (state.done.length > lastDone && state.tab === 'r') {
+      const shift = await clsTotal(page) - clsBeforeGame;
+      if (shift > CLS_BUDGET) flag('unlock-shift', `layout shift +${shift.toFixed(3)} when the bot bought research`);
+      lastCls += shift;
+    }
+    lastDone = state.done.length;
     const nan = badNumbers(state);
     if (nan.length) flag('state-invalid', `non-finite values: ${nan.join(', ')}`);
 

@@ -34,7 +34,8 @@ export const snapshotStable = (page: Page): Promise<Snapshot> => page.evaluate((
     // field earlier in the page made two different inputs look like one that jumped.
     const label = (el as HTMLInputElement).labels?.[0]?.textContent;
     const name = (el.getAttribute('aria-label') || label || el.textContent || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').replace(/\d[\d.,\s]*/g, '#').slice(0, 40);
-    const base = `${el.getAttribute('role') ?? el.tagName.toLowerCase()}:${name}`;
+    // Pinned and flowing controls are counted apart: a HUD panel and a card can hold buttons with the same name.
+    const base = `${el.getAttribute('role') ?? el.tagName.toLowerCase()}:${name}${pinned ? ' (pinned)' : ''}`;
     const n = seen[base] = (seen[base] ?? 0) + 1;
     out[`${base}#${n}`] = {
       x: Math.round((r.x + r.width / 2 + ox) * 10) / 10, y: Math.round((r.y + r.height / 2 + oy) * 10) / 10, vx: Math.round((r.x + r.width / 2) * 10) / 10, vy: Math.round((r.y + r.height / 2) * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10,
