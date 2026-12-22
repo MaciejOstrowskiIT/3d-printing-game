@@ -50,9 +50,10 @@ export function Workshop() {
   if (v.sp) return (
     <div>
       <div class="grid">
-        {research && <ResearchPreview />}
         <Space />
         <BeltSurvey />
+        {/* Below the belt: this card comes and goes with reputation points and must not move the drone and factory buttons (#617). */}
+        {research && <ResearchPreview />}
         <PrestigeCard />
         <Automation />
       </div>

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { MATERIALS } from '../../src/content/materials';
+import { TREE } from '../../src/content/tree';
 import { createState } from '../../src/core/state';
 import { loadStage } from '../fixtures';
 import { expectHealthy, test } from '../helpers';
@@ -27,6 +28,20 @@ test('unlocking a second material does not move the purchase buttons', async ({ 
   await patch(page, { total: Math.max(...MATERIALS.map(m => m.unlockAt)) });
   await expect(card.locator('.auto-mat')).toBeVisible();
   expect(Math.abs(await offset() - before)).toBeLessThanOrEqual(1);
+});
+
+test('in space the Research card does not move the drone and factory buttons', async ({ page }) => {
+  await open(page);
+  await loadStage(page, 'space');
+  const belt = page.locator('.space-belt');
+  const research = page.locator('.rprev');
+  await expect(research).toBeVisible();
+  const offset = () => belt.evaluate(e => Math.round(e.getBoundingClientRect().top - e.parentElement!.getBoundingClientRect().top));
+  expect(await offset()).toBe(0);
+  // Everything researched and no points to spend: the card is gone.
+  await patch(page, { done: TREE.map(n => n.id), proc: 10, mem: 10, rep: 18 });
+  await expect(research).toHaveCount(0);
+  expect(await offset()).toBe(0);
 });
 
 for (const locale of ['pl-PL', 'en-US']) {
