@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { MATERIALS } from '../../src/content/materials';
 import { createState } from '../../src/core/state';
 import { loadStage } from '../fixtures';
 import { expectHealthy, test } from '../helpers';
@@ -14,6 +15,19 @@ async function open(page: Page) {
 const patch = (page: Page, over: Record<string, unknown>) =>
   page.evaluate(x => { window.__drk!.load(JSON.stringify({ ...window.__drk!.state(), ...x })); }, over);
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
+
+test('unlocking a second material does not move the purchase buttons', async ({ page }) => {
+  await open(page);
+  const save = { ...createState(), goal: 2, total: 20, zl: 500, fil: 1000, manualWork: 1 };
+  await page.evaluate(s => window.__drk!.load(JSON.stringify(s)), save);
+  const card = page.locator('.materials');
+  await expect(card).toBeVisible();
+  const offset = () => card.evaluate(e => Math.round(e.querySelector('.buy')!.getBoundingClientRect().top - e.getBoundingClientRect().top));
+  const before = await offset();
+  await patch(page, { total: Math.max(...MATERIALS.map(m => m.unlockAt)) });
+  await expect(card.locator('.auto-mat')).toBeVisible();
+  expect(Math.abs(await offset() - before)).toBeLessThanOrEqual(1);
+});
 
 for (const locale of ['pl-PL', 'en-US']) {
   test.describe(locale, () => {

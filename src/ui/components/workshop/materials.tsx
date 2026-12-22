@@ -56,7 +56,6 @@ export function Materials() {
       summary={MATERIAL[materialId].name[li()] + ' · ' + mass(stock)}>
       <p class="hint material-shortcuts">{t('materialBuyShortcuts', mass(grams))}</p>
       <p class="hint">{priceChange ? t(priceChange > 0 ? 'spoolUp' : 'spoolDn', Math.abs(priceChange)) : t('spoolSub')}</p>
-      {canSwitch && <AutoMaterialToggle />}
       {rows.map(({ id, selected, cost, cost10, cost100, bonus }) => {
         const m = MATERIAL[id];
         return (
@@ -76,6 +75,8 @@ export function Materials() {
           </Item>
         );
       })}
+      {/* Below the purchases: it appears with the second material and must not push the Buy buttons down (#575). */}
+      {canSwitch && <AutoMaterialToggle />}
       <LoanOffer />
     </Fold>
   );
