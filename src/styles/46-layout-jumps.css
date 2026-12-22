@@ -40,5 +40,9 @@
   }
 }
 
+/* The print rate keeps one line: with 130% text "1211,8 szt./min" wrapped its label and pushed the Print button down. */
+.station-workshop .station-rate > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.station-workshop .station-rate strong { flex: none; }
+
 /* The alert badge of a collapsible card sits in the header row; as an absolute .dot it was placed against the page. */
 .fold-head > .dot { position: static; flex: none; }

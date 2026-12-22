@@ -115,6 +115,40 @@ test.describe('desktop', () => {
     expect([...heights]).toHaveLength(1);
   });
 
+  for (const textScale of [100, 130]) {
+    test(`a longer print rate does not move the Print button at ${textScale}% text`, async ({ page }) => {
+      await page.addInitScript(textScale => localStorage.setItem('drukarnia-pref', JSON.stringify({ lang: 'pl', mute: true, textScale })), textScale);
+      await open(page);
+      await loadStage(page, 'workshop');
+      const tops = new Set<number>();
+      for (const auto of [40, 4000, 90_000]) {
+        await patch(page, { auto, fleet: {}, printers: {} });
+        tops.add((await box(page, '.side > .pbtn')).y);
+        const rate = page.locator('.station-rate strong');
+        expect(await rate.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+      }
+      expect([...tops]).toHaveLength(1);
+    });
+  }
+
+  test('a design bought while the stock panel is open does not move its button', async ({ page }) => {
+    await open(page);
+    await loadStage(page, 'garage');
+    await page.locator('[data-pop="stock"]').click();
+    const button = page.locator('.pop-stock .pop-go');
+    await expect(button).toBeVisible();
+    await page.locator('.pop-stock').evaluate(e => Promise.all(e.getAnimations({ subtree: true }).map(a => a.finished))); // opening
+    const before = (await button.boundingBox())!.y;
+    const count = await page.locator('.pop-stock .pop-list li').count();
+    await page.evaluate(() => {
+      const s = window.__drk!.state();
+      window.__drk!.load(JSON.stringify({ ...s, mdls: [...new Set([...s.mdls, 'keychain', 'bust'])] }));
+    });
+    await expect.poll(() => page.evaluate(() => window.__drk!.state().mdls.length)).toBeGreaterThan(count);
+    await expect(button).toBeVisible();
+    expect((await button.boundingBox())!.y).toBeCloseTo(before, 0);
+  });
+
   test('Settings and Statistics stay in place when the goal card grows', async ({ page }) => {
     await open(page);
     await loadStage(page, 'workshop');
