@@ -9,9 +9,11 @@ import space from '../promo/states/space.json' with { type: 'json' };
 const saves = { garage, workshop, factory, research, space };
 export type Stage = keyof typeof saves;
 
+/** The stage saves predate `manualWork`. A player this far has pressed Print, so the first-run cue on the button
+ *  (systems/hints.ts printCue) must not show. */
 export async function loadStage(page: Page, stage: Stage) {
   await page.waitForFunction(() => Boolean(window.__drk));
-  await page.evaluate(save => window.__drk!.load(save), JSON.stringify(saves[stage]));
+  await page.evaluate(save => window.__drk!.load(save), JSON.stringify({ manualWork: 1, ...saves[stage] }));
 }
 
 export const printerSceneSave = {
