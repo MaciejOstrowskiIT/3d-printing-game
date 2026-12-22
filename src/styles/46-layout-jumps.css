@@ -24,11 +24,11 @@
   /* A long model name ("Print: Articulated dragon") takes two lines: the button always has room for them. */
   .side > .pbtn { min-block-size: max(50px, calc(2lh + 14px)); }
 
-  /* Settings and Statistics stay at the bottom of the side column when a longer goal makes it scroll. */
+  /* Settings and Statistics stay at the bottom of the side column when a longer goal makes it scroll. They stick above
+     the column's bottom padding; the shadow covers that strip (it takes no space, so the journal keeps its gap). */
   .side > .settings {
     position: sticky; bottom: 0; z-index: 1;
-    margin-block-end: -14px; padding-block-end: 14px;
-    background: var(--bg);
+    background: var(--bg); box-shadow: 0 14px 0 var(--bg);
   }
 }
 
