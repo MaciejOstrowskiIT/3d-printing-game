@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stallLimitMinutes } from '../e2e-nightly/progress';
+import { SimPace, stallLimitMinutes } from '../e2e-nightly/progress';
 import { GOALS } from '../src/content/goals';
 import baseline from './balance.baseline.json' with { type: 'json' };
 
@@ -16,5 +16,21 @@ describe('nightly stall limit', () => {
   });
   it('still reports a run stuck on a short goal after half an hour', () => {
     expect(stallLimitMinutes(0)).toBe(30);
+  });
+});
+
+describe('nightly simulation pace', () => {
+  it('does not report one short slice or a slow first slice', () => {
+    const pace = new SimPace();
+    expect(pace.add(490, 10)).toBe(0);
+    for (let i = 0; i < 6; i++) pace.add(100, 10);
+    expect(pace.add(106, 0.75)).toBeLessThan(40);
+  });
+  it('reports a simulation that stays slow, within a minute of game time', () => {
+    const pace = new SimPace();
+    for (let i = 0; i < 20; i++) pace.add(100, 10);
+    let worst = 0;
+    for (let i = 0; i < 6; i++) worst = Math.max(worst, pace.add(500, 10));
+    expect(worst).toBeGreaterThan(40);
   });
 });
