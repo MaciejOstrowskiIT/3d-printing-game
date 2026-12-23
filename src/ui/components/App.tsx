@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { HintCoach } from './coach/hintCoach';
 import { motionEffect, prefs, t } from '../i18n';
 import { monitorNewContent } from '../newContent';
@@ -79,6 +79,15 @@ export function App() {
   useLayoutEffect(() => motionEffect(reduced => {
     document.documentElement.dataset.motion = reduced ? 'reduced' : 'full';
   }), []);
+
+  // Every tab opens at its top: a tab used to inherit the scroll position of the one before it and open half-way down.
+  // Shortcuts that point at a card (noteTargets.ts, Orders) scroll in a later frame, so they still land on it.
+  const shownTab = useRef(tab);
+  useLayoutEffect(() => {
+    if (shownTab.current === tab) return;
+    shownTab.current = tab;
+    scrollPageToTop();
+  }, [tab]);
 
   useEffect(() => { document.body.classList.toggle('space', sp); }, [sp]);
   useEffect(() => { document.documentElement.lang = lang; document.title = (STAGING ? STAGING_LABEL + ' · ' : '') + t('pageTitle', t('title')); }, [lang]);

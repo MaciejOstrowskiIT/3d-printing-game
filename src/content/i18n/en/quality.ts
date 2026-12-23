@@ -17,7 +17,7 @@ export const qualityTexts = {
   materialUse: 'Use',
   materialsTitle: 'Materials',
   materialBuy: 'Buy {0} · {1}',
-  materialBuyShortcuts: 'Ctrl/Cmd-click the “Buy {0}” button for 10 kg, or Shift-click for 100 kg.',
+  materialBuyShortcuts: 'Ctrl/Cmd + “Buy {0}” buys 10 kg, Shift 100 kg.',
   materialPrice: '{0}/kg',
   materialMatch: 'Demand for current model +{0}%',
 };
