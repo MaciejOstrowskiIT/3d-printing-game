@@ -117,7 +117,7 @@ export function RepairCard({ panel = false }: { panel?: boolean }) {
       </div>
       {brk && <div class="evb">
         {!brk.cam && <button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button>}
-        <RewardedButton id="repair" class="">{t('boostBtn')}</RewardedButton>
+        <RewardedButton id="repair" class="" passLabel={t('claimBtn')}>{t('boostBtn')}</RewardedButton>
       </div>}
     </div>
   );

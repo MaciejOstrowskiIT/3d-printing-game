@@ -10,8 +10,7 @@ import { dailyUnlocked } from '../../../systems/dailyOrder';
 import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { count, clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
 import { notifications } from '../../notifications';
-import { platform } from '../../platform';
-import { act, ui, useS } from '../../store';
+import { act, rewardSource, ui, useS } from '../../store';
 import { Meter } from '../common';
 import { RewardedButton } from '../RewardedOffer';
 
@@ -132,10 +131,10 @@ function SpecialOrderRow() {
 function DailyOrderRow() {
   const d = useS(s => (dailyUnlocked(s) && s.dord && s.dord.day === s.dday ? {
     ...s.dord, inv: Math.floor(s.inv), streak: s.dstreak,
-    rescue: platform.rewardedAvailable && dailyRescueOffered(s),
+    rescue: !!rewardSource() && dailyRescueOffered(s),
   } : null));
   if (!d) return <Row kind="daily" state="none" icon="📅" title={t('dTitle')} detail={t('ordersDailySoon')} short={t('ordersDailySoon')} />;
-  const rescue = d.rescue && <RewardedButton id="dailyRescue" class="ord-rescue">{t('dRescue')}</RewardedButton>;
+  const rescue = d.rescue && <RewardedButton id="dailyRescue" class="ord-rescue" passLabel={t('dRescuePass')}>{t('dRescue')}</RewardedButton>;
   if (d.done) {
     return <Row kind="daily" state="done" icon="📅" title={t('dTitle')} tag={t('dStreak', fmt(d.streak))} detail={t('ordersDailyDone')}
       short={<><b>{t('ordersStreakShort', fmt(d.streak))}</b> · {t('ordersDailyDone')}</>}>{rescue}</Row>;
@@ -197,6 +196,7 @@ export function OrdersSlot({ top = false }: { top?: boolean }) {
 
 /** Short entries in the notification panel for the open orders; the order itself lives in the Orders card. */
 export function OrdersLinks() {
+  const pass = rewardSource() === 'pass';
   const v = useS(s => {
     const kinds = new Set(notifications(s).map(n => n.kind));
     return {
@@ -214,7 +214,7 @@ export function OrdersLinks() {
   return (
     <>
       {v.order && entry('📦', t('oFrom', dict().clients[v.order.c]), t(v.order.acc ? 'ordersInProgress' : 'ordersWaiting'))}
-      {v.daily && entry('📅', t('dTitle'), t(v.daily.done ? 'dRescue' : 'ordersToShip'))}
+      {v.daily && entry('📅', t('dTitle'), t(v.daily.done ? (pass ? 'dRescuePass' : 'dRescue') : 'ordersToShip'))}
     </>
   );
 }

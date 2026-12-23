@@ -1,7 +1,11 @@
-import { adState, GAME_KEY, PREF_KEY, storageGet, storageSet, type Platform } from './Platform';
+import { adState, GAME_KEY, PREF_KEY, STAGING, storageGet, storageSet, type Platform } from './Platform';
+import { mockStore } from './mockStore';
 
 /** Mock ads for testing the reward flow without a portal: dev mode, or #mockads in the URL. */
 const mockAds = () => import.meta.env.DEV || location.hash.includes('mockads');
+
+/** Test shop: #mockshop, also combined with other flags (#mockads&mockshop). */
+const mockShop = () => location.hash.slice(1).split('&').includes('mockshop');
 
 export const localPlatform: Platform = {
   name: 'local',
@@ -11,6 +15,11 @@ export const localPlatform: Platform = {
   saveGame: json => storageSet(GAME_KEY, json),
   loadPrefs: () => storageGet(PREF_KEY),
   savePrefs: json => storageSet(PREF_KEY, json),
+  get store() {
+    if ((import.meta.env.DEV || import.meta.env.MODE === 'qa' || STAGING)
+      && typeof location !== 'undefined' && mockShop()) return mockStore;
+    return undefined;
+  },
   get rewardedAvailable() { return mockAds(); },
   showRewardedAd: async () => {
     if (!mockAds()) return false;

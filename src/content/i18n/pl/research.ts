@@ -43,6 +43,7 @@ export const researchTexts = {
   compRacksNone: 'Szafy serwerowe: przyspiesz moc za zł →',
   surgeItem: 'Zryw obliczeniowy',
   surgeSub: '2× szybszy przyrost mocy przez 3 minuty za obejrzenie reklamy',
+  surgePassSub: '2× szybszy przyrost mocy przez 3 minuty',
   surgeOn: '2× mocy · {0}',
   rackTitle: 'Szafy serwerowe',
   rackItem: 'Szafa serwerowa',

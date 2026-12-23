@@ -13,6 +13,11 @@ export interface Platform {
   saveGame(json: string, checkedDeviceCopy?: string): void;
   loadPrefs(): string | null;
   savePrefs(json: string): void;
+  store?: {
+    items(): Promise<string[]>;
+    purchase(id: string): Promise<'owned' | 'cancelled' | 'failed'>;
+    entitlements(): Promise<string[]>;
+  };
   /** Whether rewarded ads can be offered at all on this platform. */
   readonly rewardedAvailable: boolean;
   /** Rewarded ad. Resolves to true only when the player watched it to the end. */

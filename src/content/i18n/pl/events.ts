@@ -6,6 +6,7 @@ export const eventsTexts = {
   repair: 'Napraw',
   mevExp: 'Decyzja w {0} s.',
   mevAdShorten: '−50% czasu (reklama)',
+  mevPassShorten: '−50% czasu',
   fxLeft: 'jeszcze {0}',
   fxTitle: 'Na rynku',
 };

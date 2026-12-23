@@ -22,6 +22,7 @@ export const summaryTexts = {
   sumNextNone: 'Not enough patents for an upgrade yet.',
   sumNextMore: '…and {0} more',
   patBonusBtn: 'Watch an ad: +{0} (+{1}%)',
+  patBonusPassBtn: 'Claim: +{0} (+{1}%)',
   patBonusSub: 'Once per line: the new line pays {0}% more patents.',
   patBonusOn: 'Patent bonus claimed: +{0} for the new line.',
   shareHead: 'Printworks: the whole asteroid belt became figurines.',

@@ -12,6 +12,7 @@ export const qualityTexts = {
   qualityPrice: 'Average sale price with quality premium: {0}.',
   adPolishItem: 'Quality polish',
   adPolishSub: '+40% price on the next 3 minutes of prints, no slowdown, for watching an ad',
+  adPolishPassSub: '+40% price on the next 3 minutes of prints, no slowdown',
   adPolishOn: '+40% price · {0} pieces left',
   materialUse: 'Use',
   materialsTitle: 'Materials',

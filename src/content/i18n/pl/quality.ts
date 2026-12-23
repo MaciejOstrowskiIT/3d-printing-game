@@ -12,6 +12,7 @@ export const qualityTexts = {
   qualityPrice: 'Średnia cena sprzedaży z premią: {0}.',
   adPolishItem: 'Szlif jakości',
   adPolishSub: '+40% ceny wydruków z 3 minut, bez zwalniania, za obejrzenie reklamy',
+  adPolishPassSub: '+40% ceny wydruków z 3 minut, bez zwalniania',
   adPolishOn: '+40% ceny · zostało {0} szt.',
   materialUse: 'Użyj',
   materialsTitle: 'Materiały',

@@ -1,10 +1,12 @@
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { COLORS } from '../../content/colors';
+import { resolvePrinterSkin, type PrinterSkin } from '../../content/printerSkins';
 import { gpu, model, rate1 } from '../../core/formulas';
 import type { GameState } from '../../core/state';
 import { rateOn } from '../../systems/fleet';
 import { frameGate, steadyGate } from '../frameCap';
-import { motionEffect, t } from '../i18n';
+import { motionEffect, prefs, t } from '../i18n';
+import { owned } from '../shop';
 import { headStateAt, layerSpeed, PARK_DELAY, spoolSpeed, stepHeadPrint } from './printerMotion';
 import { STACK_MAX, spoolSpin, stackSize, turboPress, turboStep, type Turbo } from './printerTurbo';
 
@@ -52,11 +54,23 @@ export interface PrinterOptions {
   fps?: number;
 }
 
+/** The skin only sets the frame colour variable on the SVG; without one the markup is untouched. */
+const applySkin = (svgEl: SVGSVGElement, skin: PrinterSkin | undefined) => {
+  if (skin) {
+    if (svgEl.style.getPropertyValue('--frame') !== skin.frame) svgEl.style.setProperty('--frame', skin.frame);
+  } else if (svgEl.style.getPropertyValue('--frame')) {
+    svgEl.style.removeProperty('--frame');
+  }
+};
+
 /** Layer-by-layer print animation. Reactive reads in getState refresh the static scene when motion is reduced.
  *  Motion is time-based (scene/printerMotion.ts): positions come from the elapsed time, not from a step per frame, and
  *  only transforms change per frame, apart from the filament line. */
 export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts: PrinterOptions = {}) {
   svg.innerHTML = PRINTER_SVG;
+  const disposeSkin = effect(() => {
+    applySkin(svg, resolvePrinterSkin(prefs.value.printerSkin, owned.value));
+  });
   const q = (k: string) => svg.querySelector(`[data-p="${k}"]`) as SVGElement;
   const vase = q('vase'), gantry = q('gantry'), head = q('head'), filpath = q('filpath'), glow = q('glow'), spool = q('spool'), led = q('led');
   const turbo = q('turbo'), turboFill = q('turbofill'), turboTxt = q('turbotxt'), stack = q('stack');
@@ -238,7 +252,7 @@ export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts
     turbo() { return T.charge; },
     isBusy() { return A.work > 0; },
     destroy() {
-      dispose(); stop(); io?.disconnect();
+      disposeSkin(); dispose(); stop(); io?.disconnect();
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
     },
   };
