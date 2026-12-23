@@ -84,7 +84,7 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with: { name: nightly-dist, path: . }
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - name: Seed (today unless given)
         run: echo "NIGHTLY_SEED=${NIGHTLY_SEED_INPUT:-$(date -u +%Y%m%d)}" >> "$GITHUB_ENV"
       - name: Run the bots (desktop and phone) and the detector checks
@@ -131,7 +131,7 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with: { name: nightly-dist, path: . }
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - run: npm run e2e:nightly -- --project=save-desktop --project=save-mobile
       - uses: actions/upload-artifact@v4
         if: always()
