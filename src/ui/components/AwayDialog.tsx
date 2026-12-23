@@ -15,7 +15,8 @@ const AWAY_FOCUS = ['.pbtn:not(:disabled)', '.tab[aria-selected=true]', '.tab[ar
 function OfflineBonusButton() {
   const v = useS(s => (offlineBonusReady(s) ? { zl: s.offB, fig: s.offBi } : null));
   if (!v) return null;
-  return <RewardedButton id="offline" class="ghost ad-x2">{t('offx2Btn', v.zl ? money(v.zl) : t('figs', fmt(v.fig)))}</RewardedButton>;
+  const gain = v.zl ? money(v.zl) : t('figs', fmt(v.fig));
+  return <RewardedButton id="offline" class="ghost ad-x2" passLabel={t('offx2PassBtn', gain)}>{t('offx2Btn', gain)}</RewardedButton>;
 }
 
 /** Overlay shown after an offline catch-up: what happened while the player was away. A modal, so the workshop

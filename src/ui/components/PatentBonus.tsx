@@ -12,9 +12,10 @@ export function PatentBonusOffer() {
   if (!v.can) return null;
   if (v.claimed) return <p class="pat-bonus on" role="status">{t('patBonusOn', count('patents', v.bonus))}</p>;
   if (!rewardSource() || !v.shown) return null;
+  const bonus = count('patents', v.bonus), pctText = fmt(pct);
   return (
     <div class="pat-bonus">
-      <RewardedButton id="patents">{t('patBonusBtn', count('patents', v.bonus), fmt(pct))}</RewardedButton>
+      <RewardedButton id="patents" passLabel={t('patBonusPassBtn', bonus, pctText)}>{t('patBonusBtn', bonus, pctText)}</RewardedButton>
       <small class="hint">{t('patBonusSub', pct)}</small>
     </div>
   );

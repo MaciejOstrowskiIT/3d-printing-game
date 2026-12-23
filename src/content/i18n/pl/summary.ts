@@ -22,6 +22,7 @@ export const summaryTexts = {
   sumNextNone: 'Na razie za mało patentów na ulepszenie.',
   sumNextMore: '…i {0} więcej',
   patBonusBtn: 'Obejrzyj reklamę: +{0} (+{1}%)',
+  patBonusPassBtn: 'Odbierz: +{0} (+{1}%)',
   patBonusSub: 'Raz na linię: nowa linia da o {0}% więcej patentów.',
   patBonusOn: 'Premia patentowa odebrana: +{0} na nową linię.',
   shareHead: 'Drukarnia: cały pas asteroid przerobiony na figurki.',

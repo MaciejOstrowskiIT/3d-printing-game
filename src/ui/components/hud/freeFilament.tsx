@@ -15,7 +15,7 @@ export function FreeFilament() {
   const pack = t('popFreeFilamentPack', mass(v.grams), MATERIAL[v.material].name[li()]);
   return (
     <Item name={t('popFreeFilament')} sub={warning + ' · ' + pack} className="boost">
-      <RewardedButton id="filament" class="buy ok">
+      <RewardedButton id="filament" class="buy ok" passLabel={v.cooldown > 0 ? undefined : t('claimBtn')}>
         {v.cooldown > 0 ? t('boostCd', clock(v.cooldown)) : t('boostBtn')}
       </RewardedButton>
     </Item>

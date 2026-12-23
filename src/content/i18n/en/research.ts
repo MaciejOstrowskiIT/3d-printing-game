@@ -43,6 +43,7 @@ export const researchTexts = {
   compRacksNone: 'Server racks: boost speed with funds →',
   surgeItem: 'Compute surge',
   surgeSub: '2× compute growth for 3 minutes for watching an ad',
+  surgePassSub: '2× compute growth for 3 minutes',
   surgeOn: '2× compute · {0}',
   rackTitle: 'Server racks',
   rackItem: 'Server rack',
