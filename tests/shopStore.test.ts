@@ -52,6 +52,8 @@ describe('mock shop', () => {
     'requires the exact opt-in hash in %j', async environment => {
       const { localPlatform } = await localAt(environment);
       await expect(localPlatform.store?.items()).resolves.toEqual(['supporter', 'skin-copper']);
+      location.hash = '#mockads&mockshop';
+      expect(localPlatform.store).toBeDefined();
       for (const hash of ['', '#notmockshop']) {
         location.hash = hash;
         expect(localPlatform.store).toBeUndefined();
@@ -102,7 +104,7 @@ describe('shop signals', () => {
     expect(purchase).not.toHaveBeenCalled();
   });
 
-  it.each(['failed', 'rejects'])('clears ownership and resolves safely if purchase %s', async failure => {
+  it.each(['failed', 'rejects'])('keeps what is owned and resolves safely if purchase %s', async failure => {
     const purchase = vi.fn<Store['purchase']>();
     if (failure === 'failed') purchase.mockResolvedValue('failed');
     else purchase.mockRejectedValue(new Error('Store offline'));
@@ -111,7 +113,7 @@ describe('shop signals', () => {
     await vi.waitFor(() => expect(shop.shopAvailable.value).toBe(true));
     expect(shop.owned.value).toEqual(['skin-copper']);
     await expect(shop.buy('supporter')).resolves.toBe('failed');
-    expect(shop.owned.value).toEqual([]);
+    expect(shop.owned.value).toEqual(['skin-copper']);
   });
 
   it('ignores a second buy until the pending purchase finishes', async () => {

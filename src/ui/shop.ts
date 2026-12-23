@@ -37,10 +37,9 @@ export async function buy(id: string): ReturnType<Store['purchase']> {
   try {
     const result = await store.purchase(id);
     if (result === 'owned') owned.value = await store.entitlements();
-    if (result === 'failed') owned.value = [];
     return result;
   } catch {
-    owned.value = [];
+    // What the player already owns stays: only the store can take it back.
     return 'failed';
   } finally {
     purchasePending = false;
