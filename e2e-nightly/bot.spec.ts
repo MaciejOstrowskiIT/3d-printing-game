@@ -2,8 +2,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { GOALS } from '../src/content/goals';
 import { compareSnapshots, snapshotStable, type Move } from './layout';
 import { analyzeMemory, type MemSample } from './memory';
+import { SimPace, stallLimitMinutes } from './progress';
 import { createTelemetry, type Anomaly } from './telemetry';
-import { badNumbers, budgetMinutes, budgetMs, clsCulprit, clsTotal, expect, heapMB, preset, presetName, profileFromEnv, rng, seedFromEnv, stepsFromEnv, test, uiProblems } from './lib';
+import { badNumbers, budgetMinutes, budgetMs, clsCulprit, clsTotal, expect, heapMB, preset, presetName, profileFromEnv, rng, seedFromEnv, stepsFromEnv, tapTargets, test, uiProblems } from './lib';
 
 // Nightly gameplay bot (no AI): the game's own scripted bot (window.__drk.advanceBot, QA build) plays in slices while a
 // seeded "hand" opens panels and presses visible buttons. After every step: game invariants, UI health, layout shift,
@@ -18,6 +19,7 @@ const PROFILES = {
 const FORBIDDEN = /new game|nowa gra|sure\?|na pewno|reset|delete|usu[nń]|clear|wyczy[sś][cć]|prestige|import|load|wczytaj|export|eksport|report|zg[lł]o[sś]|link|discord|http/i;
 // Findings already known and triaged: still listed in every report, but they no longer fail the night (severity becomes low).
 const KNOWN: { category: string; match: string; note: string }[] = JSON.parse(readFileSync(new URL('./known-anomalies.json', import.meta.url), 'utf8'));
+const TICKS_PER_MINUTE = 240; // the game runs 4 ticks per second
 const MAX_MS_PER_GAME_SECOND = 40;
 const CLS_BUDGET = 0.1; // per step: layout shift accumulated since the previous step (the browser's CLS only ever grows)
 const REPEAT_CAP = 3;   // the same problem is listed this many times per run, then only counted
@@ -25,6 +27,8 @@ const SEVERITY: Record<string, Anomaly['severity']> = {
   'js-error': 'high', 'state-invalid': 'high', 'ui-text-invalid': 'high', 'external-request': 'high', 'goal-regressed': 'high',
   'layout-jump-nav': 'medium', 'layout-jump-late': 'medium', 'layout-shift': 'medium', 'overflow': 'medium', 'offscreen': 'medium',
   'dialogs-stacked': 'medium', 'slow-sim': 'medium', 'memory-leak': 'medium', 'dom-growth': 'medium', 'no-progress': 'medium',
+  // Reaching a goal (or space) adds cards and HUD tiles by design, at most once per goal: listed in the report, never failing.
+  'unlock-shift': 'low',
   'no-name': 'low', 'layout-jump-content': 'low', 'layout-jump-click': 'low',
 };
 
@@ -66,7 +70,8 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     tel.update({ memory: { heapMB: heap, stateKB, nodes, verdict: analyzeMemory(memSamples).reason } });
   };
   await sampleMemory();
-  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, tick = 0, maxSliceMs = 0;
+  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, lastGoalTick = 0, tick = 0, maxSliceMs = 0, lastPhase = 1, lastDone = 0;
+  const pace = new SimPace();
   const nodes0 = memSamples[0]?.nodes ?? 0;
   /** One anomaly per incident, not per control: the trigger comes first (it is what the fingerprint uses), details after " | ". */
   const reportMoves = (moves: Move[], trigger: string, forced?: string) => {
@@ -86,6 +91,7 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     // 1. Async game update with no user input: nothing the player is pointing at may move.
     const beforeAsync = await snapshotStable(page);
     tel.update({ action: `simulate ${cfg.slice}s` });
+    const clsBeforeGame = await clsTotal(page);
     const t0 = Date.now();
     const cp = await page.evaluate(s => window.__drk!.advanceBot!(s), cfg.slice);
     const dt = Date.now() - t0;
@@ -94,13 +100,25 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     maxSliceMs = Math.max(maxSliceMs, dt / sim);
     note(`step ${step}: tick ${cp.tick} goal ${cp.goal} phase ${cp.phase}`);
     tel.update({ goal: cp.goal, tick: cp.tick });
-    if (dt / sim > MAX_MS_PER_GAME_SECOND) flag('slow-sim', `${Math.round(dt / sim)} ms per game second`);
+    const msPerGameSecond = pace.add(dt, sim);
+    if (msPerGameSecond > MAX_MS_PER_GAME_SECOND) flag('slow-sim', `${Math.round(msPerGameSecond)} ms per game second`);
     if (cp.goal < lastGoal) flag('goal-regressed', `goal ${lastGoal} -> ${cp.goal}`);
-    if (cp.goal > lastGoal) { lastGoal = cp.goal; lastGoalStep = step; }
+    // The move to space replaces the whole Workshop, once per run: an unlock too.
+    const unlocked = cp.goal > lastGoal || cp.phase !== lastPhase;
+    lastPhase = cp.phase;
+    if (cp.goal > lastGoal) { lastGoal = cp.goal; lastGoalStep = step; lastGoalTick = cp.tick; }
     await page.waitForTimeout(80);
-    reportMoves(compareSnapshots(beforeAsync, await snapshotStable(page)), 'after game update');
+    reportMoves(compareSnapshots(beforeAsync, await snapshotStable(page)), 'after game update', unlocked ? 'unlock-shift' : undefined);
     if (cp.end) { note('ending reached'); break; }
     const state = await page.evaluate(() => window.__drk!.state());
+    // Only a player buys research (no automation does), and a tap is excluded from CLS. The scripted bot buys without a
+    // tap: with the tree open, new nodes push the cards below it. Listed in the report, not held against the step.
+    if (state.done.length > lastDone && state.tab === 'r') {
+      const shift = await clsTotal(page) - clsBeforeGame;
+      if (shift > CLS_BUDGET) flag('unlock-shift', `layout shift +${shift.toFixed(3)} when the bot bought research`);
+      lastCls += shift;
+    }
+    lastDone = state.done.length;
     const nan = badNumbers(state);
     if (nan.length) flag('state-invalid', `non-finite values: ${nan.join(', ')}`);
 
@@ -116,14 +134,16 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
         await page.waitForTimeout(150);
         continue;
       }
-      const buttons = page.locator('button:visible:not([disabled]), [role=tab]:visible');
+      const buttons = await tapTargets(page);
       const n = await buttons.count();
       if (!n) continue;
       const b = buttons.nth(Math.floor(rand() * n));
-      const label = ((await b.getAttribute('aria-label').catch(() => null)) ?? (await b.innerText({ timeout: 500 }).catch(() => ''))).trim().replace(/\s+/g, ' ').slice(0, 40);
+      // The button can go away after the count (a toast closes): without a limit this waits until the whole test times out.
+      const label = ((await b.getAttribute('aria-label', { timeout: 500 }).catch(() => null)) ?? (await b.innerText({ timeout: 500 }).catch(() => ''))).trim().replace(/\s+/g, ' ').slice(0, 40);
       if (FORBIDDEN.test(label)) continue;
       tel.action(`click "${label}"`); note(`click "${label}"`);
       const before = await snapshotStable(page);
+      const clsBefore = await clsTotal(page);
       const vp = page.viewportSize();
       await b.click({ timeout: 2000 }).catch(() => note('  click skipped (moved or covered)'));
       await page.waitForTimeout(150);
@@ -136,6 +156,8 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
           .map(a => a.finished.catch(() => undefined))),
         new Promise(r => setTimeout(r, 1000)),
       ])).catch(() => undefined);
+      // Changing the text size resizes everything, as asked: its shifts do not count against the step.
+      if (/^\d+%$/.test(label)) lastCls += await clsTotal(page) - clsBefore;
       const settled = await snapshotStable(page);
       await page.waitForTimeout(450);
       const later = await snapshotStable(page);
@@ -155,7 +177,7 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     for (const e of errors.splice(0)) flag(e.startsWith('external-request') ? 'external-request' : 'js-error', e);
     const cls = await clsTotal(page);
     const { culprit, count } = await clsCulprit(page, lastClsEntries);
-    if (cls - lastCls > CLS_BUDGET) flag('layout-shift', `layout shift +${(cls - lastCls).toFixed(3)} in one step (> ${CLS_BUDGET}), total ${cls.toFixed(3)} | largest: ${culprit}`);
+    if (cls - lastCls > CLS_BUDGET) flag(unlocked ? 'unlock-shift' : 'layout-shift', `layout shift +${(cls - lastCls).toFixed(3)} in one step (> ${CLS_BUDGET}), total ${cls.toFixed(3)} | largest: ${culprit}`);
     lastCls = cls; lastClsEntries = count;
     if (step % 8 === 0) await page.keyboard.press('Escape');
     if (Date.now() - lastHeapAt > preset().heapEverySec * 1000) { lastHeapAt = Date.now(); await sampleMemory(); }
@@ -166,7 +188,8 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
   if (verdict.leak) flag('memory-leak', verdict.reason);
   const nodes1 = memSamples.at(-1)?.nodes ?? 0;
   if (nodes1 > Math.max(nodes0 * 4, nodes0 + 3000)) flag('dom-growth', `DOM grew ${nodes0} -> ${nodes1} nodes`);
-  if (step - lastGoalStep > 60 && lastGoal < GOALS.length && !maxSteps) flag('no-progress', `no new goal in ${step - lastGoalStep} steps (goal ${lastGoal})`);
+  const stalledMinutes = (tick - lastGoalTick) / TICKS_PER_MINUTE;
+  if (stalledMinutes > stallLimitMinutes(lastGoal) && lastGoal < GOALS.length && !maxSteps) flag('no-progress', `no new goal in ${Math.round(stalledMinutes)} game minutes (goal ${lastGoal})`);
 
   const failing = found.filter(a => a.severity !== 'low');
   const summary = { profile, seed, project: testInfo.project.name, preset: presetName(), minutes: budgetMinutes(), viewport: page.viewportSize(), steps: step, actions: tel.status.actions,

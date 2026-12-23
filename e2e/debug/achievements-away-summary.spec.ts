@@ -63,3 +63,15 @@ test('fits the activity timeline and Collect on an iPhone SE viewport', async ({
   await dialog.getByRole('button', { name: 'Collect', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+// F-033: the summary opens by itself, so it has no opener to give the focus back to.
+for (const close of ['Escape', 'Collect'] as const) {
+  test(`keeps keyboard focus on a game control after ${close}`, async ({ page }) => {
+    const dialog = await openAwaySummary(page);
+    if (close === 'Escape') await page.keyboard.press('Escape');
+    else await dialog.getByRole('button', { name: 'Collect', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    const active = await page.evaluate(() => ({ tag: document.activeElement?.tagName, game: !!document.activeElement?.closest('aside.side, .tabs, .dock') }));
+    expect(active).toEqual({ tag: 'BUTTON', game: true });
+  });
+}

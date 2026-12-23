@@ -1,0 +1,26 @@
+/* First-run hints as coach marks (ui/components/coach/hintCoach.tsx): the tutorial's card and orange ring
+   (24-tutorial.css), with an arrow to the control. The card itself stays still, so its close button is easy to hit. Above the phone dock (z-index 8), below HUD sheets and dialogs. */
+.coach{position:fixed;inset:0;z-index:9;pointer-events:none}
+.coach-ring{position:fixed;border-radius:12px;border:3px solid var(--or);animation:coach-pulse 1.6s ease-out infinite}
+.coach-card{position:fixed;display:flex;align-items:flex-start;gap:6px;width:min(300px,calc(100vw - 16px));pointer-events:auto;
+  background:var(--card);color:var(--ink);border-radius:14px;border-left:4px solid var(--or);padding:10px 6px 10px 14px;box-shadow:0 12px 36px #0006}
+.coach-card.measuring{visibility:hidden}
+.coach-card.docked{left:12px;right:12px;bottom:inherit;margin:0 auto}
+@media(max-width:820px){
+  /* Always reserve both toast lines, padding and borders, plus a gap even when no toast is visible. */
+  .coach{bottom:calc(var(--achievement-toast-bottom) + 2.25rem + 32px)}
+}
+@media (min-width:821px){.coach-card.docked{bottom:24px}}
+.coach-body{flex:1;min-width:0}
+.coach-title{display:block;color:var(--or);font-weight:700;font-size:0.75rem;letter-spacing:.04em;text-transform:uppercase}
+.coach-card p{margin:2px 0 0;font-size:0.90625rem;line-height:1.4}
+.coach-card button{flex:none;min-width:44px;min-height:44px;margin:-6px 0;border:0;background:none;font-size:1.25rem;line-height:1}
+/* The arrow: a square turned 45°, in the card's colour, on the side that faces the control. */
+.coach-card::before{content:'';position:absolute;width:14px;height:14px;background:var(--card);transform:rotate(45deg)}
+.coach-card.docked::before{display:none}
+.coach-card.at-right::before{left:-7px;top:calc(var(--coach-arrow) - 7px);background:var(--or)}
+.coach-card.at-below::before{top:-7px;left:calc(var(--coach-arrow) - 7px)}
+.coach-card.at-above::before{bottom:-7px;left:calc(var(--coach-arrow) - 7px)}
+@keyframes coach-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--or) 55%,transparent)}70%,100%{box-shadow:0 0 0 12px transparent}}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=full]) .coach-ring{animation:none}}
+:root[data-motion=reduced] .coach-ring{animation:none}

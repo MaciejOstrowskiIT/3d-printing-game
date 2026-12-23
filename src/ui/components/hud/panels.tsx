@@ -1,11 +1,14 @@
+import { useState } from 'preact/hooks';
 import { MODELS } from '../../../content/models';
 import { piecesInStock } from '../../../systems/inventory';
 import { fmt, li, t } from '../../i18n';
-import { useS } from '../../store';
+import { game, useS } from '../../store';
 import { SalesShortcut } from './salesShortcut';
 
 export function StockPanel({ close }: { close: () => void }) {
-  const rows = useS(s => MODELS.filter(m => s.mdls.includes(m.id)).map(m => m.id + ':' + piecesInStock(s, m.id)).join(','));
+  // A design bought while the panel is open waits for the next opening: its row would push the button below the list.
+  const [shown] = useState(() => game.s.mdls);
+  const rows = useS(s => MODELS.filter(m => shown.includes(m.id) && s.mdls.includes(m.id)).map(m => m.id + ':' + piecesInStock(s, m.id)).join(','));
   const list = rows.split(',').filter(Boolean).map(r => r.split(':')).map(([id, n]) => ({ m: MODELS.find(m => m.id === id)!, n: Number(n) }));
   return (
     <section class="pop-body">

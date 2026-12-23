@@ -42,8 +42,11 @@ export function Computer() {
   return (
     <section class={'card' + (wide ? '' : ' comp-card')}>
       <CardHead title={t('computer')} aside={wide ? (v.full ? <span class="comp-full-tag">{t('compFull')}</span> : t('opsRate', fmt(v.rate))) : (
-        <button type="button" class="comp-toggle" aria-expanded={open} aria-controls="comp-body" onClick={() => setOpen(!open)}>
-          {t(open ? 'compLess' : 'compMore')}
+        // Points to spend take the place of "more" in the header: as a row of their own they pushed the tree down (#575).
+        // One element for both, so a tap or the focus is not lost when a point arrives.
+        <button type="button" class={!open && !noPts ? 'comp-toggle comp-pts' : 'comp-toggle'} aria-expanded={open} aria-controls="comp-body"
+          onClick={() => { focusUpgrade.current = !open && !noPts; setOpen(!open); }}>
+          {!open && !noPts ? t('compPts', count('points', Math.floor(v.fp))) : t(open ? 'compLess' : 'compMore')}
         </button>
       )} />
       {!wide && (
@@ -51,9 +54,6 @@ export function Computer() {
           <div class="comp-line"><span>{t('compute')} {power}</span><small class={v.full ? 'bad' : undefined}>{v.full ? t('compFull') : t('opsRate', fmt(v.rate))}</small></div>
           <Meter pct={(100 * v.ops) / v.cap} />
           {v.firstResearch && <p class="hint comp-guide">{t('compIntro')}</p>}
-          {!open && !noPts && (
-            <button type="button" class="comp-pts" onClick={() => { focusUpgrade.current = true; setOpen(true); }}>{t('compPts', count('points', Math.floor(v.fp)))}</button>
-          )}
         </div>
       )}
       {open && (

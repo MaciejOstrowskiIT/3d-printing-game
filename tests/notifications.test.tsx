@@ -289,4 +289,53 @@ describe('toasts and the notification inbox', () => {
     fireEvent.click([...c.querySelectorAll('.notif-panel button')].find(b => b.textContent === 'Clear all')!);
     await waitFor(() => expect(inbox.value).toHaveLength(0));
   });
+  it('keeps the rows in place while the panel is open: new ones wait behind the New button (#575)', async () => {
+    const c = renderHealthyApp(shop(), 'en');
+    clearAllNotes();
+    fireEvent.click(c.querySelector('.hud-notif .chip')!);
+    const panel = () => c.querySelector('.hud-pop.pop-notif')!;
+    const rows = () => [...panel().querySelectorAll('.notif-list li b')].map(b => b.textContent);
+    // An empty panel has nothing to push: the first arrival shows right away.
+    pushNote({ icon: '📦', title: 'First', body: 'First' });
+    await waitFor(() => expect(rows()).toEqual(['First']));
+    expect(panel().querySelector('.notif-show-new')).toBeNull();
+    pushNote({ icon: '📦', title: 'Second', body: 'Second' });
+    pushNote({ icon: '📦', title: 'Third', body: 'Third' });
+    await waitFor(() => expect(panel().querySelector('.notif-show-new')?.textContent).toBe('New: 2'));
+    expect(rows()).toEqual(['First']);
+    expect(c.querySelector('.hud-notif .chip')!.textContent).toContain('3');
+    fireEvent.click(panel().querySelector('.notif-show-new')!);
+    await waitFor(() => expect(rows()).toEqual(['Third', 'Second', 'First']));
+    expect(panel().querySelector('.notif-show-new')).toBeNull();
+  });
+
+  it('keeps Needs attention in place while the panel is open: a handled card leaves a placeholder, a new one waits (#575)', async () => {
+    // jsdom has no layout: every card slot measures 120 px, and the observer reports at once.
+    vi.stubGlobal('ResizeObserver', class { constructor(private cb: () => void) {} observe() { this.cb(); } disconnect() {} });
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { height: this.classList.contains('hold-in') ? 120 : 0, top: 0, bottom: 0, left: 0, right: 0, width: 0, x: 0, y: 0 } as DOMRect;
+    });
+    try {
+      const c = renderHealthyApp(shop({ msg: 'mum' }), 'en');
+      pushNote({ icon: '📦', title: 'Old', body: 'Old' });
+      fireEvent.click(c.querySelector('.hud-notif .chip')!);
+      const panel = () => c.querySelector('.hud-pop.pop-notif')!;
+      const newNow = () => panel().querySelector('.notif-now-head .notif-show-new');
+      expect(panel().querySelector('.ev.story')).not.toBeNull();
+      fireEvent.click([...panel().querySelectorAll('button')].find(b => b.textContent === 'OK')!);
+      await waitFor(() => expect(panel().querySelector('.ev-held')?.textContent).toBe('No longer needed'));
+      expect(panel().querySelector<HTMLElement>('.ev-held')!.style.height).toBe('120px');
+      // An order that arrives meanwhile is rendered hidden and waits behind the New button of Needs attention.
+      loadDebugState(structuredClone(shop({ ord: { ...order } })));
+      await waitFor(() => expect(newNow()?.textContent).toBe('New: 1'));
+      expect(panel().querySelector('.orders-link')?.closest('[hidden]')).not.toBeNull();
+      fireEvent.click(newNow()!);
+      await waitFor(() => expect(panel().querySelector('.orders-link')?.closest('[hidden]')).toBeNull());
+      expect(panel().querySelector('.ev-held')).toBeNull();
+      expect(newNow()).toBeNull();
+    } finally {
+      rect.mockRestore();
+      vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    }
+  });
 });

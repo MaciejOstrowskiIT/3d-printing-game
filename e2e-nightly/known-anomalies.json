@@ -6,37 +6,12 @@
   },
   {
     "category": "layout-jump-nav",
-    "match": "button:Compute",
-    "note": "Found by the first nightly run: the sticky Compute button changes width by ~8 px as its counter gains a digit. Product finding to triage; remove this entry when fixed."
-  },
-  {
-    "category": "layout-jump-nav",
-    "match": "button:Moc#/ #(otwiera zakładkę Rozwój)",
-    "note": "The same Compute chip in Polish ('Moc' opens Rozwój/Research): width changes by ~4 px as its counter gains a digit. Remove together with the button:Compute entry when fixed."
+    "match": "tab:Osiągnięcia",
+    "note": "The same Achievements tab in Polish ('Osiągnięcia'): the tab bar reflows when it gains its 'new content' marker. Remove together with the tab:Achievements entry when fixed."
   },
   {
     "category": "layout-shift",
     "match": "largest: div.workshop-tools",
     "note": "By design (#575 item 1): the Workshop tools column moves once per run, when the Production line card unlocks next to it. Keeping its column empty before that left half of the first screen blank."
-  },
-  {
-    "category": "layout-jump-late",
-    "match": "after click \"🔓 Goal done:",
-    "note": "Controls move 0.5 s after opening a goal-done notification (to triage). #575: remove this entry when fixed."
-  },
-  {
-    "category": "layout-jump-late",
-    "match": "after click \"Next: ",
-    "note": "Research tree moves 0.5 s after the Next recommendation is clicked (to triage). #575: remove this entry when fixed."
-  },
-  {
-    "category": "layout-jump-nav",
-    "match": "button:Remove notification",
-    "note": "Notification list items move when a notification arrives (to triage). #575: remove this entry when fixed."
-  },
-  {
-    "category": "layout-jump-nav",
-    "match": "button:Clear all",
-    "note": "Notification list items move when a notification arrives (to triage). #575: remove this entry when fixed."
   }
 ]

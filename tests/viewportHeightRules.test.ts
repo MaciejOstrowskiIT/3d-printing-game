@@ -25,4 +25,29 @@ describe('stylesheet viewport heights', () => {
     }
     expect(missing).toEqual([]);
   });
+
+  it('follows every vh height and min-height with a matching dvh one in the same rule, including .app and .side', () => {
+    const missing: string[] = [];
+    const paired = new Set<string>();
+    for (const { file, css } of sheets) {
+      css.walkDecls(/^(?:min-)?height$/, decl => {
+        if (!/\d(?:\.\d+)?vh\b/.test(decl.value)) return;
+        const expectedDvh = decl.value.replace(/(\d(?:\.\d+)?)vh\b/g, '$1dvh');
+        const next = decl.next();
+        const selector = decl.parent?.type === 'rule' ? decl.parent.selector : '';
+        if (next?.type === 'decl' && next.prop === decl.prop && next.value === expectedDvh) {
+          paired.add(`${file} ${selector} ${decl.prop}`);
+          return;
+        }
+        missing.push(`${file}:${decl.source?.start?.line} ${decl.prop}: ${decl.value}`);
+      });
+    }
+    expect(missing).toEqual([]);
+    expect([...paired]).toEqual(expect.arrayContaining([
+      '02-shell.css .app min-height',
+      '02-shell.css .side height',
+      '30-ui-scale.css :root[data-ui-scale] .app min-height',
+      '30-ui-scale.css :root[data-ui-scale] .side height',
+    ]));
+  });
 });

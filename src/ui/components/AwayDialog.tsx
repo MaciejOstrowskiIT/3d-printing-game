@@ -7,6 +7,10 @@ import { useModalDialog } from './common';
 import { RewardedButton } from './RewardedOffer';
 import { AwayEarnings } from './awayEarnings';
 
+/** Where focus lands when the summary closes (it opens by itself, so there is no opener): Print by hand, or the current
+ *  tab when printing is disabled (no filament). */
+const AWAY_FOCUS = ['.pbtn:not(:disabled)', '.tab[aria-selected=true]', '.tab[aria-current=page]'] as const;
+
 /** Rewarded ad offer: doubles what the shop earned while the player was away. */
 function OfflineBonusButton() {
   const v = useS(s => (offlineBonusReady(s) ? { zl: s.offB, fig: s.offBi } : null));
@@ -21,7 +25,7 @@ export function AwayDialog() {
   const report = awayReport.value;
   const r = report?.summary;
   const ref = useRef<HTMLDialogElement>(null);
-  useModalDialog(ref, !!r);
+  useModalDialog(ref, !!r, undefined, undefined, AWAY_FOCUS);
   if (!r) return null;
   const close = () => { awayReport.value = undefined; };
   const workshop = r.ph === 1;

@@ -19,7 +19,7 @@ import { OrdersLinks } from './orders';
 import { notifications } from '../../notifications';
 
 /** A market event offer (content/events.ts) with its price, countdown and a take-it-or-leave-it choice. */
-function MarketOffer() {
+export function MarketOffer() {
   const m = useS(s => (s.ph === 1 && s.mev ? { ...s.mev, ok: canAfford(s) } : null));
   if (!m) return null;
   const e = MARKET_EVENT[m.id];
@@ -42,7 +42,7 @@ function MarketOffer() {
 }
 
 /** Running market effects as small chips with a countdown; red when the effect hurts. */
-function MarketEffects() {
+export function MarketEffects() {
   const fx = useS(s => (s.ph === 1 ? s.mfx.map(f => `${f.id}:${Math.ceil(f.t)}`).join(',') : ''));
   const cal = useS(s => (s.ph === 1 ? calendarOn(s.today).map(e => e.id).join(',') : ''));
   if (!fx && !cal) return null;
@@ -68,7 +68,7 @@ function MarketEffects() {
 }
 
 /** The open regular-client series note (content/clients.ts), dismissed with OK. */
-function ClientNote() {
+export function ClientNote() {
   const note = useS(s => s.clientNote);
   const client = note ? CLIENT[note.id] : null;
   const text = client && note ? client.series[note.step]?.[li()] : null;
@@ -82,7 +82,7 @@ function ClientNote() {
 }
 
 /** The open story message (content/story.ts), dismissed with OK. */
-function StoryCard() {
+export function StoryCard() {
   const id = useS(s => s.msg);
   const m = id ? STORY_MSG[id] : null;
   if (!m) return null;
@@ -102,12 +102,33 @@ export function filamentNotice(s: GameState) {
   return { out, runway, mat: material(s).name[li()], alt, altG: alt ? materialStock(s, alt) : 0 };
 }
 
+/** A breakdown with its repair choices, or (in the HUD panel) the print farm's ready maintenance. */
+export function RepairCard({ panel = false }: { panel?: boolean }) {
+  const maintenance = useS(s => panel && s.ph === 1 && s.farmOn);
+  const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, down: printersDown(s), of: fleetSize(s), c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
+  if (!brk && !maintenance) return null;
+  return (
+    <div class={`ev${brk ? ' bad' : ''}${maintenance ? ' maintenance' : ''}`} data-note-destination="repair" tabIndex={-1}>
+      <div class="evt">
+        <b>{t(brk ? 'brkTitle' : 'maintenanceTitle')}</b>
+        <p>{brk ? t('bDesc', brk.down, brk.of, Math.round(brk.brk * 100), dict().causes[brk.c]) : t('maintenanceReady')}
+          {brk?.cam ? ' ' + t('bAuto', Math.ceil(Math.max(0, brk.fixT))) : ''}
+        </p>
+      </div>
+      {brk && <div class="evb">
+        {!brk.cam && <button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button>}
+        <RewardedButton id="repair" class="">{t('boostBtn')}</RewardedButton>
+      </div>}
+    </div>
+  );
+}
+
 /** The HUD panel includes story messages, breakdowns, market offers, maintenance, market effects,
  *  filament warnings and links to orders. */
 export function Events({ panel = false }: { panel?: boolean }) {
   const maintenance = useS(s => panel && s.ph === 1 && s.farmOn);
   const orders = useS(s => panel && notifications(s).some(n => n.kind === 'order' || n.kind === 'daily'));
-  const brk = useS(s => (s.ph === 1 && s.brk > 0 ? { brk: s.brk, down: printersDown(s), of: fleetSize(s), c: s.brkC, fixT: s.fixT, cam: has(s, 'kamera') && !!s.amOn.kamera } : null));
+  const brk = useS(s => s.ph === 1 && s.brk > 0);
   const market = useS(s => s.ph === 1 && (!!s.mev || (panel && (s.mfx.length > 0 || calendarOn(s.today).length > 0))));
   const msg = useS(s => !!s.msg);
   const clientNote = useS(s => !!s.clientNote);
@@ -116,20 +137,7 @@ export function Events({ panel = false }: { panel?: boolean }) {
   return (
     <div class={panel ? 'events' : 'events v-p'} aria-label={t('workshopNotices')} role="region">
       {panel && <FilamentAlert />}
-      {(brk || maintenance) && (
-        <div class={`ev${brk ? ' bad' : ''}${maintenance ? ' maintenance' : ''}`} data-note-destination="repair" tabIndex={-1}>
-          <div class="evt">
-            <b>{t(brk ? 'brkTitle' : 'maintenanceTitle')}</b>
-            <p>{brk ? t('bDesc', brk.down, brk.of, Math.round(brk.brk * 100), dict().causes[brk.c]) : t('maintenanceReady')}
-              {brk?.cam ? ' ' + t('bAuto', Math.ceil(Math.max(0, brk.fixT))) : ''}
-            </p>
-          </div>
-          {brk && <div class="evb">
-            {!brk.cam && <button class="btn-main" onClick={() => act('fix')}>{t('repair')}</button>}
-            <RewardedButton id="repair" class="">{t('boostBtn')}</RewardedButton>
-          </div>}
-        </div>
-      )}
+      <RepairCard panel={panel} />
       {panel && <OrdersLinks />}
       <StoryCard />
       <ClientNote />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CLIENT } from '../../../content/clients';
 import { STORY_MSG } from '../../../content/story';
 import { MARKET_EVENT } from '../../../content/events';
@@ -7,7 +7,7 @@ import { clearAllNotes, clearNote, game, hideNoteToast, inbox, noteToasts, pushN
 import { dict, fmt, li, localTime, t } from '../../i18n';
 import { NOTE_TARGETS } from '../../noteTargets';
 import { NOTIFICATION_KINDS, notifications, powerPercent, weakPower, type NotificationKind } from '../../notifications';
-import { Events } from '../workshop/events';
+import { AttentionCards, HoldContext, type HoldControl } from './attention';
 import { popHandlers, type PopControl } from './chip';
 import { openHudPanel } from './goTo';
 import { HudIcon } from './icons';
@@ -38,25 +38,53 @@ export function NotificationsButton({ pop }: { pop: PopControl }) {
  *  notifications received so far. Those stay until the player clears them here. */
 export function NotificationPanel({ close }: { close: () => void }) {
   const live = useS(s => notifications(s).some(n => n.kind !== 'power'));
-  const power = useS(s => weakPower(s) ? powerPercent(s) : null);
+  const weak = useS(s => weakPower(s));
   const list = inbox.value;
+  // Rows already on screen stay put while the panel is open: a notification that arrives meanwhile would push every row
+  // down under the pointer (#575). It waits behind the "New" button in the header row instead, which takes no new space.
+  const [shown, setShown] = useState(() => new Set(list.map(n => n.key)));
+  const rows = list.filter(n => shown.has(n.key));
+  const waiting = list.length - rows.length;
+  const showAll = () => setShown(new Set(list.map(n => n.key)));
+  // Nothing on screen to push: show what arrived right away.
+  useEffect(() => { if (!rows.length && waiting) showAll(); });
+  // "Needs attention" holds still in the same way: its cards keep their slots, new ones wait behind their own button.
+  const anyNow = live || weak;
+  const [nowShown, setNowShown] = useState(anyNow);
+  const [epoch, setEpoch] = useState(0);
+  const [waitingNow, setWaitingNow] = useState<string[]>([]);
+  const hold = useMemo<HoldControl>(() => ({
+    epoch,
+    report: (id, on) => setWaitingNow(ids => (on === ids.includes(id) ? ids : on ? [...ids, id] : ids.filter(x => x !== id))),
+  }), [epoch]);
+  const showNow = () => { setNowShown(anyNow); setEpoch(e => e + 1); };
+  // Always waits, even with nothing below: on phones the panel sits on the bottom edge, so a taller panel moves its top.
+  const nowButton = waitingNow.length > 0 && <button type="button" class="notif-show-new" title={t('notifShowNewNow', fmt(waitingNow.length))}
+    aria-label={`${t('notifNew', fmt(waitingNow.length))} · ${t('notifNow')}`} onClick={showNow}>
+    {t('notifNew', fmt(waitingNow.length))}
+  </button>;
   return (
     <section class="pop-body notif-panel">
       <h2>{t('notifTitle')}</h2>
-      {(live || power !== null) && <h3 class="notif-sub">{t('notifNow')}</h3>}
-      {live && <Events panel />}
-      {power !== null && <div class="ev bad">
-        <div class="evt"><b>{t('power')}</b><p>{t('enLow', power)}</p></div>
-        <div class="evb"><button onClick={() => { close(); NOTE_TARGETS.power.go(); }}>{t('notifOpenPower')}</button></div>
+      {nowShown && <div class="notif-head notif-now-head">
+        <h3 class="notif-sub">{t('notifNow')}</h3>
+        {nowButton}
       </div>}
+      <HoldContext.Provider value={hold}>
+        <AttentionCards close={close} hidden={!nowShown} />
+      </HoldContext.Provider>
       <div class="notif-head">
         <h3 class="notif-sub">{t('notifReceived')}</h3>
+        {!nowShown && nowButton}
+        {waiting > 0 && rows.length > 0 && <button type="button" class="notif-show-new" title={t('notifShowNew', fmt(waiting))} onClick={showAll}>
+          {t('notifNew', fmt(waiting))}
+        </button>}
         {list.length > 0 && <button type="button" class="notif-clear-all" onClick={clearAllNotes}>{t('notifClearAll')}</button>}
       </div>
       {list.length === 0
         ? <p class="hint empty-hint">{t('notifNone')}</p>
         : <ul class="notif-list">
-            {list.map(n => {
+            {(rows.length ? rows : list).map(n => {
               const content = <>
                 <span class="ach-ico" aria-hidden="true">{n.icon}</span>
                 <span class="notif-text" id={n.target ? `notif-text-${n.key}` : undefined}><b>{n.body || n.title}</b><small>{n.title} · {localTime(n.at)}</small></span>

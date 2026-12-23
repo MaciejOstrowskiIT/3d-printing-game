@@ -49,6 +49,20 @@ describe('Orders card', () => {
     expect(c.querySelector('.orders-card h2')?.textContent).toContain('Orders');
   });
 
+  it('appears below the production line when it unlocks, and is first again the next time the Workshop opens (#607)', async () => {
+    const c = renderHealthyApp(shop({ goal: 2, dord: null, dday: 0 }), 'en');
+    const board = c.querySelector('.workshop-board')!;
+    loadDebugState(shop());
+    await waitFor(() => expect(c.querySelector('.orders-card')).not.toBeNull());
+    expect(c.querySelector('.workshop-layout')!.firstElementChild).toBe(board);
+    expect(c.querySelector('.workshop-core')!.lastElementChild!.classList.contains('orders-card')).toBe(true);
+    loadDebugState(shop({ tab: 'r' }));
+    await waitFor(() => expect(c.querySelector('.workshop-layout')).toBeNull());
+    loadDebugState(shop());
+    await waitFor(() => expect(c.querySelector('.workshop-layout')!.firstElementChild!.classList.contains('orders-card')).toBe(true));
+    expect(c.querySelectorAll('.orders-card')).toHaveLength(1);
+  });
+
   for (const { name, state, special, daily, text } of STATES) {
     it(`renders ${name} with the same slots in both rows`, () => {
       const c = renderHealthyApp(shop(state), 'en');
