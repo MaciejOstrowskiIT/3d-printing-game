@@ -10,6 +10,8 @@ export const shopTexts: ShopTexts = {
   shopBuy: 'Buy',
   shopBuying: 'Buying…',
   shopOwned: 'Owned',
+  shopEquip: 'Equip',
+  shopUnequip: 'Unequip',
   shopCancelled: 'Purchase cancelled.',
   shopFailed: 'Purchase failed. Try again.',
   shopClose: 'Close',

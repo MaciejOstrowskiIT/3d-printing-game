@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { shopTexts as en } from '../../content/i18n/en/shop';
 import { shopTexts as pl, type ShopTexts } from '../../content/i18n/pl/shop';
 import { SHOP_ITEMS } from '../../content/shop';
+import { PRINTER_SKIN, resolvePrinterSkin } from '../../content/printerSkins';
 import { track } from '../analytics';
-import { prefs } from '../i18n';
+import { prefs, setPrefs } from '../i18n';
 import { buy, owned } from '../shop';
 import { dialog } from '../store';
 import { useModalDialog } from './common';
@@ -34,6 +35,7 @@ export function ShopDialog({ opener }: ShopDialogProps) {
   const lang = prefs.value.lang;
   const text = lang === 'pl' ? pl : en;
   const ownedIds = owned.value;
+  const activeSkinId = resolvePrinterSkin(prefs.value.printerSkin, ownedIds)?.id;
   const [pending, setPending] = useState<ShopItemId | null>(null);
   const [outcome, setOutcome] = useState<'cancelled' | 'failed' | null>(null);
   const modalRef = useRef<HTMLDialogElement>(null);
@@ -107,6 +109,8 @@ export function ShopDialog({ opener }: ShopDialogProps) {
             {SHOP_ITEMS.map(item => {
               const isOwned = ownedIds.includes(item.id);
               const isBuying = pending === item.id;
+              const isSkin = item.id in PRINTER_SKIN;
+              const isEquipped = isSkin && activeSkinId === item.id;
               return (
                 <li key={item.id} class="shop-item" data-shop-item={item.id}>
                   <div class="shop-item-info">
@@ -115,15 +119,27 @@ export function ShopDialog({ opener }: ShopDialogProps) {
                   </div>
                   <div class="shop-item-foot">
                     <span class="shop-price">{item.testPrice[lang]}</span>
-                    <button
-                      type="button"
-                      class={'shop-buy' + (isOwned ? ' is-owned' : ' btn-main')}
-                      disabled={isOwned || pending !== null}
-                      aria-busy={isBuying || undefined}
-                      onClick={() => void handleBuy(item.id)}
-                    >
-                      {isOwned ? text.shopOwned : isBuying ? text.shopBuying : text.shopBuy}
-                    </button>
+                    {isOwned && isSkin ? (
+                      <button
+                        type="button"
+                        class={'shop-buy shop-equip' + (isEquipped ? ' is-active' : ' btn-main')}
+                        disabled={pending !== null}
+                        aria-pressed={isEquipped}
+                        onClick={() => setPrefs({ printerSkin: isEquipped ? undefined : item.id })}
+                      >
+                        {isEquipped ? text.shopUnequip : text.shopEquip}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        class={'shop-buy' + (isOwned ? ' is-owned' : ' btn-main')}
+                        disabled={isOwned || pending !== null}
+                        aria-busy={isBuying || undefined}
+                        onClick={() => void handleBuy(item.id)}
+                      >
+                        {isOwned ? text.shopOwned : isBuying ? text.shopBuying : text.shopBuy}
+                      </button>
+                    )}
                   </div>
                 </li>
               );

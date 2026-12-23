@@ -108,6 +108,12 @@
   opacity: 1;
 }
 
+.shop-equip.is-active {
+  background: var(--card);
+  border-color: var(--or);
+  color: var(--ink);
+}
+
 .shop-status {
   margin: 0;
   overflow-wrap: break-word;

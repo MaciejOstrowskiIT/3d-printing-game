@@ -8,6 +8,8 @@ export const shopTexts = {
   shopBuy: 'Kup',
   shopBuying: 'Kupowanie…',
   shopOwned: 'Posiadane',
+  shopEquip: 'Załóż',
+  shopUnequip: 'Zdejmij',
   shopCancelled: 'Zakup anulowano.',
   shopFailed: 'Zakup nie powiódł się. Spróbuj ponownie.',
   shopClose: 'Zamknij',
