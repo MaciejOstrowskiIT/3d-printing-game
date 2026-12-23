@@ -13,6 +13,7 @@ import { MenuButton, MenuSheet } from './hud/menuSheet';
 import { NewContentDot } from './hud/newContentDot';
 import { NotificationToasts } from './hud/notifications';
 import { PlayerDialogs } from './PlayerDialogs';
+import { ShopDialogHost } from './ShopDialogHost';
 import { SaveConflictDialog } from './SaveConflictDialog';
 import { SaveLoadedNotice } from './SaveLoadedNotice';
 import { saveLoadedNotice } from '../saveLoadedNotice';
@@ -121,7 +122,7 @@ export function App() {
     };
   }, []);
 
-  if (screen.value === 'title') return (<><Title /><PlayerDialogs /><SaveConflictDialog /><SaveLoadedNotice /></>);
+  if (screen.value === 'title') return (<><Title /><PlayerDialogs /><ShopDialogHost /><SaveConflictDialog /><SaveLoadedNotice /></>);
 
   return (
     <>
@@ -148,6 +149,7 @@ export function App() {
       <End />
       <MenuSheet />
       <PlayerDialogs />
+      <ShopDialogHost />
       {debugEnabled && <DebugMenu />}
       <TutorialOverlay />
       <FxLayer />

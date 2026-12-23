@@ -1,0 +1,128 @@
+/* Test shop dialog and responsive settings-bar layout when the Shop button is shown. */
+:is(.settings, .mset):has(> .shop-open) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+}
+
+:is(.settings, .mset):has(> .shop-open):has(> .report-btn) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.shop-dialog .modal-box {
+  display: grid;
+  gap: 12px;
+}
+
+.shop-dialog .ch {
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.shop-dialog .ch h2 {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.shop-dialog .ch .x {
+  flex: none;
+}
+
+.shop-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--orS);
+  border: 1px solid var(--or);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.shop-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.shop-item {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sub);
+  border: 1px solid var(--line);
+}
+
+.shop-item-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.shop-name {
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.shop-desc {
+  margin: 0;
+  color: var(--mute);
+  font-size: 0.84375rem;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.shop-item-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.shop-price {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+.shop-buy {
+  min-height: 44px;
+  min-width: 96px;
+  max-width: 100%;
+  padding: 8px 16px;
+  flex: 0 0 auto;
+}
+
+.shop-buy.is-owned {
+  background: var(--card);
+  border-color: var(--control-line);
+  color: var(--mute);
+  opacity: 1;
+}
+
+.shop-status {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 420px) {
+  .shop-dialog .modal-box {
+    padding: 16px;
+  }
+
+  .shop-item {
+    padding: 10px 12px;
+  }
+
+  .shop-buy {
+    flex: 1 0 auto;
+  }
+}

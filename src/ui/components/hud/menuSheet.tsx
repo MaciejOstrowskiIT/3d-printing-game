@@ -1,9 +1,12 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { ACHIEVEMENTS } from '../../../content/achievements';
-import { fmt, t } from '../../i18n';
+import { shopOpen as shopOpenEn } from '../../../content/i18n/en/shop';
+import { shopOpen as shopOpenPl } from '../../../content/i18n/pl/shop';
+import { fmt, prefs, t } from '../../i18n';
 import { newContent } from '../../newContent';
 import { reporter } from '../../report';
 import { scrollPageToTop } from '../../scroll';
+import { shopAvailable } from '../../shop';
 import { dialog, ui, useS } from '../../store';
 import { NewContentDot } from './newContentDot';
 
@@ -49,7 +52,8 @@ export function MenuSheet() {
     next();
   };
   const achievements = () => leave(() => { dialog.value = null; ui(s => { s.tab = 'a'; }); scrollPageToTop(); });
-  const to = (d: 'settings' | 'save' | 'report' | 'stats') => () => leave(() => { dialog.value = d; });
+  const to = (d: 'settings' | 'save' | 'report' | 'stats' | 'shop') => () => leave(() => { dialog.value = d; });
+  const shopLabel = prefs.value.lang === 'pl' ? shopOpenPl : shopOpenEn;
   return (
     <dialog ref={ref} class="modal menu-sheet" aria-labelledby="menu-title" onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
       {open && (
@@ -59,6 +63,7 @@ export function MenuSheet() {
             <li><button onClick={achievements}><span>{t('tabA')}{newContent.value.achievements && <NewContentDot />}</span><small>{fmt(got) + ' / ' + fmt(ACHIEVEMENTS.length)}</small></button></li>
             <li><button onClick={to('stats')}><span>{t('statsOpen')}</span></button></li>
             <li><button onClick={to('settings')}><span>{t('setOpen')}</span></button></li>
+            {shopAvailable.value && <li><button class="shop-open" onClick={to('shop')}><span>{shopLabel}</span></button></li>}
             <li><button onClick={to('save')}><span>{t('menuSave')}</span><small>{t('menuSaveHint')}</small></button></li>
             {reporter.enabled && <li><button class="report-btn" onClick={to('report')}><span>{t('menuReport')}</span></button></li>}
           </ul>
