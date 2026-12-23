@@ -99,6 +99,7 @@
   .td-status, .tree-detail h3 { grid-column: 1; }
   .tree-unlock { grid-area: 1 / 2 / span 2; }
   .td-desc { grid-column: 1 / -1; }
+  .td-line { min-block-size: 2lh; }
 }
 /* Room for the costs as meters: they replace the single line. */
 @container (min-width: 560px) {
@@ -124,7 +125,7 @@
 @media (max-height: 640px) {
   .tree-detail { padding-block-start: 6px; }
   .td-reqs, .td-rows { display: none; }
-  .td-line { position: static; inline-size: auto; block-size: auto; min-block-size: 1lh; clip-path: none; }
+  .td-line { position: static; inline-size: auto; block-size: auto; min-block-size: 2lh; clip-path: none; }
 }
 @media (forced-colors: active) {
   .node.ready .nd { border: 3px solid Highlight; }

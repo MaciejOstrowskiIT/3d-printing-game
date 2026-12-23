@@ -2,7 +2,7 @@
 export const researchTreeTexts = {
   treeRoot: 'Twoja drukarnia',
   tnReady: 'Do kupienia',
-  tnMemory: 'Za mało pamięci',
+  tnMemory: 'Brak pamięci',
   tnLocked: 'Nieodkryte badanie',
   lgLocked: 'Nieodkryte',
   lgCross: 'Wymaga też innej gałęzi (kolor kropki)',

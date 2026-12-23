@@ -13,6 +13,8 @@ test.describe('research tree filters', () => {
   test('opens with a research that can be bought selected, and Unlock buys it', async ({ page, isMobile }) => {
     await expect(page.locator('.tree .ncell.focus .node.ready')).toBeVisible();
     const id = (await page.locator('.tree-detail').getAttribute('data-node'))!;
+    // On a phone the tree starts below the computer card; the panel comes into view with the tree.
+    await page.locator('.tree .ncell.focus').scrollIntoViewIfNeeded();
     await expect(page.locator('.tree-unlock')).toBeInViewport({ ratio: 1 });
     await page.locator('.tree-unlock').click();
     await expect(page.locator(`#n-${id}.done`)).toHaveCount(1);
