@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { BAL } from '../../src/content/balance';
+import { CLIENTS } from '../../src/content/clients';
 import { createState, type GameState } from '../../src/core/state';
 import { test } from '../helpers';
 
@@ -101,8 +102,10 @@ for (const { locale, accept, hint } of [
       expect(await box(page)).toEqual(before);
 
       await page.locator('.hud-notif .chip').click();
-      // The game keeps running, so another client's note may have arrived meanwhile: any story note will do.
-      await expect(page.locator('.hud-pop.pop-notif .ev.story').first()).toBeVisible();
+      // Look for this client's note by name: a story message may arrive too, and one that comes while the panel is open
+      // stays hidden behind the "New" button (#575), in front of the client's note in the DOM.
+      const client = CLIENTS[2].name[locale === 'pl-PL' ? 0 : 1];
+      await expect(page.locator('.hud-pop.pop-notif .ev.story').filter({ hasText: client })).toBeVisible();
     });
   });
 }
