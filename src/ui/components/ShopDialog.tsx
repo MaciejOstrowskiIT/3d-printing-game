@@ -124,7 +124,6 @@ export function ShopDialog({ opener }: ShopDialogProps) {
                         type="button"
                         class={'shop-buy shop-equip' + (isEquipped ? ' is-active' : ' btn-main')}
                         disabled={pending !== null}
-                        aria-pressed={isEquipped}
                         onClick={() => setPrefs({ printerSkin: isEquipped ? undefined : item.id })}
                       >
                         {isEquipped ? text.shopUnequip : text.shopEquip}

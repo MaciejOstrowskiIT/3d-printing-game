@@ -116,12 +116,10 @@ describe('printer skins', () => {
     expect(copperRow).not.toBeNull();
 
     const equipBtn = within(copperRow).getByRole('button', { name: 'Equip' });
-    expect(equipBtn.getAttribute('aria-pressed')).toBe('false');
 
     fireEvent.click(equipBtn);
     await waitFor(() => {
-      const unequipBtn = within(copperRow).getByRole('button', { name: 'Unequip' });
-      expect(unequipBtn.getAttribute('aria-pressed')).toBe('true');
+      expect(within(copperRow).getByRole('button', { name: 'Unequip' })).toBeTruthy();
     });
     expect(prefs.value.printerSkin).toBe('skin-copper');
     expect(savePrefsSpy).toHaveBeenCalled();
@@ -136,8 +134,7 @@ describe('printer skins', () => {
     // Unequipping clears the pref.
     fireEvent.click(within(copperRow).getByRole('button', { name: 'Zdejmij' }));
     await waitFor(() => {
-      const btn = within(copperRow).getByRole('button', { name: 'Załóż' });
-      expect(btn.getAttribute('aria-pressed')).toBe('false');
+      expect(within(copperRow).getByRole('button', { name: 'Załóż' })).toBeTruthy();
     });
     expect(prefs.value.printerSkin).toBeUndefined();
   });

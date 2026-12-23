@@ -54,9 +54,7 @@ export interface PrinterOptions {
   fps?: number;
 }
 
-/** Layer-by-layer print animation. Reactive reads in getState refresh the static scene when motion is reduced.
- *  Motion is time-based (scene/printerMotion.ts): positions come from the elapsed time, not from a step per frame, and
- *  only transforms change per frame, apart from the filament line. */
+/** The skin only sets the frame colour variable on the SVG; without one the markup is untouched. */
 const applySkin = (svgEl: SVGSVGElement, skin: PrinterSkin | undefined) => {
   if (skin) {
     if (svgEl.style.getPropertyValue('--frame') !== skin.frame) svgEl.style.setProperty('--frame', skin.frame);
@@ -65,6 +63,9 @@ const applySkin = (svgEl: SVGSVGElement, skin: PrinterSkin | undefined) => {
   }
 };
 
+/** Layer-by-layer print animation. Reactive reads in getState refresh the static scene when motion is reduced.
+ *  Motion is time-based (scene/printerMotion.ts): positions come from the elapsed time, not from a step per frame, and
+ *  only transforms change per frame, apart from the filament line. */
 export function mountPrinter(svg: SVGSVGElement, getState: () => GameState, opts: PrinterOptions = {}) {
   svg.innerHTML = PRINTER_SVG;
   const disposeSkin = effect(() => {
