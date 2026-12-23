@@ -1,8 +1,7 @@
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { GameState } from '../../core/state';
 import { cooldownLeft, PLACEMENT, placementGateLeft, placementReady, placementShown, PLACEMENTS, type RewardedPlacement } from '../../systems/rewarded';
-import { clock, dict, fmt, prefs, t, type Key } from '../i18n';
+import { clock, dict, fmt, t, type Key } from '../i18n';
 import { adPending, rewardSource, useS, watchRewarded } from '../store';
 
 const view = (p: RewardedPlacement) => (s: GameState) => ({
@@ -47,7 +46,7 @@ export function RewardedRow({ id }: { id: string }) {
         ) : <small>{description}</small>}
       </div>
       <button class={'buy ok' + (pending ? ' is-loading' : '')} aria-busy={pending} disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>
-        <span>{pending ? t(pass ? 'claimWait' : 'boostWait') : t(pass ? 'claimBtn' : 'boostBtn')}</span>
+        {t(pass ? 'claimBtn' : pending ? 'boostWait' : 'boostBtn')}
       </button>
     </div>
   );
@@ -66,80 +65,13 @@ export function RewardedButton({
   const p = PLACEMENT[id];
   const v = useS(view(p));
   const source = rewardSource();
-  const shown = !!source && v.shown;
+  if (!source || !v.shown) return null;
   const pass = source === 'pass';
   const pending = adPending.value;
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const textRef = useRef<HTMLSpanElement>(null);
-
-  const isBuy = /\bbuy\b/.test(cls);
-  const isFullWidth = /\bad-x2\b/.test(cls);
-  const isRescue = /\bord-rescue\b/.test(cls);
-  const candidateKey = shown && !isBuy && typeof children === 'string'
-    ? [
-        children,
-        ...(passLabel !== undefined ? [passLabel] : []),
-        t('boostWait'),
-        t('claimWait'),
-        ...(p.limit !== false ? [t('adGate', '59:59'), t('passGate', '59:59')] : []),
-      ].join('\0')
-    : '';
-  const { lang, textScale = 100 } = prefs.value;
-
-  useLayoutEffect(() => {
-    const btn = btnRef.current;
-    if (!btn || !candidateKey) return;
-    const labels = candidateKey.split('\0');
-    const measure = () => {
-      const textNode = textRef.current?.firstChild;
-      if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
-      const active = textNode.nodeValue;
-      btn.style.inlineSize = '';
-      btn.style.minBlockSize = '';
-      if (!isRescue && !isFullWidth) btn.style.maxInlineSize = '100%';
-      let maxW = 0, maxH = 0, maxChars = 0;
-      for (const label of labels) {
-        if (label.length > maxChars) maxChars = label.length;
-        textNode.nodeValue = label;
-        const rect = btn.getBoundingClientRect();
-        if (rect.width > maxW) maxW = rect.width;
-        if (rect.height > maxH) maxH = rect.height;
-      }
-      textNode.nodeValue = active;
-      if (maxW > 0) {
-        if (!isFullWidth) btn.style.inlineSize = `${Math.ceil(maxW * 100) / 100}px`;
-        btn.style.minBlockSize = `${Math.ceil(maxH * 100) / 100}px`;
-      } else if (maxChars > 0 && !isFullWidth) {
-        btn.style.inlineSize = `${maxChars}ch`;
-      }
-    };
-    measure();
-    let dead = false;
-    void document.fonts?.ready?.then(() => { if (!dead) measure(); });
-    const host = btn.closest('.orders-card, .ev, .card, .modal-box, .end-box') ?? btn.parentElement;
-    if (!host || typeof ResizeObserver !== 'function') return () => { dead = true; };
-    let lastW = host.getBoundingClientRect().width;
-    const ro = new ResizeObserver(() => {
-      const w = host.getBoundingClientRect().width;
-      if (Math.abs(w - lastW) > 0.5) {
-        lastW = w;
-        measure();
-      }
-    });
-    ro.observe(host);
-    return () => { dead = true; ro.disconnect(); };
-  }, [shown, candidateKey, cls, isFullWidth, isRescue, lang, textScale]);
-
-  if (!shown) return null;
-  const content = pending
-    ? t(pass ? 'claimWait' : 'boostWait')
-    : v.gate > 0 && v.cd <= 0
-      ? t(pass ? 'passGate' : 'adGate', clock(v.gate))
-      : pass && passLabel !== undefined ? passLabel : children;
-
+  const label = pass ? passLabel ?? children : children;
   return (
-    <button ref={btnRef} class={cls + (pending ? ' is-loading' : '')} aria-busy={pending} data-ad={p.id} disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>
-      {typeof content === 'string' ? <span ref={textRef}>{content}</span> : content}
+    <button class={cls + (pending ? ' is-loading' : '')} aria-busy={pending} data-ad={p.id} disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>
+      {pending && !pass ? t('boostWait') : v.gate > 0 && v.cd <= 0 ? t(pass ? 'passGate' : 'adGate', clock(v.gate)) : label}
     </button>
   );
 }

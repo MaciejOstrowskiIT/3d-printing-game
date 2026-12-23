@@ -35,7 +35,6 @@ export const progressTexts = {
   boostBtn: 'Watch an ad',
   claimBtn: 'Claim',
   boostWait: 'Loading ad…',
-  claimWait: 'Claiming…',
   boostOn: '2× active · {0}',
   boostCd: 'again in {0}',
   adGate: 'next ad in {0}',

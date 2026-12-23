@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { act as renderAct, cleanup, render } from '@testing-library/preact';
+import { cleanup, render } from '@testing-library/preact';
 import { computeAccessibleDescription, computeAccessibleName } from 'dom-accessibility-api';
 import type { ComponentChildren } from 'preact';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,10 +9,9 @@ import { en } from '../src/content/i18n/en';
 import { pl } from '../src/content/i18n/pl';
 import { patentBonus } from '../src/core/prestige';
 import { createState, type GameState } from '../src/core/state';
-import { PLACEMENT, PLACEMENTS, placementGateLeft, placementReady } from '../src/systems/rewarded';
+import { PLACEMENTS, placementGateLeft, placementReady } from '../src/systems/rewarded';
 import { AwayDialog } from '../src/ui/components/AwayDialog';
 import { PatentBonusOffer } from '../src/ui/components/PatentBonus';
-import { RewardedRow } from '../src/ui/components/RewardedOffer';
 import { FreeFilament } from '../src/ui/components/hud/freeFilament';
 import { Computer } from '../src/ui/components/research/computer';
 import { Events } from '../src/ui/components/workshop/events';
@@ -25,7 +23,7 @@ import { Space } from '../src/ui/components/workshop/space';
 import { count, fmt, money, prefs, type Lang } from '../src/ui/i18n';
 import { platform } from '../src/ui/platform';
 import { owned } from '../src/ui/shop';
-import { adPending, awayReport, game, ui } from '../src/ui/store';
+import { adPending, awayReport, game } from '../src/ui/store';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
@@ -361,81 +359,6 @@ describe('Supporter Pass placement wording', () => {
         const text = collectPlacementNodes(gated.container, p.id).map(n => n.textContent).join(' ');
         expect(text).toContain(expectedPrefix);
         cleanup();
-      }
-    });
-  });
-
-  describe('button size stability across label changes', () => {
-    it('keeps .item > .buy placement buttons fixed-width and fixed-height via stylesheet rules', () => {
-      const css = readFileSync('src/styles/31-buy-stability.css', 'utf8');
-      expect(css).toMatch(/\.item\s*>\s*\.buy[\s\S]*?min-block-size:\s*max\(44px,\s*calc\(2\.05rem\s*\+\s*16px\)\)/);
-      expect(css).toMatch(/\.item\s*>\s*\.buy[\s\S]*?inline-size:\s*min\(10\.5rem,\s*48%\)/);
-
-      game.load({ ...createState(), ...PLACEMENT_SURFACES.filament.state, ...PLACEMENT_SURFACES.boost.state });
-      const { container } = render(<><RewardedRow id="boost" /><FreeFilament /></>);
-      for (const selector of ['.item[data-ad="boost"] > button.buy', '.item.boost > button.buy[data-ad="filament"]']) {
-        const btn = container.querySelector<HTMLButtonElement>(selector)!;
-        expect(btn).not.toBeNull();
-        expect(btn.firstElementChild?.tagName).toBe('SPAN');
-      }
-    });
-
-    it.each(['pl', 'en'] as const)('keeps standalone RewardedButton dimensions identical across ad, pass, pending and gate labels (%s)', lang => {
-      prefs.value = { lang, mute: true };
-      const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-        if (this.tagName !== 'BUTTON') return new DOMRect(0, 0, 640, 120);
-        const explicitW = Number.parseFloat(this.style.inlineSize);
-        const minH = Number.parseFloat(this.style.minBlockSize) || 0;
-        const textLen = (this.textContent ?? '').length;
-        const isRescue = this.classList.contains('ord-rescue');
-        const isFull = this.classList.contains('ad-x2');
-        const rawW = isFull ? 280 : isRescue ? Math.min(120, 16 + textLen * 7.5) : 28 + textLen * 8.5;
-        const width = Number.isFinite(explicitW) && explicitW > 0 ? explicitW : rawW;
-        const lines = Math.max(1, Math.ceil((textLen * (isRescue ? 7.5 : 8.5)) / Math.max(40, width - (isRescue ? 16 : 28))));
-        const height = Math.max(minH, (isRescue ? 40 : 44), lines * 20 + 12);
-        return new DOMRect(0, 0, width, height);
-      });
-
-      try {
-        for (const id of ['repair', 'marketRelief', 'dailyRescue', 'patents', 'offline'] as const) {
-          const surface = PLACEMENT_SURFACES[id];
-          const base = { ...createState(), ...surface.state };
-          owned.value = [];
-          adPending.value = false;
-          surface.prepare?.();
-          game.load(structuredClone(base));
-
-          const { container } = render(<>{surface.render()}</>);
-          const button = () => container.querySelector<HTMLButtonElement>(`button[data-ad="${id}"]`)!;
-          const initialRect = button().getBoundingClientRect();
-          const initialLabel = button().textContent;
-          expect(initialRect.width).toBeGreaterThan(0);
-          expect(initialRect.height).toBeGreaterThanOrEqual(40);
-
-          // Switch to pass wording ("Claim" / "Odbierz", etc.)
-          renderAct(() => { owned.value = ['supporter']; });
-          expect(button().textContent).not.toBe(initialLabel);
-          expect(button().getBoundingClientRect().width, `${id} (${lang}) pass width`).toBe(initialRect.width);
-          expect(button().getBoundingClientRect().height, `${id} (${lang}) pass height`).toBe(initialRect.height);
-
-          // Switch to pending wording
-          renderAct(() => { adPending.value = true; });
-          expect(button().getBoundingClientRect().width, `${id} (${lang}) pending width`).toBe(initialRect.width);
-          expect(button().getBoundingClientRect().height, `${id} (${lang}) pending height`).toBe(initialRect.height);
-          renderAct(() => { adPending.value = false; });
-
-          // Switch live on the mounted button to global limit gate wording where applicable
-          if (PLACEMENT[id].limit !== false) {
-            renderAct(() => { ui(s => { s.adWin = fullWindow(); }); });
-            expect(placementGateLeft(game.s, PLACEMENT[id])).toBeGreaterThan(0);
-            expect(button().getBoundingClientRect().width, `${id} (${lang}) gated width`).toBe(initialRect.width);
-            expect(button().getBoundingClientRect().height, `${id} (${lang}) gated height`).toBe(initialRect.height);
-          }
-
-          cleanup();
-        }
-      } finally {
-        rectSpy.mockRestore();
       }
     });
   });
