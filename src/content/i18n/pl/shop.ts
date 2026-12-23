@@ -11,7 +11,7 @@ export const shopTexts = {
   shopCancelled: 'Zakup anulowano.',
   shopFailed: 'Zakup nie powiódł się. Spróbuj ponownie.',
   shopClose: 'Zamknij',
-  shopDesc_supporter: 'Wspiera rozwój gry i odblokowuje status wspierającego.',
+  shopDesc_supporter: 'Wspiera grę: nagrody za reklamy bez ich oglądania.',
   shopDesc_skin_copper: 'Miedziane wykończenie obudowy drukarki.',
 } as const;
 

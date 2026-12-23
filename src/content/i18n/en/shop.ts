@@ -13,6 +13,6 @@ export const shopTexts: ShopTexts = {
   shopCancelled: 'Purchase cancelled.',
   shopFailed: 'Purchase failed. Try again.',
   shopClose: 'Close',
-  shopDesc_supporter: 'Supports the game and unlocks supporter status.',
+  shopDesc_supporter: 'Supports the game: ad rewards without watching ads.',
   shopDesc_skin_copper: 'Copper finish for the printer frame.',
 };
