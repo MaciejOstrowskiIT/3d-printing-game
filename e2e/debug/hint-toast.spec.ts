@@ -73,3 +73,34 @@ test('the Print hint stays still as the first achievement appears and expires', 
   expect(await card.boundingBox()).toEqual(before);
   await expectHealthy(page);
 });
+
+for (const [width, height] of [[1024, 700], [1280, 720], [1280, 800], [1440, 900]]) {
+  for (const lang of ['pl', 'en']) {
+    test(`notifications and the filament hint do not overlap at ${width}x${height} (${lang}) (#616)`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'Desktop layout only');
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.addInitScript(lang => localStorage.setItem('drukarnia-pref', JSON.stringify({ lang, mute: true })), lang);
+      await page.goto('/#debug');
+      await page.waitForFunction(() => Boolean(window.__drk));
+      await page.evaluate(() => document.fonts.ready);
+      const save = { ...createState(), goal: 1, total: 15, fil: 100, zl: 500, hints: { active: 'spool', seen: ['print', 'sell', 'spool'], retired: false } };
+      await page.evaluate(save => window.__drk!.load(JSON.stringify(save)), save);
+      const card = page.locator('.coach[data-hint="spool"] .coach-card');
+      await expect(card).toBeVisible();
+      await expect(page.locator('.coach-ring')).toBeVisible();
+      const before = (await card.boundingBox())!;
+      await page.evaluate(() => {
+        for (const k of [1, 2, 3]) window.__drk!.pushNote!({ icon: '🧵', title: `Note ${k}`, body: 'Some longer text of a notification' });
+      });
+      const toasts = page.locator('.note-toast, .toasts .toast');
+      await expect(page.locator('.note-toast')).toHaveCount(3);
+      expect(await card.boundingBox()).toEqual(before);
+      for (const b of await toasts.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()))) {
+        const apart = b.right <= before.x || b.left >= before.x + before.width || b.bottom <= before.y || b.top >= before.y + before.height;
+        expect(apart, JSON.stringify({ toast: b, hint: before })).toBe(true);
+      }
+      await expectHealthy(page);
+    });
+  }
+}
