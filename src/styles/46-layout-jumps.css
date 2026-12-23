@@ -56,10 +56,6 @@
 .mt-foot > .mt-main { box-sizing: border-box; block-size: calc(var(--mt-step) + 6px + var(--mt-mk)); justify-content: flex-end; }
 @media (max-width: 820px) { .mt-foot { --mt-mk: 44px; } }
 
-/* The text of an owned tile takes the same width whatever the length of the stock count. The picture gave way to it bit by
-   bit, so a growing count could move the model name from two lines to one (English, 115% text). */
-@media (min-width: 821px) { .mtile:not(.locked) > .mt-head > span { flex: 1 1 100%; } }
-
 /* The sold count in the Sales header keeps the width of its longest text: growing from "9999" to "10,00 tys." it wrapped
    a long model name at 130% text and pushed the prices down by 16 px. On phones it has a line of its own. */
 @media (min-width: 421px) { .sales-dialog .sales-sold { min-inline-size: 20ch; text-align: end; } }

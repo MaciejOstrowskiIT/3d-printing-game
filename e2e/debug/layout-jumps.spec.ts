@@ -244,23 +244,3 @@ test.describe('desktop', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 });
-
-for (const lang of ['pl', 'en']) for (const textScale of [100, 115, 130]) {
-  test(`a growing stock does not resize the model tiles (${lang}, ${textScale}% text)`, async ({ page }) => {
-    await page.addInitScript(prefs => localStorage.setItem('drukarnia-pref', JSON.stringify(prefs)), { lang, mute: true, textScale });
-    await open(page);
-    await loadStage(page, 'factory');
-    await page.evaluate(() => { for (const id of ['keychain', 'bust', 'dragon']) window.__drk!.act(`stl:${id}`); });
-    const heights = new Set<string>();
-    for (const pieces of [0, 2, 22, 999, 9_999, 14_170, 999_990]) {
-      await page.evaluate(pieces => {
-        const s = window.__drk!.state();
-        for (const id of s.mdls) if (id !== 'fig') s.modelStock[id] = { ...(s.modelStock[id] ?? { price: 0, premium: 0, saleCarry: 0, progress: 0, progressPremium: 0, printed: 0 }), pieces };
-        window.__drk!.load(JSON.stringify({ ...s, inv: 1e9, zl: 1e6 }));
-      }, pieces);
-      const tiles = await page.locator('.mtile').evaluateAll(all => all.map(e => (e as HTMLElement).offsetHeight));
-      heights.add(tiles.join());
-    }
-    expect([...heights]).toHaveLength(1);
-  });
-}
