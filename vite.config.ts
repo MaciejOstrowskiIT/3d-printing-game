@@ -22,6 +22,7 @@ export default defineConfig(({ command, mode }) => {
     resolve: pages ? { alias: {
       './localeDictionaries': fileURLToPath(new URL('./src/ui/localeDictionaries.pages.ts', import.meta.url)),
       './PlayerDialogs': fileURLToPath(new URL('./src/ui/components/PlayerDialogs.pages.tsx', import.meta.url)),
+      './research/tree': fileURLToPath(new URL('./src/ui/components/research/tree.pages.tsx', import.meta.url)),
     } } : undefined,
     define: { __BUILD__: JSON.stringify(buildId()), __PAGES_PWA__: JSON.stringify(pages) },
     // Relative base so the build works under /3d-printing-game/ on GitHub Pages and from a plain file.

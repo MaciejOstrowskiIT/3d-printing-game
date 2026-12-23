@@ -5,7 +5,7 @@ import { fmt, li, money, t } from '../../i18n';
 import { act, useDisplayS, useS } from '../../store';
 import { Meter } from '../common';
 import { nodeProgress } from './nodeProgress';
-import { costText, needText } from './treeNode';
+import { costText, needText } from './nodeText';
 
 interface Row { label: string; value: string; pct: number }
 

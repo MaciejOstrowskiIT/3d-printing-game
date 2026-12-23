@@ -98,9 +98,13 @@ test.describe('tablet layout (#457)', () => {
 
     expect(metrics.distinctCols).toBeGreaterThanOrEqual(8);
     expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth);
-    // A branch chip brings its branch into view.
+    // A branch chip scrolls the tree sideways to its branch. (Whether the page is scrolled down to it is up to the player.)
     await page.locator('.brsel button').last().click();
-    await expect(page.locator('.tree .ncell.focus .node')).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => {
+      const box = document.querySelector('.tscroll')!.getBoundingClientRect();
+      const node = document.querySelector('.tree .ncell.focus .node')!.getBoundingClientRect();
+      return node.left >= box.left && node.right <= box.right;
+    })).toBe(true);
     expect(metrics.docOverflow).toBeLessThanOrEqual(1);
     await expectHealthy(page);
   });
