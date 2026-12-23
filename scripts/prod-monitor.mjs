@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Production monitoring without a third-party service (.github/workflows/prod-monitor.yml). Two checks, each keeping one
 // open issue in step with the result, like scripts/visual-drift-report.mjs: opened on failure, a comment only when the
 // set of problems changes, closed when green.
