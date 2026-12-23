@@ -4,7 +4,7 @@ import { filamentWarning } from '../systems/filament';
 import { dailyUnlocked } from '../systems/dailyOrder';
 import { dailyRescueOffered } from '../systems/rewarded/dailyRescue';
 import type { NoteTarget } from './noteTargets';
-import { platform } from './platform';
+import { rewardSource } from './store';
 
 /** Things that want the player's attention, derived from the game state (the notification centre and its toasts).
  *  The id is stable while the same thing stays open (an order keeps its id after it is accepted), so a toast
@@ -39,7 +39,7 @@ export function notifications(s: GameState): Notification[] {
   if (weakPower(s)) add('power', 'low', false);
   if (s.brk > 0) add('breakdown', String(s.fails), !(has(s, 'kamera') && s.amOn.kamera));
   if (s.ord) add('order', `${s.ordDone + s.ordFail}:${s.ord.c}:${s.ord.n}`, !s.ord.acc);
-  if (dailyUnlocked(s) && s.dord && s.dord.day === s.dday && (!s.dord.done || (dailyRescueOffered(s) && platform.rewardedAvailable))) {
+  if (dailyUnlocked(s) && s.dord && s.dord.day === s.dday && (!s.dord.done || (dailyRescueOffered(s) && rewardSource()))) {
     add('daily', String(s.dord.day), false);
   }
   if (s.mev) add('market', `${s.mev.id}:${s.mev.cost}`, true);

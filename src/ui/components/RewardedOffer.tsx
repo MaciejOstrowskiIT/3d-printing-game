@@ -2,11 +2,7 @@ import type { ComponentChildren } from 'preact';
 import type { GameState } from '../../core/state';
 import { cooldownLeft, PLACEMENT, placementGateLeft, placementReady, placementShown, PLACEMENTS, type RewardedPlacement } from '../../systems/rewarded';
 import { clock, fmt, t, type Key } from '../i18n';
-import { platform } from '../platform';
-import { adPending, useS, watchRewarded } from '../store';
-
-/** Rewarded placements in the UI (systems/rewarded.ts). Everything here hides where the platform cannot serve rewarded
- *  ads, and the reward runs only after the platform reports a completed ad (`watchRewarded`). */
+import { adPending, rewardSource, useS, watchRewarded } from '../store';
 
 const view = (p: RewardedPlacement) => (s: GameState) => ({
   shown: placementShown(s, p), ready: placementReady(s, p), cd: cooldownLeft(s, p), gate: placementGateLeft(s, p), active: p.active?.(s) ?? 0,
@@ -28,7 +24,7 @@ export function RewardedRow({ id }: { id: string }) {
   const v = useS(view(p));
   // A breakdown can start and end during play. Reserve the repair row and its full description in Investments.
   const reserveRepair = useS(s => id === 'repair' && s.ph === 1);
-  if (!platform.rewardedAvailable || (!v.shown && !reserveRepair)) return null;
+  if (!rewardSource() || (!v.shown && !reserveRepair)) return null;
   const pending = adPending.value;
   const description = status(p, v);
   return (
@@ -59,7 +55,7 @@ export function RewardedRows({ slot = 'workshop' }: { slot?: RewardedPlacement['
 export function RewardedButton({ id, class: cls = 'btn-main', children }: { id: string; class?: string; children: ComponentChildren }) {
   const p = PLACEMENT[id];
   const v = useS(view(p));
-  if (!platform.rewardedAvailable || !v.shown) return null;
+  if (!rewardSource() || !v.shown) return null;
   const pending = adPending.value;
   return (
     <button class={cls + (pending ? ' is-loading' : '')} aria-busy={pending} data-ad={p.id} disabled={!v.ready || pending} onClick={() => void watchRewarded(p.id)}>

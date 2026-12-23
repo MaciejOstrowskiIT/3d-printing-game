@@ -10,8 +10,7 @@ import { dailyUnlocked } from '../../../systems/dailyOrder';
 import { dailyRescueOffered } from '../../../systems/rewarded/dailyRescue';
 import { count, clock, dict, fmt, li, money, reducedMotion, t } from '../../i18n';
 import { notifications } from '../../notifications';
-import { platform } from '../../platform';
-import { act, ui, useS } from '../../store';
+import { act, rewardSource, ui, useS } from '../../store';
 import { Meter } from '../common';
 import { RewardedButton } from '../RewardedOffer';
 
@@ -132,7 +131,7 @@ function SpecialOrderRow() {
 function DailyOrderRow() {
   const d = useS(s => (dailyUnlocked(s) && s.dord && s.dord.day === s.dday ? {
     ...s.dord, inv: Math.floor(s.inv), streak: s.dstreak,
-    rescue: platform.rewardedAvailable && dailyRescueOffered(s),
+    rescue: !!rewardSource() && dailyRescueOffered(s),
   } : null));
   if (!d) return <Row kind="daily" state="none" icon="📅" title={t('dTitle')} detail={t('ordersDailySoon')} short={t('ordersDailySoon')} />;
   const rescue = d.rescue && <RewardedButton id="dailyRescue" class="ord-rescue">{t('dRescue')}</RewardedButton>;

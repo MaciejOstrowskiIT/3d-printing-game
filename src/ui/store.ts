@@ -11,6 +11,7 @@ import { TUTORIAL_STEPS, type TutorialBase } from '../content/tutorial';
 import { play } from './audio';
 import { prefs } from './i18n';
 import { platform } from './platform';
+import { owned } from './shop';
 import { pauseTracking, setTrackContext, track } from './analytics';
 import { serverTime, WorkshopClock } from './workshopClock';
 import { ACH_TOAST_MS, addAchievementToast, expireAchievementToasts, type AchToast } from './achievementToasts';
@@ -354,9 +355,21 @@ export const adPending = signal(false);
 
 let suspendedDuringAd = false;
 
-/** Shows a rewarded ad and runs `reward` only if the platform confirms it was watched. */
+/** The pass takes priority even on platforms that can show rewarded ads. */
+export function rewardSource() {
+  if (owned.value.includes('supporter')) return 'pass';
+  return platform.rewardedAvailable ? 'ad' : null;
+}
+
+/** Both routes use the same action so the core decides whether the reward can be granted. */
 export async function watchAd(placement: string, reward: Action, failed?: Action) {
-  if (adPending.value || !platform.rewardedAvailable) return;
+  if (adPending.value) return;
+  const source = rewardSource();
+  if (!source) return;
+  if (source === 'pass') {
+    if (act(reward)) track('pass_reward', { placement });
+    return;
+  }
   adPending.value = true;
   try {
     const ok = await platform.showRewardedAd();
@@ -374,7 +387,7 @@ export async function watchAd(placement: string, reward: Action, failed?: Action
   }
 }
 
-/** Shows a rewarded ad for a registered placement (systems/rewarded.ts) and grants it with `ad:<id>` when watched. */
+/** Requests a registered placement (systems/rewarded.ts) through its `ad:<id>` action. */
 export const watchRewarded = (id: string) => watchAd(id, `ad:${id}`, PLACEMENT[id]?.quietFail ? undefined : 'adfail');
 export const watchAdForBoost = () => watchRewarded('boost');
 /** "Instant delivery" of the accepted special order, and "Skip breakdown". */
