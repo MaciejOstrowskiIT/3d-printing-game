@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRANCHES, NODE, prereqs, QUANTUM_BRANCH, TREE, TREE_PAGES } from '../src/content/tree';
+import { BRANCHES, NODE, prereqs, QUANTUM_BRANCH, TREE } from '../src/content/tree';
 import { mod } from '../src/core/mods';
 import { createGame } from '../src/core/game';
 import { migrate } from '../src/core/save';
@@ -16,9 +16,8 @@ const lab = (over: Partial<GameState> = {}) => {
 };
 
 describe('quantum branch', () => {
-  it('is the last branch and has its own page', () => {
+  it('is the last branch', () => {
     expect(QUANTUM_BRANCH).toBe(BRANCHES.length - 1);
-    expect(TREE_PAGES[TREE_PAGES.length - 1]).toEqual([QUANTUM_BRANCH]);
     expect(Q.length).toBeGreaterThanOrEqual(8);
     expect(Q.length).toBeLessThanOrEqual(10);
   });

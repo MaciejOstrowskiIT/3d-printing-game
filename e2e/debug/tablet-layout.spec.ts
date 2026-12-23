@@ -78,7 +78,7 @@ test.describe('tablet layout (#457)', () => {
     }
   }
 
-  test('1024x768 Research tab fits 4 branches without horizontal tree scroll', async ({ page }) => {
+  test('1024x768 Research tab shows all branches side by side; only the tree itself scrolls sideways', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await openAt(page, 'space', { lang: 'pl' });
     await page.locator('.hud .tab.tabR').click();
@@ -96,8 +96,15 @@ test.describe('tablet layout (#457)', () => {
       };
     });
 
-    expect(metrics.distinctCols).toBe(4);
-    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+    expect(metrics.distinctCols).toBeGreaterThanOrEqual(8);
+    expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth);
+    // A branch chip scrolls the tree sideways to its branch. (Whether the page is scrolled down to it is up to the player.)
+    await page.locator('.brsel button').last().click();
+    await expect.poll(() => page.evaluate(() => {
+      const box = document.querySelector('.tscroll')!.getBoundingClientRect();
+      const node = document.querySelector('.tree .ncell.focus .node')!.getBoundingClientRect();
+      return node.left >= box.left && node.right <= box.right;
+    })).toBe(true);
     expect(metrics.docOverflow).toBeLessThanOrEqual(1);
     await expectHealthy(page);
   });

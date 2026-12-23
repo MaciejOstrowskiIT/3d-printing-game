@@ -141,7 +141,7 @@ describe('research tree semantics', () => {
     ops: 1000, zl: 100, done: ['profil', 'dysza', 'fw'],
   });
 
-  it('keeps ready, unavailable, locked and completed nodes focusable with full accessible names and blocks unavailable activation', () => {
+  it('keeps ready, unavailable, locked and completed nodes focusable with full accessible names and blocks unavailable activation', async () => {
     const c = renderHealthyApp(treeState(), 'en');
     for (const cell of c.querySelectorAll('.tree .ncell')) {
       expect(cell.getAttribute('tabindex')).toBeNull();
@@ -159,10 +159,8 @@ describe('research tree semantics', () => {
       expect(el.tabIndex).toBe(0);
     }
 
-    expect(ready.getAttribute('aria-disabled')).toBeNull();
-    expect(avail.getAttribute('aria-disabled')).toBe('true');
-    expect(need.getAttribute('aria-disabled')).toBe('true');
-    expect(done.getAttribute('aria-disabled')).toBe('true');
+    // Every node can be selected; what cannot be bought is said by the Unlock button.
+    for (const el of [ready, avail, need, done]) expect(el.getAttribute('aria-disabled')).toBeNull();
 
     expect(computeAccessibleName(ready)).toContain('Filament auto-buy');
     expect(computeAccessibleName(ready)).toContain('Orders filament when it runs low.');
@@ -181,13 +179,21 @@ describe('research tree semantics', () => {
     expect(computeAccessibleName(done)).toContain('Reviews and photos: demand +30%.');
     expect(computeAccessibleName(done)).toContain('Done');
 
+    const unlock = () => c.querySelector<HTMLButtonElement>('.tree-unlock')!;
     const beforeDone = [...game.s.done];
-    fireEvent.click(avail);
-    fireEvent.click(need);
-    fireEvent.click(done);
+    for (const el of [avail, need, done]) {
+      fireEvent.click(el);
+      await waitFor(() => expect(el.getAttribute('aria-pressed')).toBe('true'));
+      expect(unlock().getAttribute('aria-disabled')).toBe('true');
+      fireEvent.click(unlock());
+    }
     expect(game.s.done).toEqual(beforeDone);
 
-    fireEvent.click(ready);
+    // Keyboard (a click without a pointer): choosing a ready node moves on to Unlock.
+    fireEvent.click(ready, { detail: 0 });
+    await waitFor(() => expect(document.activeElement).toBe(unlock()));
+    await waitFor(() => expect(unlock().getAttribute('aria-disabled')).toBeNull());
+    fireEvent.click(unlock());
     expect(game.s.done).toContain('autobuy');
   });
 });

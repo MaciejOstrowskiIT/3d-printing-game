@@ -36,7 +36,7 @@ it.each([
   expect(html).toMatch(/<script[^>]+src="\.\/assets\/index-[\w-]+\.js"/);
   expect(html).not.toContain('data:font/woff2;base64,');
   const chunks = result.output.filter(file => file.type === 'chunk');
-  expect(chunks.filter(file => file.isDynamicEntry).map(file => file.name).sort()).toEqual(['PlayerDialogs', 'ShopDialog', 'en', 'pl', 'presetData']);
+  expect(chunks.filter(file => file.isDynamicEntry).map(file => file.name).sort()).toEqual(['PlayerDialogs', 'ShopDialog', 'en', 'pl', 'presetData', 'tree']);
   const worker = result.output.find(file => file.fileName === 'sw.js');
   const precache = String(worker?.type === 'asset' ? worker.source : '').match(/^const files = (.+);$/m);
   expect(JSON.parse(precache?.[1] ?? '[]').sort()).toEqual(result.output.map(file => file.fileName)

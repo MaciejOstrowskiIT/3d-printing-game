@@ -76,7 +76,9 @@ for (const [name, size] of [
     await expect(page.locator('.hud-pop')).toHaveCount(0);
     await expect(card).toBeVisible();
     await tap('[data-tut=research]');
-    await tap('#n-profil.ready');
+    // The first ready research is already selected; Unlock buys it.
+    await expect(page.locator('#n-profil.ready')).toHaveAttribute('aria-pressed', 'true');
+    await tap('.tree-detail[data-node=profil] .tree-unlock.ok');
     await step('out');
     await buySpool();
     await step('menu');

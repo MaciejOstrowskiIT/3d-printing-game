@@ -7,8 +7,7 @@
 @media (forced-colors:active){
   :focus-visible{outline:3px solid CanvasText!important}
   .tab:is([aria-selected=true],[aria-current=page]),
-  :is(.set-choice,.seg,.brsel,.vt,.pop-materials,.material-actions) button[aria-pressed=true],
-  .tpages button[aria-selected=true]{border:2px solid Highlight}
+  :is(.set-choice,.seg,.brsel,.vt,.pop-materials,.material-actions) button[aria-pressed=true]{border:2px solid Highlight}
   .meter,.chip-meter,.mbar,.gs-bar,.alloc{min-block-size:6px;border:1px solid CanvasText;background:Canvas}
   .meter i,.chip-meter i,.mbar i,.gs-bar i,.away-earnings-bars i{forced-color-adjust:none;background:Highlight}
   .alloc i{forced-color-adjust:none}
