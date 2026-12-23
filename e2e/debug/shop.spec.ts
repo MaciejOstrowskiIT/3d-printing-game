@@ -102,7 +102,8 @@ for (const copy of languages) {
       await expect(repairClaim).toBeEnabled();
       await expect(overtimeClaim).toBeEnabled();
       await repairClaim.click();
-      await expect(page.getByText(copy.repaired, { exact: true }).filter({ visible: true })).not.toHaveCount(0);
+      // Not exact: the log can join it with a message that arrives at the same moment.
+      await expect(page.getByText(copy.repaired).filter({ visible: true })).not.toHaveCount(0);
       await expect(repair).toContainText(copy.cooldown);
       await expect(repairClaim).toBeDisabled();
       await expect(overtime).toContainText(copy.globalLimit);
