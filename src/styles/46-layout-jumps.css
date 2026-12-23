@@ -55,3 +55,5 @@
 /* The sold count in the Sales header keeps the width of its longest text: growing from "9999" to "10,00 tys." it wrapped
    a long model name at 130% text and pushed the prices down by 16 px. On phones it has a line of its own. */
 @media (min-width: 421px) { .sales-dialog .sales-sold { min-inline-size: 20ch; text-align: end; } }
+/* A long name squeezed the close button below its 44 px. */
+.sales-dialog .ch .x { flex: none; }
