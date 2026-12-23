@@ -10,6 +10,7 @@ import { act, game, useDisplayS, useS } from '../../store';
 import { noun, count, fmt, li, money, t } from '../../i18n';
 import { CardHead, Meter, WalletBuyButton, FLOW_CYCLE_S } from '../common';
 import { modelFilter, activeFilter, filterModels, typeChips } from './modelFilter';
+import { bestPrice, marketOf } from './salesForecast';
 import { openSales } from './salesPick';
 
 /** Silhouette of a model, drawn from the same layer widths the printer animation uses. */
@@ -21,6 +22,21 @@ function Shape({ m, size = 36 }: { m: PrintModel; size?: number }) {
     <svg class="mshape" viewBox={`0 0 ${vw} ${Math.max(h, 40)}`} width={size} height={size} aria-hidden="true">
       {m.shape.map((w, i) => <rect key={i} x={vw / 2 - w / 2} y={Math.max(h, 40) - (i + 1) * 8} width={w} height={8.4} rx={2.5} />)}
     </svg>
+  );
+}
+
+/** The main model's price per piece next to the best one, on its tile. Opens Sales. The best price shows only when it
+ *  differs by more than 5%, so a well-priced model stays quiet; the button keeps its height either way. */
+function MainPrice({ id }: { id: string }) {
+  const d = useDisplayS(s => {
+    const market = marketOf(s, id), best = bestPrice(market);
+    return { price: market.price, best: best !== null && Math.abs(market.price / best - 1) > 0.05 ? best : null };
+  });
+  return (
+    <button type="button" class="mt-mk mt-price" aria-haspopup="dialog" onClick={() => openSales(id)}>
+      <span>{t('linePrice', money(d.price))}</span>
+      {d.best !== null && <small>{t('linePriceBest', money(d.best))}</small>}
+    </button>
   );
 }
 
@@ -84,7 +100,8 @@ export function ProductionLine() {
     printers: Object.fromEntries(s.mdls.map(id => [id, printersOn(s, id)])),
     cur: s.mdl, owned: s.mdls.join(','), slow: s.slow || 1, auto: s.auto, farm: s.farm,
     split: splitUnlocked(s), free: s.auto - dedicated(s) > 0 ? 1 : 0, sales: s.goal >= 1,
-    visible: MODELS.filter(m => designVisible(s, m)).map(m => m.id).join(','),
+    // An owned model always has its tile, also in a save that got it before its unlock count (imports, debug saves).
+    visible: MODELS.filter(m => designVisible(s, m) || s.mdls.includes(m.id)).map(m => m.id).join(','),
     idle: Object.fromEntries(EXTRA_PRINTER_TYPES.map(type => [type.id, idlePrinters(s, type)])),
     pool: Object.fromEntries(EXTRA_PRINTER_TYPES.map(type => [type.id, s.printers[type.id] ?? 0])),
   }));
@@ -140,6 +157,7 @@ export function ProductionLine() {
                   ? <TypeFoot m={m} type={type} n={n} pool={v.pool[type.id]} idle={v.idle[type.id]} curing={d.curing[m.id] ?? 0} rate={d.rate[m.id] ?? 0} />
                 : v.split
                   ? <div class="mt-foot">
+                      {main && v.sales && <MainPrice id={m.id} />}
                       {main
                         ? <div class="mt-main"><b class="num">{fmt(n)}</b><small>{t(v.farm > 0 ? 'lineMainFarms' : 'lineMain')}</small></div>
                         : <div class="stepper small">
