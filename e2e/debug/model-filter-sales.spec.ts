@@ -57,9 +57,11 @@ test('the type filter has a fixed row and never moves the tiles', async ({ page,
   // Tap targets: 44 px on a phone for the chips and the tile headers that open Sales.
   if (isMobile) {
     for (const target of [...await filters.getByRole('button').all(), ...await tiles.locator('.mt-head:enabled').all()]) {
-      const box = (await target.boundingBox())!;
-      expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(MIN_TAP);
-      expect(box.width, await target.innerText()).toBeGreaterThanOrEqual(MIN_TAP);
+      // Poll: the chip tapped last is still scaled to 97% by the `button:active` press effect for a moment.
+      await expect.poll(async () => {
+        const box = (await target.boundingBox())!;
+        return Math.min(box.width, box.height);
+      }, { message: await target.innerText() }).toBeGreaterThanOrEqual(MIN_TAP);
     }
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
