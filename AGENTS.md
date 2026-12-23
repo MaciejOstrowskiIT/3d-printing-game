@@ -40,6 +40,11 @@ A push to `staging` builds that branch and publishes the output to the deploy-on
 The staging copy has its own save slot (keys are prefixed `staging:`), sends no analytics and shows STAGING in the
 corner badge; use `?debug` to jump to a game stage. Keep `staging` up to date: merge `main` into it, never the other way.
 
+## New UI preview
+`https://newui.printempire.eu/` serves the `newui` branch the same way (workflow `newui.yml`, deploy-only repo
+`3d-printing-game-newui`, secret `NEWUI_DEPLOY_KEY`). It behaves like staging (own save slot, no analytics) and shows
+NEW UI in the corner badge. Keep it up to date by merging `main` into it, never the other way.
+
 ## In flight
 There is no table in this file any more: it conflicted on every parallel PR. Open PRs are the source of truth.
 - Before you start: `gh pr list --state open` and skim the titles; for overlap, `gh pr diff <n> --name-only`.

@@ -1,0 +1,174 @@
+/* Density pass: the same cards, less scrolling.
+   Before it the Workshop was one long right column (about 4200 px at 1680 px wide) next to an empty left one, and the
+   research tree started below the fold. Nothing is hidden here and no control is smaller than its previous target. */
+
+/* Two-column board: power, quality, printer types and automation fill the room under the production line. The last row
+   takes the extra height of the right column, so a short production line leaves no gap above them. */
+@media (min-width: 1020px) {
+  .workshop-board:has(> .workshop-core:not(:empty) + .workshop-tools > .workshop-support) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .workshop-board:has(> .workshop-core:not(:empty) + .workshop-tools > .workshop-support) {
+    > .workshop-core { grid-area: 1 / 1 / 3 / 2; }
+    > .workshop-tools { display: contents; }
+    > .workshop-tools > .fold-mode { grid-area: 1 / 2; }
+    > .workshop-tools > .workshop-stack { grid-area: 2 / 2 / 4 / 3; }
+    > .workshop-tools > .workshop-support { grid-area: 3 / 1; }
+  }
+
+  .workshop-core:not(:empty) + .workshop-tools > .workshop-support {
+    container-type: inline-size;
+  }
+
+  @container (min-width: 640px) {
+    .workshop-support > .workshop-stack {
+      display: block;
+      columns: 2;
+      column-gap: 10px;
+    }
+
+    .workshop-support > .workshop-stack > .card {
+      break-inside: avoid;
+      margin-bottom: 10px;
+    }
+  }
+}
+
+/* Materials: the three packs and Use sit in one row wherever the card has room for it. */
+.workshop-tools .materials {
+  container-type: inline-size;
+}
+
+@container (min-width: 21rem) {
+  .workshop-tools .material-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .workshop-tools .material-actions :is(.buy, button) {
+    min-width: 0;
+    padding-inline: 3px;
+    white-space: normal;
+  }
+
+  /* Pack, price and a missing amount of up to two lines always fit, so a pack you cannot afford yet is not taller. */
+  .workshop-tools .material-actions .buy {
+    min-block-size: calc(3.9rem + 8px);
+    font-size: 0.875rem;
+  }
+
+  .workshop-tools .material-actions .buy small { white-space: normal; }
+}
+
+/* One loud button per decision. Packs of filament and rewarded offers are optional, so they are outlined; upgrades,
+   designs and research keep the solid button. */
+.material-actions .buy.ok,
+.item.boost > .buy.ok {
+  background: var(--card);
+  border-color: var(--control-line);
+  color: var(--ink);
+}
+
+.material-actions .buy.ok:hover:not(:disabled),
+.item.boost > .buy.ok:hover:not(:disabled) {
+  background: var(--sub);
+  border-color: var(--acc);
+}
+
+/* Laptops: the production line is the main column here too, with three tiles per row instead of two.
+   Larger text keeps the even columns: the purchases need the width. */
+@media (min-width: 1240px) and (max-width: 1399px) {
+  :root:not([data-text-scale="115"], [data-text-scale="130"]) .workshop-board:has(> .workshop-core:not(:empty) + .workshop-tools) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  :root:not([data-text-scale="115"], [data-text-scale="130"]) .mtiles { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); }
+}
+
+/* The model the printers are on: an outline as well as the text, so it is found at a glance. */
+.mtile.main { border-color: var(--or); }
+
+/* Production tiles: tighter bars, and the main model shows its price where the other tiles have "Make main". */
+.mtile { gap: 8px; }
+.mbars { gap: 3px 8px; }
+
+.mt-price {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0;
+  line-height: 1.15;
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+
+.mt-price > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mt-price small {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--orT);
+}
+
+.mt-foot:has(> .mt-price) { padding-block-start: 0; }
+
+/* Research: the machines share a row, so the tree starts on the first screen. */
+@media (min-width: 1100px) and (max-width: 2281px) {
+  .research-machines {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .research-machines > .card { margin: 0; }
+  .research-machines > .card:first-child { grid-row: 1 / 3; }
+  .research-machines > .card:only-child { grid-column: 1 / -1; }
+
+  /* Four cells in a row while they fit, two rows of two when the text is large. */
+  .research-machines > .card:first-child { container-type: inline-size; }
+  .research-machines .comp { gap: 8px; }
+  .research-machines .cell { padding-inline: 8px; }
+  .research-machines .compute-cell b { font-size: clamp(1rem, 2.8cqi, 1.375rem); }
+
+  @container (max-width: 35rem) {
+    .research-machines .comp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+
+@media (min-width: 821px) {
+  /* Legend and hint on the left, what to buy next on the right. */
+  .tree-guide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 300px);
+    align-items: center;
+    gap: 4px 16px;
+    margin-bottom: 8px;
+  }
+
+  .tree-guide :is(.legend, .tree-hint, .tree-ready) { margin: 0; }
+  .tree-guide .legend { gap: 2px 12px; }
+  .tree-guide p.tree-ready { display: grid; place-items: center end; }
+
+  .tree-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 10px;
+  }
+
+  .tree-bar > .tpages { margin: 0; }
+  .tree-bar > .tfilter { flex: 1 1 420px; margin: 0; }
+
+  /* Orders keep their fixed rows (nothing moves when an offer arrives), only a little lower. */
+  .orders-card .ch { block-size: 2.25rem; }
+  .orders-card .ord-row { block-size: 4.125rem; padding-block: 6px; }
+}
