@@ -11,7 +11,7 @@ import { goToResearch } from '../hud/goTo';
 import { NewContentDot, NewContentText } from '../hud/newContentDot';
 import { Fold } from '../workshop/fold';
 import { nodeProgress } from './nodeProgress';
-import { costText } from './treeNode';
+import { costText } from './nodeText';
 
 /** The next few research nodes, shown in the Workshop so progression is visible without opening the tree. */
 export function ResearchPreview({ collapsible = false }: { collapsible?: boolean }) {

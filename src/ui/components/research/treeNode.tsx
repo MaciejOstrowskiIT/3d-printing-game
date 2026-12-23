@@ -1,19 +1,10 @@
 import { NODE, prereqs, type TreeNode } from '../../../content/tree';
-import { nodeStatus, nodeZl } from '../../../systems/research';
-import { count, fmt, li, money, t } from '../../i18n';
-import { game, useDisplayS, useS } from '../../store';
+import { nodeStatus } from '../../../systems/research';
+import { fmt, li, t } from '../../i18n';
+import { useDisplayS, useS } from '../../store';
 import { LOCK_ICON, NODE_ICON } from './nodeIcons';
 import { nodeProgress } from './nodeProgress';
-
-export function costText(n: TreeNode) {
-  const c = n.ops ? [t('cOps', fmt(n.ops))] : [];
-  if (n.qp) c.push(t('cQp', fmt(n.qp)));
-  if (n.zl) c.push(money(nodeZl(game.s, n)));
-  if (n.wyd) c.push(t('cFig', count('figurines', n.wyd)));
-  return c.join(' · ');
-}
-
-export const needText = (n: TreeNode, value: number) => (n.need ? t('needs', n.need.label[li()], fmt(value), fmt(n.need.target)) : '');
+import { costText, needText } from './nodeText';
 
 interface NodeProps {
   n: TreeNode;

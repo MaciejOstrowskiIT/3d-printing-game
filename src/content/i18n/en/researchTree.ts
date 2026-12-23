@@ -1,6 +1,7 @@
 /** UI texts: the research tree and the panel of the selected research. One key per line. */
 export const researchTreeTexts = {
   treeRoot: 'Your print shop',
+  treeLoadFailed: 'Could not load the research tree. Reload the page',
   tnReady: 'Ready',
   tnMemory: 'Needs memory',
   tnLocked: 'Undiscovered research',

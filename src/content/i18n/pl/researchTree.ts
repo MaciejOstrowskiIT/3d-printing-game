@@ -1,6 +1,7 @@
 /** UI texts: the research tree and the panel of the selected research. One key per line. */
 export const researchTreeTexts = {
   treeRoot: 'Twoja drukarnia',
+  treeLoadFailed: 'Nie udało się wczytać drzewka. Odśwież stronę',
   tnReady: 'Do kupienia',
   tnMemory: 'Brak pamięci',
   tnLocked: 'Nieodkryte badanie',
