@@ -5,7 +5,7 @@ type L = [string, string];
 
 export interface TreeNode {
   id: string;
-  /** Branch, index into BRANCHES (4 per page of the tree view). */
+  /** Branch, index into BRANCHES. */
   col: number;
   row: number;
   n: L;
@@ -47,9 +47,6 @@ export const BRANCHES: [L, L][] = [
 
 /** The Quantum branch (index into BRANCHES): optional, paid in quantum points, shown once the machine is within reach. */
 export const QUANTUM_BRANCH = 8;
-
-/** Branches shown together on one page of the tree view. */
-export const TREE_PAGES: number[][] = [[0, 1, 2, 3], [4, 5, 6, 7], [8]];
 
 const auto = (id: string) => (s: GameState) => { s.amOn[id] = true; };
 

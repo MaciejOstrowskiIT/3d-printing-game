@@ -76,9 +76,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     done: (_s, _b, ui) => ui.pop === 'funds',
   },
   {
-    id: 'research', targets: ['#n-profil', '.tree .node.ready', '.dock [data-tut=research]', '[data-tut=research]'],
+    id: 'research', targets: ['.tree-detail[data-node=profil] .tree-unlock', '#n-profil', '.tree .node.ready', '.dock [data-tut=research]', '[data-tut=research]'],
     title: ['Pierwsze badanie', 'Your first research'],
-    text: ['Otwórz Rozwój i wydaj moc obliczeniową na węzeł podświetlony na pomarańczowo.', 'Open Research and spend compute on an orange node.'],
+    text: ['Otwórz Rozwój, wybierz pomarańczowe badanie i wydaj moc przyciskiem Odblokuj.', 'Open Research, pick an orange node and spend compute with Unlock.'],
     prepare: s => {
       s.ops = Math.max(s.ops, 320);
       s.sold = Math.max(s.sold, 55);

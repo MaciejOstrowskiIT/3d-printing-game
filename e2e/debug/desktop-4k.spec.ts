@@ -170,7 +170,7 @@ test.describe('wide desktop layout', () => {
     await page.keyboard.press('Escape');
 
     const tree = page.locator('.tree');
-    const svg = tree.locator('svg');
+    const svg = page.locator('.tree > svg');
     await expect(svg.locator('path').first()).toBeAttached();
     const treeBox = (await tree.boundingBox())!;
     const svgBox = (await svg.boundingBox())!;

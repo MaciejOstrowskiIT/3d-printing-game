@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { BAL } from '../../src/content/balance';
 import { exportSave } from '../../src/core/save';
 import { createState } from '../../src/core/state';
@@ -511,34 +511,52 @@ test.describe('keyboard', () => {
     const avail = page.locator('#n-hurt');
     const need = page.locator('#n-kamera');
     const done = page.locator('#n-profil');
+    /** Phones draw one branch at a time. */
+    const openBranchOf = async (node: Locator) => {
+      if (await node.count()) return;
+      const name = node === done ? /^Sales/ : node === avail ? /^Production/ : /^Automation/;
+      await page.locator('.brsel').getByRole('button', { name }).click();
+      await expect(node).toBeVisible();
+    };
 
-    await expect(ready).not.toHaveAttribute('aria-disabled', 'true');
-    for (const node of [avail, need, done]) {
-      await expect(node).toHaveAttribute('aria-disabled', 'true');
+    for (const node of [ready, avail, need, done]) {
+      await openBranchOf(node);
       await node.focus();
       await expect(node).toBeFocused();
     }
 
+    await openBranchOf(avail);
     await expect(avail).toContainText('Wholesale deal');
     await expect(avail).toContainText('Filament in 5 kg packs, 15% cheaper.');
+    await openBranchOf(need);
     await expect(need).toContainText('Printer camera');
     await expect(need).toContainText('1 breakdown');
+    await openBranchOf(done);
     await expect(done).toContainText('Seller profile');
     await expect(done).toContainText('Done');
 
-    // Unavailable and completed nodes cannot be activated by keyboard or click.
+    // Unavailable and completed nodes can be selected, but Unlock does nothing for them by keyboard or click.
+    const unlock = page.locator('.tree-unlock');
     for (const node of [avail, need, done]) {
-      await expect(node).toBeDisabled();
+      await openBranchOf(node);
       await node.focus();
       await page.keyboard.press('Enter');
       await page.keyboard.press('Space');
-      await node.click({ force: true });
+      await expect(node).toHaveAttribute('aria-pressed', 'true');
+      await expect(unlock).toBeDisabled();
+      await unlock.focus();
+      await page.keyboard.press('Enter');
+      await unlock.click({ force: true });
     }
     const doneAfter = await page.evaluate(() => window.__drk!.state().done);
     expect(doneAfter).toEqual(['profil', 'dysza', 'fw']);
 
-    // Ready node still activates via keyboard.
+    // Keyboard purchase: Enter on a ready node moves to Unlock, the second Enter buys.
+    await openBranchOf(ready);
     await ready.focus();
+    await page.keyboard.press('Enter');
+    await expect(unlock).toBeFocused();
+    await expect(unlock).toBeEnabled();
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => window.__drk!.state().done)).toContain('autobuy');
 
