@@ -77,22 +77,29 @@ test('unlocking materials does not move the Research card', async ({ page }) => 
   expect(await offset()).toBe(before);
 });
 
-test('changing the main model does not resize the production line', async ({ page }) => {
-  await open(page);
-  // Three designs: on a phone the third one shares its row only with the short "New design" tile.
-  await loadStage(page, 'garage');
-  await patch(page, { goal: 8, total: 6000, zl: 1e6, auto: 14 });
-  await page.evaluate(() => { for (const id of ['keychain', 'bust']) window.__drk!.act(`stl:${id}`); });
-  await expect(page.locator('.mtile .stepper')).toHaveCount(2);
-  const heights = new Set<number>();
-  for (const mdl of ['fig', 'keychain', 'bust']) {
-    await page.evaluate(mdl => { window.__drk!.act(`mdl:${mdl}`); }, mdl);
-    await expect.poll(() => page.evaluate(() => window.__drk!.state().mdl)).toBe(mdl);
-    await expect(page.locator('.mtile.main')).toHaveCount(1);
-    heights.add(Math.round((await box(page, '.card.line')).height));
-  }
-  expect([...heights]).toHaveLength(1);
-});
+// With farms the main tile has a longer label ("main · remaining printers and farms"): it wrapped to a third line.
+for (const farm of [0, 5]) for (const lang of ['pl', 'en']) for (const textScale of [100, 115, 130]) {
+  test(`changing the main model does not resize the production line (${farm} farms, ${lang}, ${textScale}% text)`, async ({ page }) => {
+    await page.addInitScript(prefs => localStorage.setItem('drukarnia-pref', JSON.stringify(prefs)), { lang, mute: true, textScale });
+    await open(page);
+    // Three designs: on a phone the third one shares its row only with the short "New design" tile.
+    await loadStage(page, 'garage');
+    await patch(page, { goal: 8, total: 6000, zl: 1e6, auto: 14, farm });
+    await page.evaluate(() => { for (const id of ['keychain', 'bust']) window.__drk!.act(`stl:${id}`); });
+    await expect(page.locator('.mtile .stepper')).toHaveCount(2);
+    // Each tile, not the whole card: one row grew by as much as another shrank.
+    const heights = new Set<string>();
+    for (const mdl of ['fig', 'keychain', 'bust']) {
+      await page.evaluate(mdl => { window.__drk!.act(`mdl:${mdl}`); }, mdl);
+      await expect.poll(() => page.evaluate(() => window.__drk!.state().mdl)).toBe(mdl);
+      await expect(page.locator('.mtile.main')).toHaveCount(1);
+      heights.add((await page.locator('.mtile').evaluateAll(all => all.map(e => (e as HTMLElement).offsetHeight))).join());
+      // The count and its label stay inside their box.
+      expect(await page.locator('.mt-main').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+    }
+    expect([...heights]).toHaveLength(1);
+  });
+}
 
 test('a new reputation point does not move the research tree on a phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The Computer card folds on phones only');
@@ -237,3 +244,23 @@ test.describe('desktop', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 });
+
+for (const lang of ['pl', 'en']) for (const textScale of [100, 115, 130]) {
+  test(`a growing stock does not resize the model tiles (${lang}, ${textScale}% text)`, async ({ page }) => {
+    await page.addInitScript(prefs => localStorage.setItem('drukarnia-pref', JSON.stringify(prefs)), { lang, mute: true, textScale });
+    await open(page);
+    await loadStage(page, 'factory');
+    await page.evaluate(() => { for (const id of ['keychain', 'bust', 'dragon']) window.__drk!.act(`stl:${id}`); });
+    const heights = new Set<string>();
+    for (const pieces of [0, 2, 22, 999, 9_999, 14_170, 999_990]) {
+      await page.evaluate(pieces => {
+        const s = window.__drk!.state();
+        for (const id of s.mdls) if (id !== 'fig') s.modelStock[id] = { ...(s.modelStock[id] ?? { price: 0, premium: 0, saleCarry: 0, progress: 0, progressPremium: 0, printed: 0 }), pieces };
+        window.__drk!.load(JSON.stringify({ ...s, inv: 1e9, zl: 1e6 }));
+      }, pieces);
+      const tiles = await page.locator('.mtile').evaluateAll(all => all.map(e => (e as HTMLElement).offsetHeight));
+      heights.add(tiles.join());
+    }
+    expect([...heights]).toHaveLength(1);
+  });
+}
