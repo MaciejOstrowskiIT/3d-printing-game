@@ -165,7 +165,6 @@
     margin-bottom: 10px;
   }
 
-  .tree-bar > .tpages { margin: 0; }
   .tree-bar > .tfilter { flex: 1 1 420px; margin: 0; }
 
   /* Orders keep their fixed rows (nothing moves when an offer arrives), only a little lower. */

@@ -129,8 +129,8 @@ for (const [label, viewport, mobile] of [
       await waitForLayout(page);
       const treeCheck = await page.evaluate(() => {
         const tree = document.querySelector('.tree')!.getBoundingClientRect();
-        const svg = document.querySelector('.tree svg')!.getBoundingClientRect();
-        const paths = document.querySelectorAll('.tree svg path').length;
+        const svg = document.querySelector('.tree > svg')!.getBoundingClientRect();
+        const paths = document.querySelectorAll('.tree > svg path').length;
         return { dw: Math.abs(tree.width - svg.width), dh: Math.abs(tree.height - svg.height), paths };
       });
       expect(treeCheck.dw, 'tree SVG width matches tree container').toBeLessThanOrEqual(4);

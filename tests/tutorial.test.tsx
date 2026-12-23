@@ -138,7 +138,7 @@ describe('tutorial mode', () => {
     expect(s.br).toBe(NODE.profil.col);
     expect(nodeShown(s, NODE.profil)).toBe(true);
     expect(nodeStatus(s, NODE.profil)).toBe('ready');
-    expect(Array.isArray(step.targets) && step.targets[0]).toBe('#n-profil');
+    expect(Array.isArray(step.targets) && step.targets[0]).toBe('.tree-detail[data-node=profil] .tree-unlock');
   });
 
   it('reveals closed Investments for the printer tutorial step and lets the player close it again', async () => {

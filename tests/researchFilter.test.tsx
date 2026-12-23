@@ -136,18 +136,19 @@ describe('research tree on a phone (#318)', () => {
     await waitFor(() => expect(c.querySelector('.ncell.focus')).not.toBeNull());
   });
 
-  it('still opens on what can be bought now when something can', async () => {
+  it('opens with a research that can be bought selected, so it is one tap away', async () => {
     const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r' as const, total: 1e6, ops: 1e9, zl: 1e9, done: [] }, 'en');
     await waitFor(() => expect(c.querySelector('.tree')).not.toBeNull());
-    fireEvent.click(c.querySelector<HTMLButtonElement>('.tree-filter-btn')!);
-    expect(c.querySelector('#tree-filter-pop .tfilter .seg button[aria-pressed="true"]')?.textContent).toBe('Available now');
+    expect(c.querySelector('.ncell.focus .node')?.classList.contains('ready')).toBe(true);
+    const id = c.querySelector<HTMLElement>('.tree-detail')!.dataset.node!;
+    fireEvent.click(c.querySelector<HTMLButtonElement>('.tree-unlock')!);
+    await waitFor(() => expect(c.querySelector(`#n-${id}.done`)).not.toBeNull());
     expect(c.querySelector('.tree-next')).toBeNull();
   });
 
   it('opens the branch with ready research across pages in one chip row (#318, #348)', async () => {
     const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r', br: 0, ops: NODE.chlodzenie.ops }, 'en');
     await waitFor(() => expect(c.querySelector('.ncell:not(.off) #n-chlodzenie.ready')).not.toBeNull());
-    expect(c.querySelector('.tpages')).toBeNull();
     expect(c.querySelector('.brsel button[aria-pressed="true"]')?.textContent).toMatch(/\(1\)$/);
     expect(c.querySelector('.tree-none')).toBeNull();
 
@@ -208,21 +209,22 @@ describe('nodeProgress and tree node progress (#347)', () => {
     expect(p.text).toMatch(/add memory/i);
   });
 
-  it('renders a progress bar and missing-resource line on avail nodes in the tree, and warns on memory cap', async () => {
+  it('shows costs as meters and the missing resources of the selected node, and warns on memory cap', async () => {
     const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r', total: 1e6, mem: 0, ops: 10, zl: 0, done: [] }, 'en');
-    await waitFor(() => expect(c.querySelector('.tree .node.avail .node-prog')).not.toBeNull());
-    const avail = c.querySelector('.tree .node.avail')!;
-    expect(avail.querySelector('.meter')).not.toBeNull();
-    expect(avail.querySelector('.node-miss.bad')?.textContent).toMatch(/add memory/i);
+    await waitFor(() => expect(c.querySelector('.tree .node.avail')).not.toBeNull());
+    const avail = c.querySelector<HTMLButtonElement>('.tree .node.avail')!;
+    fireEvent.click(avail);
+    await waitFor(() => expect(c.querySelector('.tree-detail.avail .td-row .meter')).not.toBeNull());
+    expect(c.querySelector('.td-line.bad')?.textContent).toMatch(/add memory/i);
     expect(avail.classList.contains('mem-short')).toBe(true);
   });
 
-  it('omits .node-prog on ready and done nodes', async () => {
+  it('shows no costs for a finished node', async () => {
     const c = renderHealthyApp({ ...createState(), goal: 8, tab: 'r', total: 1e6, ops: 1e9, zl: 1e9, done: ['profil'] }, 'en');
     await waitFor(() => expect(c.querySelector('#n-profil.done')).not.toBeNull());
-    expect(c.querySelector('#n-profil .node-prog')).toBeNull();
-    const ready = c.querySelector('.tree .node.ready');
-    expect(ready).not.toBeNull();
-    expect(ready?.querySelector('.node-prog')).toBeNull();
+    fireEvent.click(c.querySelector<HTMLButtonElement>('#n-profil')!);
+    await waitFor(() => expect(c.querySelector('.tree-detail.done')).not.toBeNull());
+    expect(c.querySelector('.td-row')).toBeNull();
+    expect(c.querySelector('.tree-unlock')?.getAttribute('aria-disabled')).toBe('true');
   });
 });

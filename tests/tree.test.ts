@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUTOMATIONS, BRANCHES, NODE, prereqs, QUANTUM_BRANCH, TREE, TREE_PAGES, type TreeNode } from '../src/content/tree';
+import { AUTOMATIONS, BRANCHES, NODE, prereqs, QUANTUM_BRANCH, TREE, type TreeNode } from '../src/content/tree';
 import { opsBaseRate, opsCap } from '../src/core/formulas';
 import { createGame } from '../src/core/game';
 import { mod } from '../src/core/mods';
@@ -68,7 +68,6 @@ describe('research tree registry', () => {
       expect(cells.has(cell), `cell ${cell} used twice`).toBe(false);
       cells.add(cell);
     }
-    expect(TREE_PAGES.flat().sort()).toEqual(BRANCHES.map((_, i) => i));
   });
 
   it('requirements exist and contain no cycles', () => {

@@ -13,6 +13,7 @@ import { qualityTexts } from './pl/quality';
 import { reportScreenshotTexts } from './pl/reportScreenshot';
 import { researchTexts } from './pl/research';
 import { researchFilterTexts } from './pl/researchFilter';
+import { researchTreeTexts } from './pl/researchTree';
 import { saveConflictTexts } from './pl/saveConflict';
 import { saveLoadedTexts } from './pl/saveLoaded';
 import { salesTexts } from './pl/sales';
@@ -44,6 +45,7 @@ export const pl = {
   ...reportScreenshotTexts,
   ...researchTexts,
   ...researchFilterTexts,
+  ...researchTreeTexts,
   ...salesTexts,
   ...saveConflictTexts,
   ...saveLoadedTexts,
