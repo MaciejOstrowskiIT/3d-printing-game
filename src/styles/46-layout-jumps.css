@@ -47,10 +47,14 @@
 /* The alert badge of a collapsible card sits in the header row; as an absolute .dot it was placed against the page. */
 .fold-head > .dot { position: static; flex: none; }
 
-/* The main model's tile has no "Make main" button: it keeps that button's room (its height and the 6 px gap), so the row
-   does not change height when the main model changes. That moved everything below the production line on phones. */
-.mt-foot:has(> .mt-main) { padding-block-start: 42px; }
-@media (max-width: 820px) { .mt-foot:has(> .mt-main) { padding-block-start: 50px; } }
+/* The main model's tile has no "Make main" button and, with farms, a label of up to three lines. Its count fills exactly
+   the room the stepper and that button take in the other tiles, so the row does not change height when the main model
+   changes. That moved everything below the production line on phones (#575, #617). */
+.mt-foot { --mt-step: max(44px, 2.75rem); --mt-mk: max(36px, 2.25rem); }
+.mt-foot .stepper { block-size: var(--mt-step); }
+.mt-foot > .mt-mk { block-size: var(--mt-mk); padding-block: 0; line-height: 1.1; }
+.mt-foot > .mt-main { box-sizing: border-box; block-size: calc(var(--mt-step) + 6px + var(--mt-mk)); justify-content: flex-end; }
+@media (max-width: 820px) { .mt-foot { --mt-mk: 44px; } }
 
 /* The sold count in the Sales header keeps the width of its longest text: growing from "9999" to "10,00 tys." it wrapped
    a long model name at 130% text and pushed the prices down by 16 px. On phones it has a line of its own. */
