@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { GOALS } from '../src/content/goals';
 import { compareSnapshots, snapshotStable, type Move } from './layout';
 import { analyzeMemory, type MemSample } from './memory';
-import { SimPace, stallLimitMinutes } from './progress';
+import { contentUnlocked, SimPace, stallLimitMinutes } from './progress';
 import { createTelemetry, type Anomaly } from './telemetry';
 import { badNumbers, budgetMinutes, budgetMs, clsCulprit, clsTotal, expect, heapMB, preset, presetName, profileFromEnv, rng, seedFromEnv, stepsFromEnv, tapTargets, test, uiProblems } from './lib';
 
@@ -70,7 +70,7 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
     tel.update({ memory: { heapMB: heap, stateKB, nodes, verdict: analyzeMemory(memSamples).reason } });
   };
   await sampleMemory();
-  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, lastGoalTick = 0, tick = 0, maxSliceMs = 0, lastPhase = 1, lastDone = 0;
+  let lastCls = 0, lastClsEntries = 0, lastHeapAt = Date.now(), lastGoal = 0, lastGoalStep = 0, lastGoalTick = 0, tick = 0, maxSliceMs = 0, lastPhase = 1, lastDone = 0, lastTotal = 0;
   const pace = new SimPace();
   const nodes0 = memSamples[0]?.nodes ?? 0;
   /** One anomaly per incident, not per control: the trigger comes first (it is what the fingerprint uses), details after " | ". */
@@ -118,7 +118,14 @@ test('bot plays and the UI, state and performance stay healthy', async ({ page, 
       if (shift > CLS_BUDGET) flag('unlock-shift', `layout shift +${shift.toFixed(3)} when the bot bought research`);
       lastCls += shift;
     }
-    lastDone = state.done.length;
+    // A new material, model or printer type adds its row to a Workshop card, once per run, at a number of pieces that is
+    // not a goal. Only the shift of this game update is excused: what the taps below cause still counts.
+    else if (state.ph === 1 && contentUnlocked(lastTotal, state.total)) {
+      const shift = await clsTotal(page) - clsBeforeGame;
+      if (shift > CLS_BUDGET) flag('unlock-shift', `layout shift +${shift.toFixed(3)} when new Workshop content unlocked`);
+      lastCls += shift;
+    }
+    lastDone = state.done.length; lastTotal = state.total;
     const nan = badNumbers(state);
     if (nan.length) flag('state-invalid', `non-finite values: ${nan.join(', ')}`);
 

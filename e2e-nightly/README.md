@@ -22,7 +22,9 @@ Autonomous gameplay and UI testing. It runs in `.github/workflows/nightly-bot.ym
 - **Layout beyond CLS** (`layout.ts`): CLS accumulated per step, and the position of the same controls before and after a
   game update (no input) and after each click (immediately and 0.5 s later). Pinned (fixed/sticky) controls that move are
   `layout-jump-nav`; late movement of anything is `layout-jump-late`; user-opened reflow is only `layout-jump-click` (low).
-  Scrolling and scale pulses are not movement. `detectors.spec.ts` proves the detector fires on an injected fault.
+  Equal names are told apart by the DOM element, so a button that scrolls in is not taken for one that scrolled away.
+  A shift in a game update that reaches a goal, unlocks a material, model or printer type, or buys research is
+  `unlock-shift` (low). Scrolling and scale pulses are not movement. `detectors.spec.ts` proves the detector fires on an injected fault.
 - **Memory** (`memory.ts`, unit tests in `tests/nightlyMemory.test.ts`): heap is sampled after a forced GC; a leak needs a
   sustained, steady rise (r2 >= 0.6, 65% rising samples) of more than 1 MB/min **after** subtracting what a growing game
   state and DOM explain. A GC sawtooth, a one-time step up and legitimate state growth do not trigger it; runs shorter than
