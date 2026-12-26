@@ -8,6 +8,13 @@
   line-height: 1.2;
 }
 
+/* Filament panel: an affordable button keeps the line of the missing amount empty, so the panel does not get shorter
+   (and Close and the buttons do not move) when the money for a pack arrives (#617). */
+.pop-buy .buy.ok::after {
+  content: "\a0";
+  font: 500 0.75rem/1.2 Barlow, sans-serif;
+}
+
 .item > .buy,
 .space-belt .item > .buy {
   flex: 0 0 auto;
