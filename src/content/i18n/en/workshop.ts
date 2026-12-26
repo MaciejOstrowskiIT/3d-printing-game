@@ -70,6 +70,7 @@ export const workshopTexts = {
   dBtn: 'Ship ({0})',
   dRescue: 'Save the streak (ad)',
   dNeed: 'in stock {0} / {1}',
+  dUnits: 'The order counts print work: 1 × {0} = {1}.',
   msgOk: 'OK',
   filLow: 'Filament left for about {0}.',
   filOut: 'Out of filament ({0}).',
