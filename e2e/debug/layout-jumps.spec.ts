@@ -262,3 +262,21 @@ test('a market effect that starts while the notification panel is open does not 
   await expect.poll(inside).toBe(true);
   await expectHealthy(page);
 });
+
+for (const textScale of [100, 115, 130]) test(`buying a printer does not change the height of the production line header (${textScale}% text)`, async ({ page }) => {
+  await page.addInitScript(prefs => localStorage.setItem('drukarnia-pref', JSON.stringify(prefs)), { lang: 'pl', mute: true, textScale });
+  await open(page);
+  await loadStage(page, 'garage');
+  await patch(page, { goal: 8, total: 6000, zl: 1e6, auto: 31 });
+  await page.evaluate(() => { window.__drk!.act('stl:keychain'); });
+  const label = page.locator('.card.line > .ch > span');
+  const heights = new Set<number>();
+  // "31 dodatkowych drukarek" is wider than "32 dodatkowe drukarki".
+  for (const auto of [5, 31, 32, 131, 1132]) {
+    await patch(page, { auto });
+    await expect(label).toHaveText(/dodatkow/);
+    await expect.poll(async () => (await label.innerText()).replace(/\D/g, '')).toBe(String(auto));
+    heights.add(Math.round((await box(page, '.card.line > .ch')).height));
+  }
+  expect([...heights]).toHaveLength(1);
+});

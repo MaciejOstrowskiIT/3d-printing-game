@@ -57,3 +57,9 @@
 @media (min-width: 421px) { .sales-dialog .sales-sold { min-inline-size: 20ch; text-align: end; } }
 /* A long name squeezed the close button below its 44 px. */
 .sales-dialog .ch .x { flex: none; }
+
+/* The header of the production line stays on one line. "31 dodatkowych drukarek" is wider than "32 dodatkowe drukarki":
+   on phones buying a printer wrapped or unwrapped it and moved the whole Workshop by a line. */
+.card.line > .ch { white-space: nowrap; }
+.card.line > .ch > h2 { flex: none; }
+.card.line > .ch > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
