@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SimPace, stallLimitMinutes } from '../e2e-nightly/progress';
+import { contentUnlocked, SimPace, stallLimitMinutes } from '../e2e-nightly/progress';
 import { GOALS } from '../src/content/goals';
 import baseline from './balance.baseline.json' with { type: 'json' };
 
@@ -16,6 +16,15 @@ describe('nightly stall limit', () => {
   });
   it('still reports a run stuck on a short goal after half an hour', () => {
     expect(stallLimitMinutes(0)).toBe(30);
+  });
+});
+
+describe('nightly content unlocks', () => {
+  it('sees a material, a printer type and nothing in between', () => {
+    expect(contentUnlocked(1465.5, 1545.5)).toBe(true); // TPU and resin
+    expect(contentUnlocked(95_434, 100_517)).toBe(true); // industrial printer
+    expect(contentUnlocked(1545.5, 1600)).toBe(false);
+    expect(contentUnlocked(1500, 1500)).toBe(false);
   });
 });
 

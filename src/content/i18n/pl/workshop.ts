@@ -70,6 +70,7 @@ export const workshopTexts = {
   dBtn: 'Wyślij ({0})',
   dRescue: 'Uratuj serię (reklama)',
   dNeed: 'na stanie {0} / {1}',
+  dUnits: 'Zamówienie liczy pracę: 1 × {0} = {1}.',
   msgOk: 'OK',
   filLow: 'Filamentu wystarczy na ok. {0}.',
   filOut: 'Skończył się filament ({0}).',

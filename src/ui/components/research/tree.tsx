@@ -259,6 +259,13 @@ export function Tree() {
         onInput={e => setQuery(e.currentTarget.value)} />}
     </div>
   );
+  // Always the same height (any of its texts), so the tree below never moves when something becomes ready.
+  const readyLine = (
+    <ReadyLine readyTotal={readyTotal} onGo={id => {
+      if (!treeMatch(nodeStatus(game.s, NODE[id]), NODE[id], filter, query, lang)) { setFilter('all'); setQuery(''); }
+      jumpTo(id);
+    }} />
+  );
   return (
     <section class="card tree-card" data-note-destination="research" tabIndex={-1} style={{ marginTop: '14px' }}>
       <CardHead title={t('tree')} aside={isWide ? undefined : (
@@ -276,7 +283,7 @@ export function Tree() {
           </button>
         </div>
       )} />
-      {isWide && <>{legend}<p class="hint tree-hint">{t('tHint')}</p></>}
+      {isWide && <div class="tree-guide"><div>{legend}<p class="hint tree-hint">{t('tHint')}</p></div>{readyLine}</div>}
       {!isWide && openPop === 'help' && (
         <div id="tree-help-pop" class="tree-pop" role="region" aria-label={t('treeHelp')}>
           {legend}
@@ -295,11 +302,9 @@ export function Tree() {
             onInput={e => setQuery(e.currentTarget.value)} />
         </div>
       )}
-      {/* Always the same height (any of its texts), so the tree below never moves when something becomes ready. */}
-      <ReadyLine readyTotal={readyTotal} onGo={id => {
-        if (!treeMatch(nodeStatus(game.s, NODE[id]), NODE[id], filter, query, lang)) { setFilter('all'); setQuery(''); }
-        jumpTo(id);
-      }} />
+      {!isWide && readyLine}
+      {/* Wide screens: pages, status filter and search share one row above the tree. */}
+      <div class="tree-bar">
       {isWide && pages.length > 1 && (
         <div class="tpages" role="tablist" aria-label={t('tree')} onKeyDown={onTablistKey}>
           {pages.map(p => {
@@ -313,6 +318,7 @@ export function Tree() {
         </div>
       )}
       {isWide && filterControls}
+      </div>
       <div class="brsel">
         {(isWide ? branches : allBranches).map(i => (
           <button key={i} aria-pressed={i === br} onClick={() => ui(s => { s.br = i; })}>{BRANCHES[i][li()][0]}{counts[i] ? ` (${counts[i]})` : ''}</button>

@@ -11,6 +11,11 @@
 .set-choice button[aria-pressed=true]{border-color:var(--acc);background:var(--accS)}
 .set-row .hint{margin:0}
 .set-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* "Start over" and "Sure? Click again" share one cell, so the row is as tall as the longer one and does not jump when the
+   question appears and goes away after 4 s. */
+.set-restart{display:grid;place-items:center}
+.set-restart>span,.set-restart::after{grid-area:1/1}
+.set-restart::after{content:attr(data-other);visibility:hidden}
 /* Workshop name (saved with this game). */
 .set-row.set-workshop-name{border-top:1px solid var(--line);padding-top:10px}
 .set-workshop-name label{font-weight:700}

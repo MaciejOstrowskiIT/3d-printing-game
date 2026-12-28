@@ -4,6 +4,7 @@ import { useS } from '../../store';
 import { t } from '../../i18n';
 import { NOTE_TARGETS } from '../../noteTargets';
 import { powerPercent, weakPower } from '../../notifications';
+import { uiZoomFactor } from '../../uiScale';
 import { FilamentAlert } from '../workshop/investments';
 import { OrdersLinks } from '../workshop/orders';
 import { ClientNote, MarketEffects, MarketOffer, RepairCard, StoryCard } from '../workshop/events';
@@ -15,20 +16,26 @@ export const HoldContext = createContext<HoldControl | null>(null);
 
 /** One card slot of the open notification panel (#575). The cards on screen keep their place while the panel is open,
  *  so nothing moves under the pointer: a card that goes away leaves a placeholder of its height, a card that arrives
- *  is rendered hidden and waits behind the "New" button. Its height only grows while it is shown (a card whose text
- *  gets shorter keeps its size). The next epoch shows what is there now. */
+ *  is rendered hidden and waits behind the "New" button. A shown card keeps the height it had when the panel opened:
+ *  what no longer fits (a second row of market effects) is cut off and waits behind the same button. Only a new width
+ *  (the window or the text size changed) measures it again. The next epoch shows what is there now. */
 function Hold({ id, children }: { id: string; children: ComponentChildren }) {
   const ctl = useContext(HoldContext);
   const inner = useRef<HTMLDivElement>(null);
-  const tallest = useRef(0);
+  const height = useRef(0);
   const shown = useRef(false);
   const [held, setHeld] = useState(0);
   const [, rerender] = useState(0);
   useLayoutEffect(() => {
     const el = inner.current!;
     const has = () => el.childElementCount > 0;
-    tallest.current = 0;
-    el.style.minHeight = '';
+    height.current = 0;
+    let width = 0;
+    const release = () => {
+      el.style.height = '';
+      el.classList.remove('cut');
+    };
+    release();
     shown.current = has();
     setHeld(0);
     rerender(n => n + 1);
@@ -37,21 +44,29 @@ function Hold({ id, children }: { id: string; children: ComponentChildren }) {
       const now = has();
       if (shown.current && !now) {
         shown.current = false;
-        setHeld(tallest.current);
+        setHeld(height.current);
       }
-      ctl?.report(id, now && !shown.current);
+      const cut = shown.current && height.current > 0 && el.scrollHeight > el.clientHeight + 1;
+      el.classList.toggle('cut', cut);
+      ctl?.report(id, now && (!shown.current || cut));
     };
-    const mo = new MutationObserver(sync);
-    mo.observe(el, { childList: true });
     const ro = new ResizeObserver(() => {
       if (!shown.current) return;
-      const h = el.getBoundingClientRect().height;
-      if (h > tallest.current) {
-        tallest.current = h;
-        el.style.minHeight = `${h}px`;
+      const w = el.getBoundingClientRect().width;
+      if (!height.current || Math.abs(w - width) > 1) {
+        release();
+        width = w;
+        height.current = el.getBoundingClientRect().height / uiZoomFactor();
+        if (height.current) el.style.height = `${height.current}px`;
       }
+      sync();
     });
+    // The slot itself has a fixed height, so growth shows in its cards.
+    const watchCards = () => { for (const card of el.children) ro.observe(card); };
+    const mo = new MutationObserver(() => { watchCards(); sync(); });
+    mo.observe(el, { childList: true });
     ro.observe(el);
+    watchCards();
     return () => { mo.disconnect(); ro.disconnect(); };
   }, [ctl?.epoch]);
   const on = shown.current;

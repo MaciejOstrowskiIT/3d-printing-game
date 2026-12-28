@@ -131,7 +131,7 @@ function SpecialOrderRow() {
 /** Order of the day: ship from stock any time today (with the rewarded streak rescue when it is offered), or done. */
 function DailyOrderRow() {
   const d = useS(s => (dailyUnlocked(s) && s.dord && s.dord.day === s.dday ? {
-    ...s.dord, inv: Math.floor(s.inv), streak: s.dstreak,
+    ...s.dord, inv: Math.floor(s.inv), streak: s.dstreak, main: s.mdl,
     rescue: platform.rewardedAvailable && dailyRescueOffered(s),
   } : null));
   if (!d) return <Row kind="daily" state="none" icon="📅" title={t('dTitle')} detail={t('ordersDailySoon')} short={t('ordersDailySoon')} />;
@@ -141,10 +141,14 @@ function DailyOrderRow() {
       short={<><b>{t('ordersStreakShort', fmt(d.streak))}</b> · {t('ordersDailyDone')}</>}>{rescue}</Row>;
   }
   const ready = d.inv >= d.n;
+  // Stock counts as print work here (systems/inventory.ts), so a two-second model fills the order twice as fast as the
+  // Stock tile suggests. Say so whenever the two numbers differ.
+  const main = MODEL[d.main];
+  const units = main.seconds === 1 ? '' : ' ' + t('dUnits', main.name[li()], count('figurines', main.seconds, Number.isInteger(main.seconds) ? 0 : 1));
   const streak = d.streak + 1;
   return (
     <Row kind="daily" state={ready ? 'ready' : 'todo'} icon="📅" title={t('dTitle')} tag={t('dStreak', fmt(streak))}
-      detail={t('ordersDailyDesc', dict().clients[d.c], count('figurines', d.n), money(d.pay))}
+      detail={t('ordersDailyDesc', dict().clients[d.c], count('figurines', d.n), money(d.pay)) + units}
       short={<><b>{t('ordersStreakShort', fmt(streak))}</b> · {t('ordersProgShort', fmt(Math.min(d.inv, d.n)), fmt(d.n), money(d.pay))}</>}
       meter={Math.min(100, (100 * d.inv) / d.n)} side={<span class="ord-stock">{t('dNeed', fmt(Math.min(d.inv, d.n)), fmt(d.n))}</span>}>
       {rescue}

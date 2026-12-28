@@ -24,6 +24,14 @@ describe('the /staging copy', () => {
     expect(p.data.size).toBe(0);
   });
 
+  it('covers the new UI preview host', async () => {
+    const p = await platformAt('/', 'newui.printempire.eu');
+    expect(p.NEW_UI).toBe(true);
+    expect(p.STAGING).toBe(true);
+    p.storageSet(p.GAME_KEY, 'save');
+    expect([...p.data.keys()]).toEqual(['staging:' + p.GAME_KEY]);
+  });
+
   it('is recognised by the staging host as well', async () => {
     const p = await platformAt('/', 'staging.printempire.eu');
     expect(p.STAGING).toBe(true);

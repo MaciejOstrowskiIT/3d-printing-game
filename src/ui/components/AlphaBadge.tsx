@@ -1,9 +1,9 @@
 import { t } from '../i18n';
 import { dialog } from '../store';
-import { STAGING } from '../../platform/Platform';
+import { NEW_UI, STAGING } from '../../platform/Platform';
 import { TEXT, debugEnabled } from '../debugMenu';
 
-export const STAGING_LABEL = 'STAGING';
+export const STAGING_LABEL = NEW_UI ? 'NEW UI' : 'STAGING';
 
 /** Faint corner badge: the game is an early version. It ignores pointer events so it never blocks the UI, except with
  *  `?debug` in the link (in the game, not on the title screen), where it opens the debug menu. */

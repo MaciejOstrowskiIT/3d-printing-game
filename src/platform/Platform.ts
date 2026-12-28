@@ -27,10 +27,12 @@ export interface Platform {
 /** Shared localStorage helpers. Keys match the single-file version so players keep their progress. */
 export const GAME_KEY = 'drukarnia-v3';
 export const PREF_KEY = 'drukarnia-pref';
-/** True on the staging copy of the game (a preview of unmerged work): the staging.* host, or the old /staging/ path. Its
+/** The preview of the new UI: the `newui` branch at newui.printempire.eu. A staging copy with its own label. */
+export const NEW_UI = typeof location !== 'undefined' && /^newui\./.test(location.hostname ?? '');
+/** True on a preview copy of the game (unmerged work): the staging.* and newui.* hosts, or the old /staging/ path. Its
  *  keys get a prefix so it never reads or overwrites a real save (the path copy shared an origin with the live game),
  *  and it sends no statistics. */
-export const STAGING = typeof location !== 'undefined' && (/^staging\./.test(location.hostname ?? '') || /\/staging(\/|$)/.test(location.pathname));
+export const STAGING = typeof location !== 'undefined' && (NEW_UI || /^staging\./.test(location.hostname ?? '') || /\/staging(\/|$)/.test(location.pathname));
 const key = (k: string) => (STAGING ? 'staging:' + k : k);
 export const storageGet = (k: string) => { try { return localStorage.getItem(key(k)); } catch { return null; } };
 export const storageDelete = (k: string) => { try { localStorage.removeItem(key(k)); } catch { /* private mode */ } };

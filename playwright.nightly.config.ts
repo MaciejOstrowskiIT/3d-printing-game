@@ -15,8 +15,14 @@ export default defineConfig({
   outputDir: process.env.NIGHTLY_OUT ?? './e2e-nightly/out',
   workers: 2,
   retries: 0,
+  // The bot sets its own limit. This one also covers writing the trace after a failure, which does not fit in 30 s.
+  timeout: 120_000,
   reporter: [['list'], ['json', { outputFile: process.env.PLAYWRIGHT_JSON_OUTPUT_NAME ?? 'e2e-nightly/out/results.json' }]],
-  use: { locale: 'en-US', trace: 'retain-on-failure' },
+  use: {
+    locale: 'en-US',
+    // No film strip: over 20 minutes it is 15,000 pictures (700 MB) and the trace was cut off. The DOM snapshots stay.
+    trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true, sources: true },
+  },
   projects: [
     { name: 'bot-desktop', testMatch: 'bot.spec.ts', use: { ...desktop, baseURL: qa } },
     { name: 'bot-mobile', testMatch: 'bot.spec.ts', use: { ...mobile, baseURL: qa } },
