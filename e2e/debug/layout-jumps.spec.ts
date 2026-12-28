@@ -3,7 +3,7 @@ import { MATERIALS } from '../../src/content/materials';
 import { TREE } from '../../src/content/tree';
 import { createState } from '../../src/core/state';
 import { loadStage } from '../fixtures';
-import { expectHealthy, test } from '../helpers';
+import { expectHealthy, openNotifications, test } from '../helpers';
 
 // Layout jumps found by the nightly bot (#575, #607): the same states, one by one.
 
@@ -236,4 +236,29 @@ test.describe('desktop', () => {
     expect(d.y).toBeGreaterThanOrEqual(h.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
+});
+
+test('a market effect that starts while the notification panel is open does not push the list down', async ({ page }) => {
+  await open(page);
+  await loadStage(page, 'workshop');
+  const effect = (id: string) => ({ id, t: 60 });
+  await patch(page, { mfx: [effect('shortage')] });
+  await openNotifications(page);
+  const panel = page.locator('.hud-pop.pop-notif'), chips = panel.locator('.mfx');
+  await expect(chips).toBeVisible();
+  await panel.evaluate(el => Promise.all(el.getAnimations().map(x => x.finished)).then(() => undefined)); // opening
+  const top = async () => (await box(page, '.notif-head:not(.notif-now-head)')).y;
+  const before = await top();
+  // Enough chips for a second row at every width.
+  await patch(page, { mfx: ['shortage', 'influencer', 'expo', 'giftGuide'].map(effect) });
+  await expect(chips.locator('.mchip:not(.cal)')).toHaveCount(4);
+  await page.waitForTimeout(150);
+  expect(Math.abs(await top() - before)).toBeLessThanOrEqual(1);
+  await expect(panel.locator('.notif-show-new')).toBeVisible();
+  // The New button shows all of them.
+  await panel.locator('.notif-show-new').click();
+  await expect(panel.locator('.notif-show-new')).toHaveCount(0);
+  const inside = () => chips.evaluate(el => el.getBoundingClientRect().bottom <= el.parentElement!.getBoundingClientRect().bottom + 1);
+  await expect.poll(inside).toBe(true);
+  await expectHealthy(page);
 });
