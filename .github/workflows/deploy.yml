@@ -18,10 +18,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       # All three TypeScript projects: build's own tsc covers only tsconfig.json, not scripts/*.mjs (tsconfig.node.json)
@@ -40,15 +40,17 @@ jobs:
           VITE_TRANSFER_ENDPOINT: ${{ vars.TRANSFER_ENDPOINT }}
       - name: Check the Pages JavaScript budget
         run: node scripts/check-pages-bundle.mjs
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
+          # dist/.vite/manifest.json is in the integrity manifest below, so Pages has to serve it too.
+          include-hidden-files: true
       # What Pages will serve, file by file, for the nightly integrity check (.github/workflows/prod-monitor.yml).
       - name: Record the Pages file hashes
         if: github.ref == 'refs/heads/main'
         run: node scripts/prod-monitor.mjs manifest dist > integrity-manifest.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.ref == 'refs/heads/main'
         with:
           name: pages-integrity
@@ -63,7 +65,7 @@ jobs:
           npm run build:qa
       - name: Upload Playwright build artifacts
         if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-builds
           path: |
@@ -95,14 +97,14 @@ jobs:
           - { part: 'journeys 2/2', args: '--shard=2/2 --grep @journey --grep-invert @layout' }
           - { part: 'performance', args: '--grep @perf --grep-invert @layout --workers=1' }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - name: Download Playwright build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: playwright-builds
       - name: Read the Playwright version
@@ -110,7 +112,7 @@ jobs:
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         id: browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
@@ -125,7 +127,7 @@ jobs:
           PW_PREBUILT: '1'
       - name: Upload the Playwright report and traces
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ strategy.job-index }}
           path: |
@@ -147,4 +149,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
