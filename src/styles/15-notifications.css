@@ -12,6 +12,8 @@
 /* Needs attention keeps its cards in place while the panel is open (#575): one slot per kind of card. */
 .notif-panel .hold-in{display:grid;gap:10px}
 .notif-panel .hold-in>.fil-alert{margin:0}
+/* A shown card that grew: the part that does not fit waits behind the New button. */
+.notif-panel .hold-in.cut{overflow:hidden}
 /* Exactly the height of the card it replaces (set inline), however thin: a strip of chips is about one line high. */
 .notif-panel .ev-held{display:flex;align-items:center;justify-content:center;padding:0 12px;overflow:hidden;border-style:dashed;background:transparent;color:var(--mute)}
 .notif-panel .ev-held p{margin:0;font-size:0.8125rem}
