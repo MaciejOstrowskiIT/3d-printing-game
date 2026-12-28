@@ -122,7 +122,7 @@ export function SettingsDialog() {
 
         <div class="set-row set-actions">
           <button onClick={() => replaceModal(() => { dialog.value = 'save'; })}>{t('sOpen')}</button>
-          <button onClick={restart}>{sure ? t('sure') : t('reset')}</button>
+          <button class="set-restart" data-other={sure ? t('reset') : t('sure')} onClick={restart}><span>{sure ? t('sure') : t('reset')}</span></button>
         </div>
       </div>
     </dialog>
