@@ -1,4 +1,11 @@
 import baseline from '../tests/balance.baseline.json' with { type: 'json' };
+import { MATERIALS } from '../src/content/materials';
+import { MODELS } from '../src/content/models';
+import { PRINTER_TYPES } from '../src/content/printerTypes';
+
+const UNLOCKS = [...MATERIALS, ...MODELS, ...PRINTER_TYPES].map(x => x.unlockAt);
+/** Did a material, model or printer type unlock while the number of pieces made went from `before` to `after`? */
+export const contentUnlocked = (before: number, after: number) => UNLOCKS.some(at => before < at && after >= at);
 
 /** Minutes of game time the balance bot needs for each goal, in goal order (tests/balance.baseline.json). */
 const REACHED = Object.values(baseline.goals);

@@ -38,6 +38,18 @@ test('a window scroll that keeps content on screen is not movement', async ({ pa
   expect(compareSnapshots(a, b)).toEqual([]);
 });
 
+test('equal buttons that scroll in and out are not mistaken for each other', async ({ page }) => {
+  const rows = Array.from({ length: 30 }, () => '<p style="margin:0;height:90px"><button>Buy 1 kg</button></p>').join('');
+  await page.setContent(`<!DOCTYPE html><style>body{margin:0}</style><div id="top"></div>${rows}`);
+  const a = await snapshotStable(page);
+  await page.evaluate(() => window.scrollTo(0, 230));
+  const b = await snapshotStable(page);
+  expect(compareSnapshots(a, b)).toEqual([]);
+  // A push is still seen in the middle of a scroll.
+  await page.evaluate(() => { document.getElementById('top')!.style.height = '60px'; window.scrollTo(0, 400); });
+  expect(compareSnapshots(b, await snapshotStable(page)).length).toBeGreaterThan(3);
+});
+
 test('form fields are named by their label, not by their order on the page', async ({ page }) => {
   await page.setContent(`<!DOCTYPE html><div id="top"></div><label for="p">Price</label><input id="p">
 <script>setTimeout(() => { document.getElementById('top').innerHTML = '<label><input type="checkbox">Auto</label>'; }, 100)</script>`);
