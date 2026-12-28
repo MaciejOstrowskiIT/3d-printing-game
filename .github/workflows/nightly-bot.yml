@@ -47,16 +47,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run build && npm run build:qa
       - name: The release build must not contain the QA bot hooks
         run: |
           if grep -rIlE 'advanceBot|botDecision|__drk' dist; then echo "QA hooks found in dist"; exit 1; fi
           grep -rIqE 'advanceBot' dist-qa || { echo "QA build lost its bot hook"; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nightly-dist
           path: |
@@ -78,11 +78,11 @@ jobs:
       NIGHTLY_PROFILE: ${{ matrix.profile }}
       PLAYWRIGHT_JSON_OUTPUT_NAME: results-${{ matrix.profile }}.json
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: nightly-dist, path: . }
       - run: npx playwright install chromium
       - name: Seed (today unless given)
@@ -101,7 +101,7 @@ jobs:
           done
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: results-${{ matrix.profile }}
           path: |
@@ -110,7 +110,7 @@ jobs:
           retention-days: 14
       - name: Upload failure evidence (screenshots, traces, action logs)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: failure-${{ matrix.profile }}
           path: |
@@ -125,18 +125,18 @@ jobs:
     env:
       PLAYWRIGHT_JSON_OUTPUT_NAME: results-save.json
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: nightly-dist, path: . }
       - run: npx playwright install chromium
       - run: npm run e2e:nightly -- --project=save-desktop --project=save-mobile
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: results-save, path: results-save.json, retention-days: 14 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: failure-save, path: e2e-nightly/out/, retention-days: 7 }
 
@@ -150,15 +150,15 @@ jobs:
       NIGHTLY_PROFILE: experienced
       PLAYWRIGHT_JSON_OUTPUT_NAME: results-endurance.json
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install chromium
       - name: Seed (today unless given)
         run: echo "NIGHTLY_SEED=${NIGHTLY_SEED_INPUT:-$(date -u +%Y%m%d)}" >> "$GITHUB_ENV"
       - run: npm run e2e:nightly -- --project=bot-desktop --project=bot-mobile
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: endurance
@@ -172,10 +172,10 @@ jobs:
     if: always() && inputs.preset != 'endurance'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
         with: { pattern: 'results-*', merge-multiple: true, path: results }
       - name: Group and deduplicate
         run: |
@@ -184,7 +184,7 @@ jobs:
           cat rm-summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Issue drafts (nothing is created here)
         run: node scripts/nightly-issues.mjs rm-summary.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: nightly-summary, path: 'rm-summary.*', retention-days: 30 }
 
   issues:
@@ -196,10 +196,10 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
         with: { name: nightly-summary, path: . }
       - run: node scripts/nightly-issues.mjs rm-summary.json --publish
         env:

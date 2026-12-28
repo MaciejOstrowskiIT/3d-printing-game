@@ -30,10 +30,10 @@ jobs:
     continue-on-error: true
     steps:
       # The default branch, never the PR head: the script below must not come from a PR.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           script: |
             const { computeOverlaps, renderComment, MARKER } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/pr-overlap.mjs`);

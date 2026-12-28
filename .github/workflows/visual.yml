@@ -40,19 +40,19 @@ jobs:
       issues: write   # only the drift report below writes, and only on the nightly (or a "report") run
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: visual
         run: node scripts/visual-docker.mjs ${{ inputs.update && '--update-snapshots' || '' }}
       - name: Upload the new baselines
         if: inputs.update
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-baselines
           path: e2e/__screenshots__/linux/
           retention-days: 7
       - name: Upload the report with the screenshot diffs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-report
           path: |
